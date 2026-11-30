@@ -15,7 +15,7 @@ Program loaded. Operations: Teleport
   holds
 Program loaded. Operations: Main
   result: (true ).QBool   prob: 1/2   qubits: emp
-Program loaded. Operations: Attempts Count UntilOne
+Program loaded. Operations: Attempts Count NeverOne UntilOne
   result: 3   prob: 1   qubits: emp
   result: One   qubits: emp
   holds in all final states
@@ -25,6 +25,8 @@ Program loaded. Operations: Attempts Count UntilOne
     path:  
     cycle: H M-Zero Reset-Zero
   holds
+  terminates with probability 1 (all reachable states can reach a final one)
+  does NOT terminate with probability 1: no final state is reachable
   reachable states in at most 30 steps (without probabilities): 51
   (exploration cut at 30 steps: more states are reachable)
   holds in all final states reached in at most 30 steps

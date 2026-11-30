@@ -136,6 +136,8 @@ fmod QSHARP-COMMANDS-SIGN is
   op dist_ : @Token@ -> @Command@ .
   op dist_depth_ : @Token@ @Token@ -> @Command@ .
   op states_ : @Token@ -> @Command@ .
+  op terminates_ : @Token@ -> @Command@ .
+  op terminates_`(_`)in_ : @Token@ @Bubble@ @Bubble@ -> @Command@ .
   op states_depth_ : @Token@ @Token@ -> @Command@ .
   op states_`(_`)in_depth_ : @Token@ @Bubble@ @Bubble@ @Token@ -> @Command@ .
   op check_ensures_depth_ : @Token@ @Bubble@ @Token@ -> @Command@ .

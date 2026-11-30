@@ -33,6 +33,7 @@ Commands (in all of them, `Op` also admits the form `Op (args) in state`):
 | `check Op ensures cond` | `cond` in all final states; `QS:Qubit` is the state and `RES:Value` the result. A final state in which `cond` does not reduce to `true` is a counterexample |
 | `mc Op satisfies F` | LTL model checking of `F` |
 | `states Op` | number of reachable states (mode without probabilities) |
+| `terminates Op` | almost-sure termination: whether every reachable state (mode without probabilities) can reach a final state |
 | `check ... depth N` / `states ... depth N` / `mc ... depth N` | the same, on the states reachable in at most N steps; they report whether more states are reachable (infinite state graphs, e.g. a RUS loop with a counter); `mc` model checks a copy of the working module whose rules act on `< C, F >`, with `F` the steps left and the configuration frozen |
 | `module M` | working module (must extend `QSHARP-PROPS`) |
 | `load f.txt` | run the commands of a file, one per line; blank lines and lines starting with `---` or `#` are skipped. The commands are echoed after the prompt and run before the pending ones, so scripts can be nested |
@@ -199,6 +200,16 @@ Grover (2 and 3 qubits), superdense coding and entanglement swapping.
 - **Model checking**: `QSHARP-MC` adds the *stutter* rule on final states and the
   propositions. The tool joins it at the metalevel with the working module and runs
   `modelCheck` in the mode without probabilities. This way `dist` uses the module without *stutter*.
+- **Almost-sure termination** (`terminates`): in the mode without probabilities, the only
+  branching is that of measurements, and branches with probability 0 are pruned, so the
+  reachable states form a finite Markov chain (when the graph is finite). In a finite Markov
+  chain, a set of states is reached with probability 1 iff it is reachable from every reachable
+  state (Baier and Katoen, Principles of Model Checking, Sect. 10.1). `terminates` collects the
+  reachable states with `metaSearch` and checks, for each, that a final state is reachable; it
+  reports the first statement of a state from which none is. Unlike `mc ... <> ended`, it is not
+  refuted by paths of probability 0, such as the one in which a RUS loop always fails. With
+  symbolic amplitudes, it assumes that the branch probabilities that do not reduce to 0 are
+  nonzero. It needs a finite state graph (it does not accept `depth N`).
 - Entry points: `run(Decls, 'Main)`, or `runWith(Decls, 'Op, args, initialState, nextIndex)`
   to start from symbolic states.
 

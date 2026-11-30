@@ -21,6 +21,8 @@ check UntilOne ensures QS:Qubit == emp
 dist UntilOne
 mc UntilOne satisfies <> ended
 mc UntilOne satisfies [] (ended -> returns(One))
+terminates UntilOne
+terminates NeverOne
 states Attempts depth 30
 check Attempts ensures RES:Value =/= 0 depth 30
 mc Attempts satisfies [] (ended -> ~ returns(0)) depth 30

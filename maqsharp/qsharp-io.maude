@@ -387,14 +387,69 @@ fmod QSHARP-PROCESSING is
   eq $reachList(M, T:Term, N:Nat, TL:TermList, failure) = TL:TermList .
   eq $reachList(M, T:Term, N:Nat, TL:TermList, {T':Term, Ty:Type, S:Substitution}) =
      reachList(M, T:Term, s N:Nat, (TL:TermList, T':Term)) .
-  *** the first reachable state from which no final state is reachable
-  op noFinal : Module TermList -> Maybe{Term} .
-  eq noFinal(M, empty) = maybe .
-  eq noFinal(M, (T:Term, TL:TermList)) =
-     if metaSearch(M, T:Term, finalPat, nil, '*, unbounded, 0) == failure then T:Term
-     else noFinal(M, TL:TermList) fi .
+  *** The states that can reach a final state are computed backwards, in linear
+  *** time: the successors of each state are computed once, and the set of good
+  *** states, initially the final ones, grows with every state that has a good
+  *** successor until it no longer changes.
+  sort TSet .
+  op none : -> TSet [ctor] .
+  op ts : Term -> TSet [ctor] .
+  op _&_ : TSet TSet -> TSet [ctor assoc comm id: none] .
+  op _inT_ : Term TSet -> Bool .
+  eq T:Term inT (ts(T:Term) & G:TSet) = true .
+  eq T:Term inT G:TSet = false [owise] .
+  op anyIn : TermList TSet -> Bool .
+  eq anyIn(empty, G:TSet) = false .
+  eq anyIn((T:Term, TL:TermList), G:TSet) = T:Term inT G:TSet or-else anyIn(TL:TermList, G:TSet) .
+
+  *** the graph: each state with the list of its successors
+  sort Graph .
+  op nil : -> Graph [ctor] .
+  op e : Term TermList -> Graph [ctor] .
+  op _;;_ : Graph Graph -> Graph [ctor assoc id: nil] .
+  op succs : Module Term Nat TermList -> TermList .
+  eq succs(M, T:Term, N:Nat, TL:TermList) =
+     $succs(M, T:Term, N:Nat, TL:TermList, metaSearch(M, T:Term, 'C:Config, nil, '+, 1, N:Nat)) .
+  op $succs : Module Term Nat TermList ResultTriple? -> TermList .
+  eq $succs(M, T:Term, N:Nat, TL:TermList, failure) = TL:TermList .
+  eq $succs(M, T:Term, N:Nat, TL:TermList, {T':Term, Ty:Type, S:Substitution}) =
+     succs(M, T:Term, s N:Nat, (TL:TermList, T':Term)) .
+  *** the graph is built in reverse order of discovery, so that a pass of the
+  *** fixpoint usually visits a state after its successors
+  op graph : Module TermList Graph -> Graph .
+  eq graph(M, empty, Gr:Graph) = Gr:Graph .
+  eq graph(M, (T:Term, TL:TermList), Gr:Graph) =
+     graph(M, TL:TermList, e(T:Term, succs(M, T:Term, 0, empty)) ;; Gr:Graph) .
+  op finals : Module TermList TSet -> TSet .
+  eq finals(M, empty, G:TSet) = G:TSet .
+  eq finals(M, (T:Term, TL:TermList), G:TSet) =
+     finals(M, TL:TermList,
+            if metaMatch(M, finalPat, T:Term, nil, 0) == noMatch then G:TSet
+            else ts(T:Term) & G:TSet fi) .
+  *** one pass: adds the states with a good successor; Bool = something was added
+  op pass : Graph TSet Bool -> TSetB .
+  sort TSetB .
+  op {_,_} : TSet Bool -> TSetB [ctor] .
+  eq pass(nil, G:TSet, B:Bool) = {G:TSet, B:Bool} .
+  eq pass(e(T:Term, TL:TermList) ;; Gr:Graph, G:TSet, B:Bool) =
+     if T:Term inT G:TSet or not anyIn(TL:TermList, G:TSet) then pass(Gr:Graph, G:TSet, B:Bool)
+     else pass(Gr:Graph, ts(T:Term) & G:TSet, true) fi .
+  op good : Graph TSet -> TSet .
+  eq good(Gr:Graph, G:TSet) = $good(Gr:Graph, pass(Gr:Graph, G:TSet, false)) .
+  op $good : Graph TSetB -> TSet .
+  eq $good(Gr:Graph, {G:TSet, true}) = good(Gr:Graph, G:TSet) .
+  eq $good(Gr:Graph, {G:TSet, false}) = G:TSet .
+  *** the first reachable state, in order of discovery, that is not good
+  op firstBad : TermList TSet -> Maybe{Term} .
+  eq firstBad(empty, G:TSet) = maybe .
+  eq firstBad((T:Term, TL:TermList), G:TSet) =
+     if T:Term inT G:TSet then firstBad(TL:TermList, G:TSet) else T:Term fi .
   op terminates : Module Term -> String .
-  eq terminates(M, T:Term) = $terminates(M, noFinal(M, reachList(M, T:Term, 0, empty))) .
+  eq terminates(M, T:Term) = $$terminates(M, reachList(M, T:Term, 0, empty)) .
+  op $$terminates : Module TermList -> String .
+  eq $$terminates(M, TL:TermList) =
+     $terminates(M, firstBad(TL:TermList,
+                             good(graph(M, TL:TermList, nil), finals(M, TL:TermList, none)))) .
   op $terminates : Module Maybe{Term} -> String .
   eq $terminates(M, maybe) =
      "  terminates with probability 1 (all reachable states can reach a final one)\n" .

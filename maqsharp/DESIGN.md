@@ -205,8 +205,10 @@ Grover (2 and 3 qubits), superdense coding and entanglement swapping.
   reachable states form a finite Markov chain (when the graph is finite). In a finite Markov
   chain, a set of states is reached with probability 1 iff it is reachable from every reachable
   state (Baier and Katoen, Principles of Model Checking, Sect. 10.1). `terminates` collects the
-  reachable states with `metaSearch` and checks, for each, that a final state is reachable; it
-  reports the first statement of a state from which none is. Unlike `mc ... <> ended`, it is not
+  reachable states with `metaSearch`, computes the successors of each one once, and grows the set
+  of states that can reach a final state backwards from the final ones until it no longer
+  changes, so it costs about twice as much as `states`; it reports the first statement of a
+  state that is not in the set. Unlike `mc ... <> ended`, it is not
   refuted by paths of probability 0, such as the one in which a RUS loop always fails. With
   symbolic amplitudes, it assumes that the branch probabilities that do not reduce to 0 are
   nonzero. It needs a finite state graph (it does not accept `depth N`).

@@ -53,12 +53,13 @@ Q#> check Teleport (qb(0), qb(1)) in (q[0]: a . |0> + b . |1>) (q[1]: |0>) ensur
 | `check Op ensures cond` / `... depth N` | check `cond` on every final state (`QS:Qubit` = state, `RES:Value` = result); with `depth N`, on those reached in at most N steps |
 | `mc Op satisfies F` / `... depth N` | LTL model checking (with `depth N`, on the paths cut after N steps); propositions `ended`, `returns(V)`, `qubit(N, V)`, `qubitPh(N, V)`, `entangled(N)`, `liveLE(K)` |
 | `states Op` / `states Op depth N` | number of reachable states (in at most N steps) |
+| `terminates Op` | whether `Op` terminates with probability 1: every reachable state of the graph without probabilities can reach a final state (needs a finite graph) |
 | `module M` | module used to parse arguments, states and conditions |
 | `load f.txt` | run the commands of a file, one per line (blank lines and lines starting with `---` or `#` are skipped); a script can load other scripts |
 
 Every command also accepts `Op (args) in state` to start from given arguments and a given quantum state.
 
-`runnp`, `check`, `states` and `mc` explore the state graph without probabilities, which is finite
+`runnp`, `check`, `states`, `terminates` and `mc` explore the state graph without probabilities, which is finite
 for most programs, also with RUS loops. A classical value that grows without bound, such as a
 counter of the attempts of a RUS loop (`Attempts` in `examples/rus.qs`), makes it infinite: use
 `depth N` with `check`, `states` and `mc`, which then say whether the exploration was cut, and `dist`,

@@ -34,3 +34,11 @@ operation Attempts() : Int {
     Reset(q);
     return n;
 }
+
+// RUS loop that never succeeds: H twice brings the qubit back to |0>, so the
+// measurement always gives Zero; `terminates NeverOne` reports it
+operation NeverOne() : Unit {
+    use q = Qubit();
+    repeat { H(q); H(q); } until M(q) == One;
+    Reset(q);
+}

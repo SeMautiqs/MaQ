@@ -19,6 +19,8 @@
 ***   mc Op (args) in state satisfies F     propositions: ended, failed, returns(V),
 ***                                qubit(N, V), qubitPh(N, V), entangled(N), liveLE(K)
 ***   states Op                    number of reachable states (mode without probabilities)
+***   terminates Op                whether Op terminates with probability 1: every
+***   terminates Op (args) in state  reachable state can reach a final state
 ***   check ... depth N, states ... depth N, mc ... depth N
 ***                                same, but exploring only the states reachable in at
 ***                                most N steps, for programs with an infinite state space,
@@ -161,6 +163,8 @@ fmod QSHARP-PROCESSING is
   eq isExec('dist_[T]) = true .
   eq isExec('dist_depth_[T, C]) = true .
   eq isExec('states_[T]) = true .
+  eq isExec('terminates_[T]) = true .
+  eq isExec('terminates_`(_`)in_[T, Ar, Qs]) = true .
   eq isExec('states_depth_[T, C]) = true .
   eq isExec('states_`(_`)in_depth_[T, Ar, Qs, C]) = true .
   eq isExec('check_ensures_depth_[T, C, T']) = true .
@@ -223,6 +227,10 @@ fmod QSHARP-PROCESSING is
      ok("  reachable states (without probabilities): "
         + string(countStates(M, initRunNP(P, downTerm(T, 'err)), 0), 10) + "\n") .
   eq exec('dist_['token[T]], P, M) = ok(dist(M, initRun(P, downTerm(T, 'err)), 200)) .
+  eq exec('terminates_['token[T]], P, M) = ok(terminates(M, initRunNP(P, downTerm(T, 'err)))) .
+  ceq exec('terminates_`(_`)in_['token[T], Ar, Qs], P, M) =
+      ok(terminates(M, initWith('runWithNP, P, downTerm(T, 'err), A1, Q1)))
+   if A1 := bubble(M, Ar, 'ExpList) /\ Q1 := bubble(M, Qs, 'Qubit) .
   ceq exec('dist_depth_['token[T], 'token[DT:Term]], P, M) =
       ok(dist(M, initRun(P, downTerm(T, 'err)), N))
    if N := rat(string(downTerm(DT:Term, 'err)), 10) .
@@ -366,6 +374,36 @@ fmod QSHARP-PROCESSING is
   eq statesB(M, T, MAX) =
      "  reachable states in at most " + string(MAX, 10) + " steps (without probabilities): "
      + string(countStatesB(M, T, MAX, 0), 10) + "\n" + boundNote(M, T, MAX) .
+
+  *** ---------- almost-sure termination ----------
+  *** In the mode without probabilities the reachable states form a finite graph in
+  *** which the only branching is that of measurements, whose branches all have
+  *** nonzero probability: a finite Markov chain. In such a chain, a final state is
+  *** reached with probability 1 iff it is reachable from every reachable state.
+  op reachList : Module Term Nat TermList -> TermList .
+  eq reachList(M, T:Term, N:Nat, TL:TermList) =
+     $reachList(M, T:Term, N:Nat, TL:TermList, metaSearch(M, T:Term, 'C:Config, nil, '*, unbounded, N:Nat)) .
+  op $reachList : Module Term Nat TermList ResultTriple? -> TermList .
+  eq $reachList(M, T:Term, N:Nat, TL:TermList, failure) = TL:TermList .
+  eq $reachList(M, T:Term, N:Nat, TL:TermList, {T':Term, Ty:Type, S:Substitution}) =
+     reachList(M, T:Term, s N:Nat, (TL:TermList, T':Term)) .
+  *** the first reachable state from which no final state is reachable
+  op noFinal : Module TermList -> Maybe{Term} .
+  eq noFinal(M, empty) = maybe .
+  eq noFinal(M, (T:Term, TL:TermList)) =
+     if metaSearch(M, T:Term, finalPat, nil, '*, unbounded, 0) == failure then T:Term
+     else noFinal(M, TL:TermList) fi .
+  op terminates : Module Term -> String .
+  eq terminates(M, T:Term) = $terminates(M, noFinal(M, reachList(M, T:Term, 0, empty))) .
+  op $terminates : Module Maybe{Term} -> String .
+  eq $terminates(M, maybe) =
+     "  terminates with probability 1 (all reachable states can reach a final one)\n" .
+  eq $terminates(M, T:Term) =
+     "  does NOT terminate with probability 1: no final state is reachable\n  from the state"
+     + codeAt(M, metaMatch(M, '`{_`}['__['code:_['S:Stmts], 'R:Comps]], T:Term, nil, 0)) + "\n" [owise] .
+  op codeAt : Module Substitution? -> String .
+  eq codeAt(M, S:Substitution) = " at: " + pp(M, firstStmt(val(S:Substitution, 'S:Stmts))) .
+  eq codeAt(M, noMatch) = "" .
 
   *** ---------- LTL model checking ----------
   *** The working module is joined at the metalevel with QSHARP-MC (stutter and

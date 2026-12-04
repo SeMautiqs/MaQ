@@ -86,16 +86,16 @@ but every case must still pass (|z| ≤ 4).
 
 The comparisons with QRAT and AutoQ 2.0 in Sect. 7 (the running times of both tools on
 their examples) need those tools, which are not in the image: they must be downloaded
-and built, and the container has no network access. AutoQ, moreover, could not be built
-on macOS (Homebrew under Rosetta). The script `MaQ/artifact/evaluate-native.sh`, which
-produced the numbers of the paper, runs the whole evaluation natively, including these
-comparisons, on a machine with network access, Maude 3.5.1, Python 3 with `qdk` 1.34.0,
-and the QRAT binary; it downloads and builds AutoQ (commit `7eed39a`). The MaQ# side of
+and built, and the container has no network access. AutoQ does not build out of the box
+on macOS; `MaQ/artifact/autoq-macos.md` gives the steps we followed. The script
+`MaQ/artifact/evaluate-native.sh`, which produced the numbers of the paper, runs the
+whole evaluation natively, including these comparisons, on a machine with network
+access, Maude 3.5.1, Python 3 with `qdk` 1.34.0, and the QRAT binary; it downloads and
+builds AutoQ (commit `7eed39a`), or uses the binary given in the variable `AUTOQ`. The MaQ# side of
 the AutoQ comparison (the checks from a symbolic input up to 500 steps) is reproduced
 inside the container with `validation/autoq/checks.txt` (see the table above). The
-running times in the paper were measured on a MacBook Air (Apple M5, 24 GB, macOS 26.6)
-and, for the comparison with AutoQ, on a Linux server (two cores at 2.3 GHz, 8 GB); times
-inside the container differ, while the numbers of rewrites, states, results, and
+running times in the paper were measured on a MacBook Air (Apple M5, 24 GB, macOS
+26.6); times inside the container differ, while the numbers of rewrites, states, results, and
 probabilities must coincide.
 
 `run_perf.py` writes `perf/results.csv` and `perf/results.md`. The arguments are the time

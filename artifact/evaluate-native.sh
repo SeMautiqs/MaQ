@@ -7,7 +7,7 @@
 # Requirements: Maude 3.5.1 (maude in the PATH and MAUDE_LIB pointing to its
 # folder), Python 3 with qdk 1.34.0, git, and the QRAT binary. AutoQ is
 # downloaded and built by the script, which needs cmake, Boost, and the ANTLR4
-# C++ runtime (on macOS: brew install cmake boost antlr4-cpp-runtime); set
+# C++ runtime; on macOS it does not build this way (see autoq-macos.md). Set
 # AUTOQ to the path of an AutoQ binary to skip the build.
 # Usage: artifact/evaluate-native.sh QRAT_BINARY [output_dir]
 set -e

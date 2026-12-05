@@ -118,6 +118,10 @@ def maude_dists():
 
 def main():
     dists = maude_dists()
+    nops = sum(len(ops) for _, _, ops in CASES)
+    if len(dists) != nops:  # an answer is missing: results would be misaligned
+        print(f"Maude returned {len(dists)} distributions for {nops} operations")
+        return 1
     rows, i, all_ok = [], 0, True
     for f, ns, ops in CASES:
         qsharp.init()

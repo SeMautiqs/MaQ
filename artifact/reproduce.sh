@@ -1,9 +1,10 @@
 #!/bin/sh
-# Full reproduction of the results in the paper.
-#   agreement with the simulator: under 2 minutes
-#   coverage on the Q# samples and Katas: about 20 minutes
-#   seeded faults and Shor's code: under 2 minutes
-#   performance: about 1 hour with the default limit of 120 s per run
+# Full reproduction of the results in the paper (about 1 hour).
+#   agreement with the simulator: about 15 minutes (each shot is a seeded run)
+#   coverage on the Q# samples: about 5 minutes
+#   seeded faults, AutoQ programs, and Shor's code: about 1 minute
+#   Quantum Katas: about 30 minutes
+#   performance: about 10 minutes with the default limit of 120 s per run
 # Usage: artifact/reproduce.sh [shots] [time_limit_in_seconds] [max_n]
 set -e
 SHOTS=${1:-4000}

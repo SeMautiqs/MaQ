@@ -1,5 +1,7 @@
 // Shor's nine-qubit code. ShorEncode, ShorDetectError, and their helpers are
-// the reference solutions of the Quantum Katas (qec_shor), unchanged.
+// the reference solutions of the Quantum Katas (qec_shor), unchanged, from
+// https://github.com/microsoft/qsharp (commit 0e58afc), Copyright (c) Microsoft
+// Corporation, MIT License. The rest of the file is ours.
 namespace Kata {
     operation ShorEncode (qs : Qubit[]) : Unit is Adj + Ctl {
         BitflipEncode(qs[0 .. 3 .. 8]);

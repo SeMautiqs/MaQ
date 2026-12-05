@@ -37,7 +37,7 @@ docker run --rm -it --network none maqsharp:spin27
 
 The container starts in `/MaQ/maqsharp`. With Podman, replace `docker` by `podman`.
 
-## Smoke test (about 1 minute)
+## Smoke test (a few seconds)
 
 Inside the container:
 

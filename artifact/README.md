@@ -25,7 +25,8 @@ faults, the case study on Shor's code, and the performance measurements.
 
 - An x86-64 machine with Docker or Podman. No network access is needed.
 - 2 GB of free disk space and 4 GB of RAM.
-- TODO: list the machines and systems on which the image has been tested (at least the TACAS 26 VM, Ubuntu 25.04).
+- Tested on x86-64 Linux with Docker (GitHub Codespaces, 2 cores, 8 GB of RAM), where the
+  image was also built.
 
 ## Loading the image
 

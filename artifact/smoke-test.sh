@@ -1,5 +1,5 @@
 #!/bin/sh
-# Smoke test of the MaQ# artifact (about 1 minute).
+# Smoke test of the MaQ# artifact (a few seconds).
 # Runs the object-level tests and a session of the interactive tool, and compares
 # the relevant lines of the output with artifact/smoke-expected.txt.
 set -e

@@ -39,6 +39,7 @@ fmod MAQ-AMP is
   eq (X + Y) ^* = (X ^*) + (Y ^*) .
   eq (X * Y) ^* = (X ^*) * (Y ^*) .
   eq X ^* ^* = X .
+
   op -_ : Cpx -> Cpx .
   eq - X = (-1,0,0,0) * X .
 
@@ -66,6 +67,7 @@ fmod MAQ-PROB is
   op q2 : Rat Rat -> Prob .
   eq q2(R, 0) = R .
   ceq q2(R, S) = R + S *Sqrt2 if S =/= 0 .
+
   op re : Prob -> Rat .
   op sq : Prob -> Rat .
   eq re(R) = R .               eq sq(R) = 0 .
@@ -86,6 +88,7 @@ fmod MAQ-PROB is
   *** a real element a + b Sqrt(2) of Z[w], (a, b, 0, -b), as a probability
   op toQ2 : Cpx ~> Prob .
   ceq toQ2((I1,I2,0,I4)) = q2(I1, I2) if I2 == - I4 .
+
   op isReal : Cpx -> Bool .
   eq isReal((I1,I2,0,I4)) = I2 == - I4 .
   eq isReal(X) = false [owise] .
@@ -98,6 +101,7 @@ fmod MAQ-PROB is
    if isReal(N) /\
       isReal(D') .
   eq ratio((0,0,0,0), D') = 0 .
+
   op isRatio : Prob -> Bool .
   eq isRatio(ratio(N, D')) = true .
   eq isRatio(P) = false [owise] .
@@ -107,6 +111,7 @@ fmod MAQ-PROB is
   op den : Rat -> NzNat .
   eq num(I / J) = I .   eq num(K) = K .
   eq den(I / J) = J .   eq den(K) = 1 .
+
   ops nQ dQ : Prob -> Cpx .
   eq nQ(P) = (num(re(P)) * den(sq(P)), num(sq(P)) * den(re(P)), 0,
               - (num(sq(P)) * den(re(P)))) .
@@ -172,15 +177,19 @@ fmod MAQ-STATE is
   *** ---------- bits of a ket, by qubit index ----------
   op bitAt : NatList Ket Nat ~> Bit .
   eq bitAt(N1 NL, B K, N) = if N1 == N then B else bitAt(NL, K, N) fi .
+
   op setBit : NatList Ket Nat Bit -> Ket .
   eq setBit(N1 NL, B' K, N, B) = if N1 == N then B K else B' setBit(NL, K, N, B) fi .
   eq setBit(nil, eps, N, B) = eps .
+
   op dropBit : NatList Ket Nat -> Ket .
   eq dropBit(N1 NL, B K, N) = if N1 == N then K else B dropBit(NL, K, N) fi .
   eq dropBit(nil, eps, N) = eps .
+
   op dropN : NatList Nat -> NatList .
   eq dropN(N1 NL, N) = if N1 == N then NL else N1 dropN(NL, N) fi .
   eq dropN(nil, N) = nil .
+
   op allOnes : NatList Ket NatList -> Bool .
   eq allOnes(NL, K, nil) = true .
   eq allOnes(NL, K, N CsN) = bitAt(NL, K, N) == |1> and allOnes(NL, K, CsN) .
@@ -235,6 +244,7 @@ fmod MAQ-STATE is
   eq r2C((I1,I2,I3,I4)) = _rem_(_-_(I2, I4), 2) == 0 and _rem_(_+_(I1, I3), 2) == 0 .
   eq r2C((I1,I2,I3,I4) * C) = r2C((I1,I2,I3,I4)) .
   eq r2C(X + Y) = r2C(X) and r2C(Y) .
+
   op dr2V : Vector -> Vector .
   op dr2C : Cpx -> Cpx .
   eq dr2V(zeroV) = zeroV .
@@ -261,13 +271,16 @@ fmod MAQ-STATE is
   eq eps <k K = K =/= eps .
   eq (B K1) <k (B' K2) = (B == |0> and B' == |1>) or (B == B' and K1 <k K2) .
   eq K <k eps = false .
+
   op minKet : Vector -> Ket .
   eq minKet(X . K) = K .
   eq minKet(K) = K .
   eq minKet((X . K) + V) = minK(K, minKet(V)) .
   eq minKet(K + V) = minK(K, minKet(V)) .
+
   op minK : Ket Ket -> Ket .
   eq minK(K1, K2) = if K1 <k K2 then K1 else K2 fi .
+
   op coef : Vector Ket -> Cpx .
   eq coef(zeroV, K) = (0,0,0,0) .
   eq coef(K, K) = (1,0,0,0) .
@@ -278,17 +291,21 @@ fmod MAQ-STATE is
 
   op rotW : Cpx -> Cpx .       *** multiplication by w
   eq rotW((I1,I2,I3,I4)) = (- I4, I1, I2, I3) .
+
   op _>t_ : Cpx Cpx -> Bool .
   eq (I1,I2,I3,I4) >t (J1,J2,J3,J4) =
      I1 > J1 or (I1 == J1 and (I2 > J2 or (I2 == J2 and (I3 > J3 or (I3 == J3 and I4 > J4))))) .
+
   op bestRot : Cpx Cpx Nat Nat Nat -> Nat .   *** current, best, its k, k, steps left
   eq bestRot(X, Y, M, N, 0) = M .
   eq bestRot(X, Y, M, N, s N1) =
      if rotW(X) >t Y then bestRot(rotW(X), rotW(X), s N, s N, N1)
      else bestRot(rotW(X), Y, M, s N, N1) fi .
+
   op wPow : Nat -> Cpx .
   eq wPow(0) = (1,0,0,0) .
   eq wPow(s N) = w * wPow(N) .
+
   op mulV : Cpx Vector -> Vector .
   eq mulV(X, zeroV) = zeroV .
   eq mulV(X, Y . K) = (X * Y) . K .
@@ -300,6 +317,7 @@ fmod MAQ-STATE is
   eq lead((I1,I2,I3,I4)) = (I1,I2,I3,I4) .
   eq lead((I1,I2,I3,I4) * C) = (I1,I2,I3,I4) .
   eq lead(C) = (1,0,0,0) [owise] .
+
   op phase : Vector -> Vector .
   ceq phase(V) = mulV(wPow(bestRot(Y, Y, 0, 0, 7)), V)
    if Y := lead(coef(V, minKet(V))) .
@@ -313,11 +331,13 @@ fmod MAQ-STATE is
   op meet : Bit? Bit? -> Bit? .
   eq meet(B, B) = B .
   eq meet(MB, MB') = mixed [owise] .
+
   op constBit : NatList Vector Nat -> Bit? .
   eq constBit(NL, K, N) = bitAt(NL, K, N) .
   eq constBit(NL, X . K, N) = bitAt(NL, K, N) .
   eq constBit(NL, K + V, N) = meet(bitAt(NL, K, N), constBit(NL, V, N)) .
   eq constBit(NL, (X . K) + V, N) = meet(bitAt(NL, K, N), constBit(NL, V, N)) .
+
   op dropV : NatList Vector Nat -> Vector .
   eq dropV(NL, zeroV, N) = zeroV .
   eq dropV(NL, K, N) = dropBit(NL, K, N) .
@@ -381,6 +401,7 @@ fmod MAQ-STATE is
   eq ent(g(A00, A01, A10, A11, N), |0>, |1>) = A01 .
   eq ent(g(A00, A01, A10, A11, N), |1>, |0>) = A10 .
   eq ent(g(A00, A01, A10, A11, N), |1>, |1>) = A11 .
+
   op scl : Gate -> Cpx .
   eq scl(g(A00, A01, A10, A11, 0)) = (1,0,0,0) .
   eq scl(g(A00, A01, A10, A11, 1)) = r2 .
@@ -390,6 +411,7 @@ fmod MAQ-STATE is
   eq gv(NL, CsN, N, Gt, V + W) = gv(NL, CsN, N, Gt, V) + gv(NL, CsN, N, Gt, W) .
   eq gv(NL, CsN, N, Gt, K) = gvT(NL, CsN, N, Gt, (1,0,0,0), K) .
   eq gv(NL, CsN, N, Gt, X . K) = gvT(NL, CsN, N, Gt, X, K) .
+
   op gvT : NatList NatList Nat Gate Cpx Ket -> Vector .
   eq gvT(NL, CsN, N, Gt, X, K) =
      if allOnes(NL, K, CsN)
@@ -400,6 +422,7 @@ fmod MAQ-STATE is
   *** U on target N with controls CsN (all in |1>)
   op applyU : Qubit NatList Nat Gate -> Qubit .
   eq applyU(QS, CsN, N, Gt) = $applyU(mergeQ(QS, CsN N), CsN, N, Gt) .
+
   op $applyU : Qubit NatList Nat Gate -> Qubit .
   ceq $applyU((q[NL]: V) QS, CsN, N, Gt) = canon(NL, gv(NL, CsN, N, Gt, expl(V))) QS
    if occurs(N, NL) .
@@ -415,6 +438,7 @@ fmod MAQ-STATE is
   op _.CZ(_,_) : Qubit Nat Nat -> Qubit .  eq (QS).CZ(N1, N2) = applyU(QS, N1, N2, gZ) .
   op _.SWAP(_,_) : Qubit Nat Nat -> Qubit .
   eq (QS).SWAP(N1, N2) = (((QS).CX(N1, N2)).CX(N2, N1)).CX(N1, N2) .
+
   op _.CCX(_,_,_) : Qubit Nat Nat Nat -> Qubit .
   eq (QS).CCX(N1, N2, M) = applyU(QS, N1 N2, M, gX) .
 
@@ -422,6 +446,7 @@ fmod MAQ-STATE is
   ops P0 P1 : -> Proj [ctor] .
   op bitOf : Proj -> Bit .
   eq bitOf(P0) = |0> .  eq bitOf(P1) = |1> .
+
   op {qstate:_, prob:_} : Qubit Prob -> StateProb [ctor] .
 
   op keep : NatList Vector Nat Bit -> Vector .
@@ -445,6 +470,7 @@ fmod MAQ-STATE is
   eq parity(NL, K, nil) = |0> .
   eq parity(NL, K, N CsN) =
      if bitAt(NL, K, N) == parity(NL, K, CsN) then |0> else |1> fi .
+
   op keepPar : NatList Vector NatList Bit -> Vector .
   eq keepPar(NL, zeroV, CsN, B) = zeroV .
   eq keepPar(NL, K, CsN, B) = if parity(NL, K, CsN) == B then K else zeroV fi .
@@ -454,8 +480,10 @@ fmod MAQ-STATE is
   op gates : Qubit NatList Gate -> Qubit .    *** the gate on each qubit of the list
   eq gates(QS, nil, Gt) = QS .
   eq gates(QS, N NL, Gt) = gates(applyU(QS, nil, N, Gt), NL, Gt) .
+
   op toZ : Qubit NatList NatList -> Qubit .
   eq toZ(QS, NL1, NL2) = gates(gates(gates(QS, NL1, gH), NL2, gSdg), NL2, gH) .
+
   op fromZ : Qubit NatList NatList -> Qubit .
   eq fromZ(QS, NL1, NL2) = gates(gates(gates(QS, NL2, gH), NL2, gS), NL1, gH) .
 
@@ -463,9 +491,11 @@ fmod MAQ-STATE is
   *** results compute it from the same arguments
   op rotJoin : Qubit NatList NatList NatList -> Qubit [memo] .
   eq rotJoin(QS, NL1, NL2, CsN) = mergeQ(toZ(QS, NL1, NL2), NL1 NL2 CsN) .
+
   op _.MP(_,_,_,_) : Qubit NatList NatList NatList Bit -> StateProb .
   ceq (QS).MP(NL1, NL2, CsN, B) = $mp(rotJoin(QS, NL1, NL2, CsN), NL1, NL2, NL1 NL2 CsN, B)
    if NL1 NL2 CsN =/= nil .
+
   op $mp : Qubit NatList NatList NatList Bit -> StateProb .
   ceq $mp((q[NL]: V) QS, NL1, NL2, N CsN, B) =
    if W == zeroV then {qstate: (q[NL]: V) QS, prob: 0} else {qstate: fromZ(canon(NL, W) QS, NL1, NL2), prob: ratio(norm2(W), norm2(expl(V)))} fi if occurs(N, NL) /\

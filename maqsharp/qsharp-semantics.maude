@@ -73,9 +73,11 @@ mod QSHARP-SEMANTICS is
   *** the updates made by set to the outer ones are kept
   op restrict : Env Env -> Env .
   eq restrict(Env, Old) = dropB(Env, sd(size(Env), size(Old))) .
+
   op size : Env -> Nat .
   eq size(noEnv) = 0 .
   eq size((Q |-> V) & Env) = s size(Env) .
+
   op dropB : Env Nat -> Env .
   eq dropB(Env, 0) = Env .
   eq dropB((Q |-> V) & Env, s N) = dropB(Env, N) .
@@ -116,6 +118,7 @@ mod QSHARP-SEMANTICS is
   eq dbl(R1, S1) gt dbl(R2, S2) = tb(apx(R1, S1) > apx(R2, S2)) .
   eq dbl(R1, S1) ge dbl(R2, S2) = tb(apx(R1, S1) >= apx(R2, S2)) .
   eq ev(toD(E), Env) = toDbl(ev(E, Env)) .
+
   op toDbl : Exp -> Exp .
   eq toDbl(I1) = dbl(I1, 0) .
 
@@ -165,6 +168,7 @@ mod QSHARP-SEMANTICS is
   op tup : ExpList -> Value [ctor] .
   eq ev(tuple(EL), Env) = tup(evL(EL, Env)) .
   eq ev(proj(E, N), Env) = prj(ev(E, Env), N) .
+
   op prj : Exp Nat -> Exp .
   eq prj(tup(EL), N) = nth(EL, N) .
 
@@ -174,20 +178,25 @@ mod QSHARP-SEMANTICS is
   eq ev(sliceTo(E, E2), Env) = slc(ev(E, Env), 0, ev(E2, Env)) .
   eq ev(sliceStep(E, E1, E2, E3), Env) = slcStep(ev(E, Env), ev(E1, Env), ev(E2, Env), ev(E3, Env)) .
   eq ev(rep(E1, E2), Env) = arr(repl(ev(E1, Env), ev(E2, Env))) .
+
   op slcStep : Exp Exp Exp Exp -> Exp .
   ceq slcStep(arr(EL), N1, s N, N2) = arr(stepL(drop(EL, N1), s N, sd(N2 + 1, N1)))
    if N1 <= N2 .
+
   op stepL : ExpList Nat Nat -> ExpList .   *** every k-th element of the first m
   eq stepL(EL, s N, 0) = noE .
   eq stepL(noE, s N, N2) = noE .
   eq stepL((E, EL), s N, s N2) = E, stepL(drop(EL, N), s N, sd(N2, N)) .
+
   op repl : Exp Nat -> ExpList .
   eq repl(E, 0) = noE .
   eq repl(E, s N) = E, repl(E, N) .
+
   op slc : Exp Exp Exp -> Exp .
   op slcFrom : Exp Exp -> Exp .
   eq slc(arr(EL), N1, N2) = arr(take(drop(EL, N1), sd(N2 + 1, N1))) .
   eq slcFrom(arr(EL), N1) = arr(drop(EL, N1)) .
+
   ops take drop : ExpList Nat -> ExpList .
   eq take(EL, 0) = noE .
   eq take(noE, N) = noE .
@@ -345,9 +354,11 @@ mod QSHARP-SEMANTICS is
       (env: Env) R} .
   eq {(code: (rptChk(E, Ss, W) S)) (env: Env) R} =
      {(code: rpt(ev(E, Env), Ss, W, S)) (env: Env) R} .
+
   op rpt : Exp Stmts Stmt Stmts -> Stmts .
   eq rpt((true).QBool, Ss, W, S) = S .
   eq rpt((false).QBool, Ss, W, S) = Ss afterBlock(W, S) .
+
   op afterBlock : Stmt Stmts -> Stmts .
   eq afterBlock(W, restore(Old) S) = restore(Old) W S .
   eq afterBlock(W, St S) = St afterBlock(W, S) [owise] .
@@ -369,9 +380,11 @@ mod QSHARP-SEMANTICS is
   op newQs : Nat Nat -> Qubit .
   eq newQs(N, 0) = emp .
   eq newQs(N, s NN) = (q[N]: |0>) newQs(s N, NN) .
+
   op qbs : Nat Nat -> ExpList .
   eq qbs(N, 0) = noE .
   eq qbs(N, s NN) = qb(N), qbs(s N, NN) .
+
   op insRels : Nat Nat Stmts -> Stmts .
   eq insRels(N, 0, S) = S .
   eq insRels(N, s NN, S) = insRels(s N, NN, insRel(N, S)) .
@@ -437,6 +450,7 @@ mod QSHARP-SEMANTICS is
      if I1 >= I2 then block((let Q = I1 ;) Ss) forIterDown(Q, _-_(I1, 1), I2, Ss) else skip fi .
   eq {(code: (forArrDown(Q, E, Ss) S)) (env: Env) R} =
      {(code: (forArr(Q, revArr(ev(E, Env)), Ss) S)) (env: Env) R} .
+
   op revArr : Exp -> Exp .
   op revL : ExpList -> ExpList .
   eq revArr(arr(EL)) = arr(revL(EL)) .
@@ -555,6 +569,7 @@ mod QSHARP-SEMANTICS is
   *** odd k is applied up to its global phase, diag(1, w^k).
   op isRot : Qid -> Bool .
   eq isRot(Q) = Q == 'Rx or Q == 'Ry or Q == 'Rz or Q == 'R1 .
+
   op pauliRot : Qid ~> Qid .
   eq pauliRot('PauliX) = 'Rx .  eq pauliRot('PauliY) = 'Ry .  eq pauliRot('PauliZ) = 'Rz .
 
@@ -564,6 +579,7 @@ mod QSHARP-SEMANTICS is
 
   op rotGate : Qid Value Bool ~> Gate .   *** gate, angle, controlled?
   ceq rotGate(Q, V, B) = rg(Q, N, B) if N := quarters(V) .
+
   op rg : Qid Nat Bool ~> Gate .
   eq rg('R1, N, B) = g((1,0,0,0), (0,0,0,0), (0,0,0,0), wPow(N rem 8), 0) .
   ceq rg('Rz, N, B) = g(wPow(sd(8, (N quo 2) rem 8) rem 8), (0,0,0,0), (0,0,0,0), wPow((N quo 2) rem 8), 0)
@@ -669,6 +685,7 @@ mod QSHARP-SEMANTICS is
   eq pauliQs(Q, noE, noE) = nil .
   eq pauliQs(Q, (opv(Q') , EL), (qb(N), EL')) =
      if Q == Q' then __(N, pauliQs(Q, EL, EL')) else pauliQs(Q, EL, EL') fi .
+
   ops xsM ysM zsM : ExpList ExpList -> NatList .
   eq xsM(EL, EL') = pauliQs('PauliX, EL, EL') .
   eq ysM(EL, EL') = pauliQs('PauliY, EL, EL') .
@@ -692,6 +709,7 @@ mod QSHARP-SEMANTICS is
   eq flipsInt(I1, noE) = skip .
   eq flipsInt(I1, (V, EL)) =
      (if I1 rem 2 == 0 then ('X(V) ;) else skip fi) flipsInt(I1 quo 2, EL) .
+
   op flipsBits : ExpList ExpList -> Stmts .
   eq flipsBits(noE, EL) = skip .
   eq flipsBits((V, EL), (V', EL')) =

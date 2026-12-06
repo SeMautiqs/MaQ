@@ -38,7 +38,7 @@ echo "== Differential testing on the Quantum Katas (1000 shots per test)"
 python3 validation/katas.py "${QSHARP_REPO:-/opt/qsharp}/katas/content" 1000 | tee /tmp/maq-katas.txt
 
 echo
-echo "== Performance on GHZ(n) and Grover(n) (limit $LIMIT s, n <= $NMAX)"
+echo "== Performance on GHZ(n) and Grover(n) (limit $LIMIT s, n <= $NMAX, and GHZ with 32, 64, and 128 qubits)"
 python3 perf/run_perf.py "$LIMIT" "$NMAX"
 echo
 cat perf/results.md

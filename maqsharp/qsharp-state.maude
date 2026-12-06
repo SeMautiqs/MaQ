@@ -94,7 +94,9 @@ fmod MAQ-PROB is
   *** contain symbolic constants, e.g. b * b ^* when a qubit a|0> + b|1> is
   *** measured; it becomes an element of Q(Sqrt(2)) when N and D are concrete
   op ratio : Cpx Cpx -> Prob [ctor] .
-  ceq ratio(N, D') = toQ2(N) ./ toQ2(D') if isReal(N) /\ isReal(D') .
+  ceq ratio(N, D') = toQ2(N) ./ toQ2(D')
+   if isReal(N) /\
+      isReal(D') .
   eq ratio((0,0,0,0), D') = 0 .
   op isRatio : Prob -> Bool .
   eq isRatio(ratio(N, D')) = true .
@@ -111,9 +113,12 @@ fmod MAQ-PROB is
   eq dQ(P) = (den(re(P)) * den(sq(P)), 0, 0, 0) .
   eq ratio(N, D') .* ratio(N', D'') = ratio(N * N', D' * D'') .
   eq ratio(N, D') .+ ratio(N', D'') = ratio((N * D'') + (N' * D'), D' * D'') .
-  ceq ratio(N, D') .* P = ratio(N * nQ(P), D' * dQ(P)) if not isRatio(P) /\ P =/= untracked .
+  ceq ratio(N, D') .* P = ratio(N * nQ(P), D' * dQ(P))
+   if not isRatio(P) /\
+      P =/= untracked .
   ceq ratio(N, D') .+ P = ratio((N * dQ(P)) + (nQ(P) * D'), D' * dQ(P))
-   if not isRatio(P) /\ P =/= untracked .
+   if not isRatio(P) /\
+      P =/= untracked .
 endfm
 
 *** ---------------- states ----------------
@@ -239,8 +244,14 @@ fmod MAQ-STATE is
   eq dr2C(X + Y) = dr2C(X) + dr2C(Y) .
 
   op scale : Vector -> Vector .
-  ceq scale(V) = scale(divV(V, G)) if tuplesOk(V) /\ G := gcdV(V) /\ G > 1 .
-  ceq scale(V) = scale(dr2V(V)) if tuplesOk(V) /\ gcdV(V) == 1 /\ r2V(V) .
+  ceq scale(V) = scale(divV(V, G))
+   if tuplesOk(V) /\
+      G := gcdV(V) /\
+      G > 1 .
+  ceq scale(V) = scale(dr2V(V))
+   if tuplesOk(V) /\
+      gcdV(V) == 1 /\
+      r2V(V) .
   eq scale(V) = V [owise] .
 
   *** global phase: the coefficient of the smallest ket, if concrete, is
@@ -315,7 +326,8 @@ fmod MAQ-STATE is
   op split : NatList NatList Vector -> Qubit .   *** indices to try, block, vector
   eq split(nil, NL, V) = (q[NL]: V) .
   ceq split(N NL', NL, V) = (q[N]: B) canon(dropN(NL, N), dropV(NL, V, N))
-   if NL =/= N /\ B := constBit(NL, V, N) .
+   if NL =/= N /\
+      B := constBit(NL, V, N) .
   eq split(N NL', NL, V) = split(NL', NL, V) [owise] .
 
   *** canonical form of a block
@@ -344,7 +356,8 @@ fmod MAQ-STATE is
 
   op mergeQ : Qubit NatList -> Qubit .
   ceq mergeQ((q[NL1]: W1) (q[NL2]: W2) QS, CsN) = mergeQ((q[NL1 NL2]: tensor(W1, W2)) QS, CsN)
-   if hits(NL1, CsN) /\ hits(NL2, CsN) .
+   if hits(NL1, CsN) /\
+      hits(NL2, CsN) .
   eq mergeQ(QS, CsN) = QS [owise] .
 
   *** ---------- gates ----------
@@ -418,9 +431,8 @@ fmod MAQ-STATE is
 
   op _.M(_,_) : Qubit Proj Nat -> StateProb .
   ceq ((q[NL]: V) QS).M(Pj, N) =
-      if W == zeroV then {qstate: (q[NL]: V) QS, prob: 0}
-      else {qstate: canon(NL, W) QS, prob: ratio(norm2(W), norm2(expl(V)))} fi
-   if occurs(N, NL) /\ W := keep(NL, expl(V), N, bitOf(Pj)) .
+   if W == zeroV then {qstate: (q[NL]: V) QS, prob: 0} else {qstate: canon(NL, W) QS, prob: ratio(norm2(W), norm2(expl(V)))} fi if occurs(N, NL) /\
+      W := keep(NL, expl(V), N, bitOf(Pj)) .
 
   *** ---------- joint measurement in a product of Pauli bases ----------
   *** The qubits Xs, Ys and Zs are measured in the X, Y and Z bases: they are
@@ -455,20 +467,23 @@ fmod MAQ-STATE is
    if NL1 NL2 CsN =/= nil .
   op $mp : Qubit NatList NatList NatList Bit -> StateProb .
   ceq $mp((q[NL]: V) QS, NL1, NL2, N CsN, B) =
-      if W == zeroV then {qstate: (q[NL]: V) QS, prob: 0}
-      else {qstate: fromZ(canon(NL, W) QS, NL1, NL2), prob: ratio(norm2(W), norm2(expl(V)))} fi
-   if occurs(N, NL) /\ W := keepPar(NL, expl(V), N CsN, B) .
+   if W == zeroV then {qstate: (q[NL]: V) QS, prob: 0} else {qstate: fromZ(canon(NL, W) QS, NL1, NL2), prob: ratio(norm2(W), norm2(expl(V)))} fi if occurs(N, NL) /\
+      W := keepPar(NL, expl(V), N CsN, B) .
 
   *** ---------- observations ----------
   op qubitAt : Qubit Nat -> Vector .
   eq qubitAt((q[N]: V) QS, N) = V .
-  ceq qubitAt((q[NL]: V) QS, N) = entangled if occurs(N, NL) /\ NL =/= N .
+  ceq qubitAt((q[NL]: V) QS, N) = entangled
+   if occurs(N, NL) /\
+      NL =/= N .
 
   *** equality up to a global factor: V and W are proportional
   op eqUpToPhase : Vector Vector -> Bool .
   op $prop : Vector Vector Ket Vector -> Bool .
   ceq eqUpToPhase(V, W) = $prop(expl(V), expl(W), K, expl(V) + expl(W))
-   if V =/= entangled /\ W =/= entangled /\ K := minKet(V) .
+   if V =/= entangled /\
+      W =/= entangled /\
+      K := minKet(V) .
   eq eqUpToPhase(V, W) = false [owise] .
   eq $prop(V, W, K, zeroV) = coef(W, K) =/= (0,0,0,0) .
   eq $prop(V, W, K, W1 + W2) = $prop(V, W, K, W1) and $prop(V, W, K, W2) .

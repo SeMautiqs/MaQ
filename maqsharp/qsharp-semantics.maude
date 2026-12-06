@@ -598,10 +598,13 @@ mod QSHARP-SEMANTICS is
 
   crl [Rot] : {(qstate: QS) (code: (invoke(Q(V, qb(N))) S)) R}
    =>         {(qstate: applyU(QS, nil, N, U)) (code: (val(unit) S)) R}
-   if isRot(Q) /\ U := rotGate(Q, V, false) .
+   if isRot(Q) /\
+      U := rotGate(Q, V, false) .
   crl [CtlRot] : {(qstate: QS) (code: (invoke((Controlled Q)(arr(Cs), V, qb(N))) S)) R}
    =>            {(qstate: applyU(QS, idxs(Cs), N, U)) (code: (val(unit) S)) R}
-   if Cs =/= noE /\ isRot(Q) /\ U := rotGate(Q, V, true) .
+   if Cs =/= noE /\
+      isRot(Q) /\
+      U := rotGate(Q, V, true) .
 
   *** rules: single-qubit gates (T, Sdg, Tdg) and controlled versions
   rl [T] : {(qstate: QS) (code: (invoke('T(qb(N))) S)) R}
@@ -612,7 +615,8 @@ mod QSHARP-SEMANTICS is
   =>         {(qstate: applyU(QS, nil, N, gTdg)) (code: (val(unit) S)) R} .
   crl [Controlled] : {(qstate: QS) (code: (invoke((Controlled Q)(arr(Cs), qb(N))) S)) R}
    =>                {(qstate: applyU(QS, idxs(Cs), N, U)) (code: (val(unit) S)) R}
-   if Cs =/= noE /\ U := gateMat(Q) .
+   if Cs =/= noE /\
+      U := gateMat(Q) .
 
   *** ---------------- quantum intrinsics: rules ----------------
   rl [I] : {(code: (invoke('I(qb(N))) S)) R} => {(code: (val(unit) S)) R} .
@@ -640,18 +644,22 @@ mod QSHARP-SEMANTICS is
   *** measurement in the computational basis
   crl [M-Zero] : {(qstate: QS) (code: (invoke('M(qb(N))) S)) (prob: Pr) R}
    =>            {(qstate: QS') (code: (val(Zero) S)) (prob: (Pr .* Pr')) R}
-   if {qstate: QS', prob: Pr'} := (QS).M(P0, N) /\ Pr' =/= 0 .
+   if {qstate: QS', prob: Pr'} := (QS).M(P0, N) /\
+      Pr' =/= 0 .
   crl [M-One] : {(qstate: QS) (code: (invoke('M(qb(N))) S)) (prob: Pr) R}
    =>           {(qstate: QS') (code: (val(One) S)) (prob: (Pr .* Pr')) R}
-   if {qstate: QS', prob: Pr'} := (QS).M(P1, N) /\ Pr' =/= 0 .
+   if {qstate: QS', prob: Pr'} := (QS).M(P1, N) /\
+      Pr' =/= 0 .
 
   *** Reset: measure and, if the result is One, apply X
   crl [Reset-Zero] : {(qstate: QS) (code: (invoke('Reset(qb(N))) S)) (prob: Pr) R}
    =>                {(qstate: QS') (code: (val(unit) S)) (prob: (Pr .* Pr')) R}
-   if {qstate: QS', prob: Pr'} := (QS).M(P0, N) /\ Pr' =/= 0 .
+   if {qstate: QS', prob: Pr'} := (QS).M(P0, N) /\
+      Pr' =/= 0 .
   crl [Reset-One] : {(qstate: QS) (code: (invoke('Reset(qb(N))) S)) (prob: Pr) R}
    =>               {(qstate: ((QS').X(N))) (code: (val(unit) S)) (prob: (Pr .* Pr')) R}
-   if {qstate: QS', prob: Pr'} := (QS).M(P1, N) /\ Pr' =/= 0 .
+   if {qstate: QS', prob: Pr'} := (QS).M(P1, N) /\
+      Pr' =/= 0 .
 
   *** ---------------- library operations ----------------
   *** Measure(bases, qubits): joint measurement in a product of Pauli bases,

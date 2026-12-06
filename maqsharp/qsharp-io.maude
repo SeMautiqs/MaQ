@@ -101,7 +101,9 @@ fmod QSHARP-PROCESSING is
 
   op loadTr : Module Term -> LoadResult .
   ceq loadTr(M, T) = loaded(T')
-   if P := trProgram(T) /\ {T', Ty} := metaReduce(M, P) /\ sortLeq(M, Ty, 'Decls) .
+   if P := trProgram(T) /\
+      {T', Ty} := metaReduce(M, P) /\
+      sortLeq(M, Ty, 'Decls) .
   eq loadTr(M, T) =
      loadError("construct not supported in this subset, e.g. a call "
                + "in the condition of a while") [owise] .
@@ -127,7 +129,8 @@ fmod QSHARP-PROCESSING is
   *** command bubbles: list of qids -> term in module M
   op bubble : Module Term Type ~> Term .
   ceq bubble(M, 'bubble[T], Ty) = T'
-   if QIL := downTerm(T, (nil).QidList) /\ {T', Ty'} := metaParse(M, QIL, Ty) .
+   if QIL := downTerm(T, (nil).QidList) /\
+      {T', Ty'} := metaParse(M, QIL, Ty) .
 
   *** initial terms
   op initRun : Term Qid -> Term .
@@ -202,42 +205,57 @@ fmod QSHARP-PROCESSING is
   eq exec('runnp_['token[T]], P, M) = ok(solutions(M, initRunNP(P, downTerm(T, 'err)), false, 0, 10)) .
   ceq exec('run_`(_`)in_['token[T], Ar, Qs], P, M) =
       ok(solutions(M, initWith('runWith, P, downTerm(T, 'err), A1, Q1), true, 0, 10))
-   if A1 := bubble(M, Ar, 'ExpList) /\ Q1 := bubble(M, Qs, 'Qubit) .
+   if A1 := bubble(M, Ar, 'ExpList) /\
+      Q1 := bubble(M, Qs, 'Qubit) .
   ceq exec('runnp_`(_`)in_['token[T], Ar, Qs], P, M) =
       ok(solutions(M, initWith('runWithNP, P, downTerm(T, 'err), A1, Q1), false, 0, 10))
-   if A1 := bubble(M, Ar, 'ExpList) /\ Q1 := bubble(M, Qs, 'Qubit) .
+   if A1 := bubble(M, Ar, 'ExpList) /\
+      Q1 := bubble(M, Qs, 'Qubit) .
   ceq exec('check_ensures_['token[T], C], P, M) = ok(check(M, initRunNP(P, downTerm(T, 'err)), C1))
    if C1 := bubble(M, C, 'Bool) .
   ceq exec('check_`(_`)in_ensures_['token[T], Ar, Qs, C], P, M) =
       ok(check(M, initWith('runWithNP, P, downTerm(T, 'err), A1, Q1), C1))
-   if A1 := bubble(M, Ar, 'ExpList) /\ Q1 := bubble(M, Qs, 'Qubit) /\ C1 := bubble(M, C, 'Bool) .
+   if A1 := bubble(M, Ar, 'ExpList) /\
+      Q1 := bubble(M, Qs, 'Qubit) /\
+      C1 := bubble(M, C, 'Bool) .
   ceq exec('mc_satisfies_['token[T], C], P, M) = ok(ltl(MC, initRunNP(P, downTerm(T, 'err)), C1))
-   if MC := mcModule(M) /\ C1 := bubble(MC, C, 'Formula) .
+   if MC := mcModule(M) /\
+      C1 := bubble(MC, C, 'Formula) .
   ceq exec('mc_satisfies_depth_['token[T], C, 'token[DT]], P, M) =
       ok(bltl(M, initRunNP(P, downTerm(T, 'err)), C1, N))
-   if MC := mcModule(M) /\ C1 := bubble(MC, C, 'Formula) /\
+   if MC := mcModule(M) /\
+      C1 := bubble(MC, C, 'Formula) /\
       N := rat(string(downTerm(DT, 'err)), 10) .
   ceq exec('mc_`(_`)in_satisfies_depth_['token[T], Ar, Qs, C, 'token[DT]], P, M) =
       ok(bltl(M, initWith('runWithNP, P, downTerm(T, 'err), A1, Q1), C1, N))
-   if MC := mcModule(M) /\ A1 := bubble(MC, Ar, 'ExpList) /\ Q1 := bubble(MC, Qs, 'Qubit) /\
-      C1 := bubble(MC, C, 'Formula) /\ N := rat(string(downTerm(DT, 'err)), 10) .
+   if MC := mcModule(M) /\
+      A1 := bubble(MC, Ar, 'ExpList) /\
+      Q1 := bubble(MC, Qs, 'Qubit) /\
+      C1 := bubble(MC, C, 'Formula) /\
+      N := rat(string(downTerm(DT, 'err)), 10) .
   ceq exec('mc_`(_`)in_satisfies_['token[T], Ar, Qs, C], P, M) =
       ok(ltl(MC, initWith('runWithNP, P, downTerm(T, 'err), A1, Q1), C1))
-   if MC := mcModule(M) /\ A1 := bubble(MC, Ar, 'ExpList) /\ Q1 := bubble(MC, Qs, 'Qubit) /\
+   if MC := mcModule(M) /\
+      A1 := bubble(MC, Ar, 'ExpList) /\
+      Q1 := bubble(MC, Qs, 'Qubit) /\
       C1 := bubble(MC, C, 'Formula) .
   ceq exec('check_ensures_depth_['token[T], C, 'token[DT]], P, M) =
       ok(checkB(M, initRunNP(P, downTerm(T, 'err)), C1, N))
-   if C1 := bubble(M, C, 'Bool) /\ N := rat(string(downTerm(DT, 'err)), 10) .
+   if C1 := bubble(M, C, 'Bool) /\
+      N := rat(string(downTerm(DT, 'err)), 10) .
   ceq exec('check_`(_`)in_ensures_depth_['token[T], Ar, Qs, C, 'token[DT]], P, M) =
       ok(checkB(M, initWith('runWithNP, P, downTerm(T, 'err), A1, Q1), C1, N))
-   if A1 := bubble(M, Ar, 'ExpList) /\ Q1 := bubble(M, Qs, 'Qubit) /\ C1 := bubble(M, C, 'Bool) /\
+   if A1 := bubble(M, Ar, 'ExpList) /\
+      Q1 := bubble(M, Qs, 'Qubit) /\
+      C1 := bubble(M, C, 'Bool) /\
       N := rat(string(downTerm(DT, 'err)), 10) .
   ceq exec('states_depth_['token[T], 'token[DT]], P, M) =
       ok(statesB(M, initRunNP(P, downTerm(T, 'err)), N))
    if N := rat(string(downTerm(DT, 'err)), 10) .
   ceq exec('states_`(_`)in_depth_['token[T], Ar, Qs, 'token[DT]], P, M) =
       ok(statesB(M, initWith('runWithNP, P, downTerm(T, 'err), A1, Q1), N))
-   if A1 := bubble(M, Ar, 'ExpList) /\ Q1 := bubble(M, Qs, 'Qubit) /\
+   if A1 := bubble(M, Ar, 'ExpList) /\
+      Q1 := bubble(M, Qs, 'Qubit) /\
       N := rat(string(downTerm(DT, 'err)), 10) .
   eq exec('states_['token[T]], P, M) =
      ok("  reachable states (without probabilities): "
@@ -246,20 +264,24 @@ fmod QSHARP-PROCESSING is
   eq exec('terminates_['token[T]], P, M) = ok(terminates(M, initRunNP(P, downTerm(T, 'err)))) .
   ceq exec('terminates_`(_`)in_['token[T], Ar, Qs], P, M) =
       ok(terminates(M, initWith('runWithNP, P, downTerm(T, 'err), A1, Q1)))
-   if A1 := bubble(M, Ar, 'ExpList) /\ Q1 := bubble(M, Qs, 'Qubit) .
+   if A1 := bubble(M, Ar, 'ExpList) /\
+      Q1 := bubble(M, Qs, 'Qubit) .
   ceq exec('dist_depth_['token[T], 'token[DT]], P, M) =
       ok(dist(M, initRun(P, downTerm(T, 'err)), N))
    if N := rat(string(downTerm(DT, 'err)), 10) .
   ceq exec('dist_`(_`)in_['token[T], Ar, Qs], P, M) =
       ok(dist(M, initWith('runWith, P, downTerm(T, 'err), A1, Q1), 200))
-   if A1 := bubble(M, Ar, 'ExpList) /\ Q1 := bubble(M, Qs, 'Qubit) .
+   if A1 := bubble(M, Ar, 'ExpList) /\
+      Q1 := bubble(M, Qs, 'Qubit) .
   ceq exec('states_`(_`)in_['token[T], Ar, Qs], P, M) =
       ok("  reachable states (without probabilities): "
          + string(countStates(M, initWith('runWithNP, P, downTerm(T, 'err), A1, Q1), 0), 10) + "\n")
-   if A1 := bubble(M, Ar, 'ExpList) /\ Q1 := bubble(M, Qs, 'Qubit) .
+   if A1 := bubble(M, Ar, 'ExpList) /\
+      Q1 := bubble(M, Qs, 'Qubit) .
   ceq exec('dist_`(_`)in_depth_['token[T], Ar, Qs, 'token[DT]], P, M) =
       ok(dist(M, initWith('runWith, P, downTerm(T, 'err), A1, Q1), N))
-   if A1 := bubble(M, Ar, 'ExpList) /\ Q1 := bubble(M, Qs, 'Qubit) /\
+   if A1 := bubble(M, Ar, 'ExpList) /\
+      Q1 := bubble(M, Qs, 'Qubit) /\
       N := rat(string(downTerm(DT, 'err)), 10) .
   eq exec(T, MP, M) = err("could not parse the arguments, the state or the condition") [owise] .
 
@@ -327,10 +349,14 @@ fmod QSHARP-PROCESSING is
    if comp('isEnd:_, T) == 'true.Bool .
   ceq explore(M, QIL, w(T, N) :: W, MAX, D, Rs, Stk) =
       explore(M, QIL, W, MAX, D, plus(M, Rs, comp('prob:_, T)), Stk)
-   if comp('isEnd:_, T) =/= 'true.Bool /\ N >= MAX .
+   if comp('isEnd:_, T) =/= 'true.Bool /\
+      N >= MAX .
   ceq explore(M, QIL, w(T, N) :: W, MAX, D, Rs, Stk) =
       explore(M, QIL, push(TL', s N, W), MAX, D, Rs, Stk)
-   if comp('isEnd:_, T) =/= 'true.Bool /\ N < MAX /\ TL' := succs(M, QIL, T) /\ TL' =/= empty .
+   if comp('isEnd:_, T) =/= 'true.Bool /\
+      N < MAX /\
+      TL' := succs(M, QIL, T) /\
+      TL' =/= empty .
   eq explore(M, QIL, w(T, N) :: W, MAX, D, Rs, Stk) =
      explore(M, QIL, W, MAX, D, Rs, plus(M, Stk, comp('prob:_, T))) [owise] .
 
@@ -613,31 +639,36 @@ omod QSHARP-IO is
   eq banner = "\n\t\t MaQ#: Q# in Maude\n\t\t Executable semantics of a subset of Q#\n\n" .
   *** ---------- reading commands ----------
   *** commands come from the pending scripts, if any, and otherwise from stdin
-  crl [prompt] :
-      wrote(qsharp, stdout) < qsharp : QSharp | state : write&wait, script : St >
-   => < qsharp : QSharp | state : idle, script : "" > getLine(stdin, qsharp, "Q#> ")
+  crl [prompt] : wrote(qsharp, stdout)
+                 < qsharp : QSharp | state : write&wait, script : St >
+   =>            < qsharp : QSharp | state : idle, script : "" >
+                 getLine(stdin, qsharp, "Q#> ")
    if skipLines(St) == "" .
 
   *** a command of a script is echoed after the prompt and then processed
   *** as if it had been typed
-  crl [prompt-script] :
-      wrote(qsharp, stdout) < qsharp : QSharp | state : write&wait, data : D, script : St >
-   => < qsharp : QSharp | state : echoing, data : firstLine(S), script : restLines(S) >
-      write(stdout, qsharp, "Q#> " + firstLine(S) + "\n")
-   if S := skipLines(St) /\ S =/= "" .
+  crl [prompt-script] : wrote(qsharp, stdout)
+                        < qsharp : QSharp | state : write&wait, data : D, script : St >
+   =>                   < qsharp : QSharp | state : echoing, data : firstLine(S), script : restLines(S) >
+                        write(stdout, qsharp, "Q#> " + firstLine(S) + "\n")
+   if S := skipLines(St) /\
+      S =/= "" .
 
-  rl [echoed] :
-     wrote(qsharp, stdout) < qsharp : QSharp | state : echoing, data : S >
-  => < qsharp : QSharp | state : idle, data : "" > gotLine(qsharp, stdin, S + "\n") .
+  rl [echoed] : wrote(qsharp, stdout)
+                < qsharp : QSharp | state : echoing, data : S >
+  =>            < qsharp : QSharp | state : idle, data : "" >
+                gotLine(qsharp, stdin, S + "\n") .
 
-  rl [eof] :
-     gotLine(qsharp, stdin, "") < qsharp : QSharp | state : idle >
-  => < qsharp : QSharp | state : write&end > write(stdout, qsharp, "\n") .
+  rl [eof] : gotLine(qsharp, stdin, "")
+             < qsharp : QSharp | state : idle >
+  =>         < qsharp : QSharp | state : write&end >
+             write(stdout, qsharp, "\n") .
 
-  crl [parse-command] :
-      gotLine(qsharp, stdin, S) < qsharp : QSharp | input : maybe, state : idle >
-   => < qsharp : QSharp | input : T, state : waiting >
-   if S =/= "" /\ {T, Ty} := metaParse(COMMANDS-GRAMMAR, tokenize(S), '@Command@) .
+  crl [parse-command] : gotLine(qsharp, stdin, S)
+                        < qsharp : QSharp | input : maybe, state : idle >
+   =>                   < qsharp : QSharp | input : T, state : waiting >
+   if S =/= "" /\
+      {T, Ty} := metaParse(COMMANDS-GRAMMAR, tokenize(S), '@Command@) .
 
   crl [parse-command-error] : gotLine(qsharp, stdin, S)
                               < qsharp : QSharp | state : idle >
@@ -647,98 +678,96 @@ omod QSHARP-IO is
       not (metaParse(COMMANDS-GRAMMAR, tokenize(S), '@Command@) :: ResultPair) .
 
   *** ---------- load: run the commands of a file ----------
-  crl [load] :
-      < qsharp : QSharp | input : ('load_['token[T]]), state : waiting, data : D >
-   => < qsharp : QSharp | input : maybe, state : readingScript, data : "" >
-      openFile(fileManager, qsharp, S, "r")
+  crl [load] : < qsharp : QSharp | input : ('load_['token[T]]), state : waiting, data : D >
+   =>          < qsharp : QSharp | input : maybe, state : readingScript, data : "" >
+               openFile(fileManager, qsharp, S, "r")
    if S := printTokens(downTerm(T, 'err)) .
 
-  rl [load-error] :
-     fileError(qsharp, fileManager, Reason) < qsharp : QSharp | state : readingScript >
-  => < qsharp : QSharp | state : write&wait > write(stdout, qsharp, err(Reason)) .
+  rl [load-error] : fileError(qsharp, fileManager, Reason)
+                    < qsharp : QSharp | state : readingScript >
+  =>                < qsharp : QSharp | state : write&wait >
+                    write(stdout, qsharp, err(Reason)) .
 
-  rl [load-opened] :
-     openedFile(qsharp, fileManager, FHIn) < qsharp : QSharp | state : readingScript >
-  => < qsharp : QSharp | state : readingScript > getLine(FHIn, qsharp) .
+  rl [load-opened] : openedFile(qsharp, fileManager, FHIn)
+                     < qsharp : QSharp | state : readingScript >
+  =>                 < qsharp : QSharp | state : readingScript >
+                     getLine(FHIn, qsharp) .
 
-  rl [load-line] :
-     gotLine(qsharp, FHIn, TXT) < qsharp : QSharp | state : readingScript, data : D >
-  => < qsharp : QSharp | state : readingScript, data : (D + TXT) >
-     if TXT == "" then closeFile(FHIn, qsharp) else getLine(FHIn, qsharp) fi .
+  rl [load-line] : gotLine(qsharp, FHIn, TXT)
+                   < qsharp : QSharp | state : readingScript, data : D >
+  =>               < qsharp : QSharp | state : readingScript, data : (D + TXT) >
+                   if TXT == "" then closeFile(FHIn, qsharp) else getLine(FHIn, qsharp) fi .
 
   *** the commands of the file run before the ones still pending, so scripts
   *** can load other scripts
-  rl [load-closed] :
-     closedFile(qsharp, FHIn) < qsharp : QSharp | state : readingScript, data : D, script : St >
-  => < qsharp : QSharp | state : write&wait, data : "", script : (D + "\n" + St) >
-     wrote(qsharp, stdout) .
+  rl [load-closed] : closedFile(qsharp, FHIn)
+                     < qsharp : QSharp | state : readingScript, data : D, script : St >
+  =>                 < qsharp : QSharp | state : write&wait, data : "", script : (D + "\n" + St) >
+                     wrote(qsharp, stdout) .
 
   *** ---------- open ----------
-  crl [open] :
-      < qsharp : QSharp | input : ('open_['token[T]]), state : waiting, data : D >
-   => < qsharp : QSharp | input : maybe, state : reading, data : "" >
-      openFile(fileManager, qsharp, S, "r")
+  crl [open] : < qsharp : QSharp | input : ('open_['token[T]]), state : waiting, data : D >
+   =>          < qsharp : QSharp | input : maybe, state : reading, data : "" >
+               openFile(fileManager, qsharp, S, "r")
    if S := printTokens(downTerm(T, 'err)) .
 
-  rl [open-error] :
-     fileError(qsharp, fileManager, Reason) < qsharp : QSharp | state : reading >
-  => < qsharp : QSharp | state : write&wait > write(stdout, qsharp, err(Reason)) .
+  rl [open-error] : fileError(qsharp, fileManager, Reason)
+                    < qsharp : QSharp | state : reading >
+  =>                < qsharp : QSharp | state : write&wait >
+                    write(stdout, qsharp, err(Reason)) .
 
-  rl [opened] :
-     openedFile(qsharp, fileManager, FHIn) < qsharp : QSharp | state : reading >
-  => < qsharp : QSharp | state : reading > getLine(FHIn, qsharp) .
+  rl [opened] : openedFile(qsharp, fileManager, FHIn)
+                < qsharp : QSharp | state : reading >
+  =>            < qsharp : QSharp | state : reading >
+                getLine(FHIn, qsharp) .
 
-  rl [got-line] :
-     gotLine(qsharp, FHIn, TXT) < qsharp : QSharp | state : reading, data : D >
-  => < qsharp : QSharp | state : reading, data : (D + TXT) >
-     if TXT == "" then closeFile(FHIn, qsharp) else getLine(FHIn, qsharp) fi .
+  rl [got-line] : gotLine(qsharp, FHIn, TXT)
+                  < qsharp : QSharp | state : reading, data : D >
+  =>              < qsharp : QSharp | state : reading, data : (D + TXT) >
+                  if TXT == "" then closeFile(FHIn, qsharp) else getLine(FHIn, qsharp) fi .
 
-  rl [closed] :
-     closedFile(qsharp, FHIn) < qsharp : QSharp | state : reading >
-  => < qsharp : QSharp | state : processing > .
+  rl [closed] : closedFile(qsharp, FHIn)
+                < qsharp : QSharp | state : reading >
+  =>            < qsharp : QSharp | state : processing > .
 
-  crl [loaded-ok] :
-      < qsharp : QSharp | state : processing, data : D, prog : MP, mod : MOD >
-   => < qsharp : QSharp | state : write&wait, data : "", prog : P, mod : MOD >
-      write(stdout, qsharp, ok("Program loaded. Operations: " + opNames(P) + "\n"))
+  crl [loaded-ok] : < qsharp : QSharp | state : processing, data : D, prog : MP, mod : MOD >
+   =>               < qsharp : QSharp | state : write&wait, data : "", prog : P, mod : MOD >
+                    write(stdout, qsharp, ok("Program loaded. Operations: " + opNames(P) + "\n"))
    if loaded(P) := load(upModule(MOD, false), D) .
 
-  crl [loaded-error] :
-      < qsharp : QSharp | state : processing, data : D, mod : MOD >
-   => < qsharp : QSharp | state : write&wait, data : "", mod : MOD >
-      write(stdout, qsharp, err(S))
+  crl [loaded-error] : < qsharp : QSharp | state : processing, data : D, mod : MOD >
+   =>                  < qsharp : QSharp | state : write&wait, data : "", mod : MOD >
+                       write(stdout, qsharp, err(S))
    if loadError(S) := load(upModule(MOD, false), D) .
 
   *** ---------- commands on the loaded program ----------
-  crl [exec] :
-      < qsharp : QSharp | input : T, state : waiting, prog : MP, mod : MOD >
-   => < qsharp : QSharp | input : maybe, state : write&wait, prog : MP, mod : MOD >
-      write(stdout, qsharp, exec(T, MP, upModule(MOD, false)))
+  crl [exec] : < qsharp : QSharp | input : T, state : waiting, prog : MP, mod : MOD >
+   =>          < qsharp : QSharp | input : maybe, state : write&wait, prog : MP, mod : MOD >
+               write(stdout, qsharp, exec(T, MP, upModule(MOD, false)))
    if isExec(T) .
 
   *** ---------- module ----------
-  crl [module] :
-      < qsharp : QSharp | input : ('module_['token[T]]), state : waiting, mod : MOD >
-   => < qsharp : QSharp | input : maybe, state : write&wait, mod : Q >
-      write(stdout, qsharp, ok("Working module: " + printTokens(Q) + "\n"))
-   if Q := downTerm(T, 'err) /\ upModule(Q, false) :: Module .
-  crl [module-error] :
-      < qsharp : QSharp | input : ('module_['token[T]]), state : waiting >
-   => < qsharp : QSharp | input : maybe, state : write&wait >
-      write(stdout, qsharp, err("that module is not loaded"))
+  crl [module] : < qsharp : QSharp | input : ('module_['token[T]]), state : waiting, mod : MOD >
+   =>            < qsharp : QSharp | input : maybe, state : write&wait, mod : Q >
+                 write(stdout, qsharp, ok("Working module: " + printTokens(Q) + "\n"))
+   if Q := downTerm(T, 'err) /\
+      upModule(Q, false) :: Module .
+  crl [module-error] : < qsharp : QSharp | input : ('module_['token[T]]), state : waiting >
+   =>                  < qsharp : QSharp | input : maybe, state : write&wait >
+                       write(stdout, qsharp, err("that module is not loaded"))
    if not (upModule(downTerm(T, 'err), false) :: Module) .
 
   *** ---------- quit ----------
-  rl [quit] :
-     < qsharp : QSharp | input : 'quit.@Command@, state : waiting >
-  => < qsharp : QSharp | input : maybe, state : write&end > write(stdout, qsharp, "\nBye.\n") .
-  rl [q] :
-     < qsharp : QSharp | input : 'q.@Command@, state : waiting >
-  => < qsharp : QSharp | input : maybe, state : write&end > write(stdout, qsharp, "\nBye.\n") .
+  rl [quit] : < qsharp : QSharp | input : 'quit.@Command@, state : waiting >
+  =>          < qsharp : QSharp | input : maybe, state : write&end >
+              write(stdout, qsharp, "\nBye.\n") .
+  rl [q] : < qsharp : QSharp | input : 'q.@Command@, state : waiting >
+  =>       < qsharp : QSharp | input : maybe, state : write&end >
+           write(stdout, qsharp, "\nBye.\n") .
 
-  rl [end] :
-     wrote(qsharp, stdout) < qsharp : QSharp | state : write&end >
-  => < qsharp : QSharp | state : finished > .
+  rl [end] : wrote(qsharp, stdout)
+             < qsharp : QSharp | state : write&end >
+  =>         < qsharp : QSharp | state : finished > .
 
   op run : -> Configuration .
   eq run = <> < qsharp : QSharp | input : maybe, state : write&wait, data : "",

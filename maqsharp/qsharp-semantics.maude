@@ -271,37 +271,37 @@ mod QSHARP-SEMANTICS is
       (next: N) (prob: untracked) (result: unit) (isEnd: false)} .
 
   *** ---------------- statements ----------------
-  eq {(code: ((let Q = E ;) S)) (env: Env) R}
-   = {(code: S) (env: ((Q |-> ev(E, Env)) & Env)) R} .
-  eq {(code: ((mutable Q = E ;) S)) (env: Env) R}
-   = {(code: S) (env: ((Q |-> ev(E, Env)) & Env)) R} .
-  eq {(code: ((set Q = E ;) S)) (env: Env) R}
-   = {(code: S) (env: upd(Env, Q, ev(E, Env))) R} .
+  eq {(code: ((let Q = E ;) S)) (env: Env) R} =
+     {(code: S) (env: ((Q |-> ev(E, Env)) & Env)) R} .
+  eq {(code: ((mutable Q = E ;) S)) (env: Env) R} =
+     {(code: S) (env: ((Q |-> ev(E, Env)) & Env)) R} .
+  eq {(code: ((set Q = E ;) S)) (env: Env) R} =
+     {(code: S) (env: upd(Env, Q, ev(E, Env))) R} .
 
   *** calls at the root of a statement
-  eq {(code: ((let Q = C ;) S)) (env: Env) R}
-   = {(code: (invoke(evC(C, Env)) letRes(Q) S)) (env: Env) R} .
-  eq {(code: ((mutable Q = C ;) S)) (env: Env) R}
-   = {(code: (invoke(evC(C, Env)) letRes(Q) S)) (env: Env) R} .
-  eq {(code: ((set Q = C ;) S)) (env: Env) R}
-   = {(code: (invoke(evC(C, Env)) setRes(Q) S)) (env: Env) R} .
-  eq {(code: ((C ;) S)) (env: Env) R}
-   = {(code: (invoke(evC(C, Env)) drop S)) (env: Env) R} .
-  eq {(code: ((return C ;) S)) (env: Env) R}
-   = {(code: (invoke(evC(C, Env)) retRes S)) (env: Env) R} .
+  eq {(code: ((let Q = C ;) S)) (env: Env) R} =
+     {(code: (invoke(evC(C, Env)) letRes(Q) S)) (env: Env) R} .
+  eq {(code: ((mutable Q = C ;) S)) (env: Env) R} =
+     {(code: (invoke(evC(C, Env)) letRes(Q) S)) (env: Env) R} .
+  eq {(code: ((set Q = C ;) S)) (env: Env) R} =
+     {(code: (invoke(evC(C, Env)) setRes(Q) S)) (env: Env) R} .
+  eq {(code: ((C ;) S)) (env: Env) R} =
+     {(code: (invoke(evC(C, Env)) drop S)) (env: Env) R} .
+  eq {(code: ((return C ;) S)) (env: Env) R} =
+     {(code: (invoke(evC(C, Env)) retRes S)) (env: Env) R} .
 
   *** collecting the value returned by a call
   eq {(code: (val(V) letRes(Q) S)) (env: Env) R} = {(code: S) (env: ((Q |-> V) & Env)) R} .
   eq {(code: (val(V) setRes(Q) S)) (env: Env) R} = {(code: S) (env: upd(Env, Q, V)) R} .
   eq {(code: (val(V) drop S)) R} = {(code: S) R} .
   eq {(code: (val(V) retRes S)) R} = {(code: ((return V ;) S)) R} .
-  eq {(code: (val(V) outRes S)) (result: V') (isEnd: B) R}
-   = {(code: S) (result: V) (isEnd: true) R} .
+  eq {(code: (val(V) outRes S)) (result: V') (isEnd: B) R} =
+     {(code: S) (result: V) (isEnd: true) R} .
 
   *** return: the rest of the operation is discarded up to the call frame, first
   *** performing the pending qubit releases
-  eq {(code: ((return E ;) frame(Old) S)) (env: Env) R}
-   = {(code: (val(ev(E, Env)) S)) (env: Old) R} .
+  eq {(code: ((return E ;) frame(Old) S)) (env: Env) R} =
+     {(code: (val(ev(E, Env)) S)) (env: Old) R} .
   eq {(code: ((return E ;) release(N) S)) R} = {(code: (release(N) (return E ;) S)) R} .
   eq {(code: ((return E ;) restore(Old) S)) R} = {(code: ((return E ;) S)) R} .
   eq {(code: ((return E ;) St S)) R} = {(code: ((return E ;) S)) R} [owise] .
@@ -312,39 +312,39 @@ mod QSHARP-SEMANTICS is
   *** control
   *** assertions: a false condition ends the execution, with the result
   *** assertionFailed, which check, dist, and mc report
-  eq {(code: ((assert E ;) S)) (env: Env) (result: V) (isEnd: B) R}
-   = if ev(E, Env) == (true).QBool then {(code: S) (env: Env) (result: V) (isEnd: B) R}
+  eq {(code: ((assert E ;) S)) (env: Env) (result: V) (isEnd: B) R} =
+     if ev(E, Env) == (true).QBool then {(code: S) (env: Env) (result: V) (isEnd: B) R}
      else {(code: skip) (env: Env) (result: assertionFailed) (isEnd: true) R} fi .
 
-  eq {(code: ((if E { Ss1 } else { Ss2 }) S)) (env: Env) R}
-   = {(code: (branch(ev(E, Env), Ss1, Ss2) S)) (env: Env) R} .
+  eq {(code: ((if E { Ss1 } else { Ss2 }) S)) (env: Env) R} =
+     {(code: (branch(ev(E, Env), Ss1, Ss2) S)) (env: Env) R} .
   eq branch((true).QBool, Ss1, Ss2) = block(Ss1) .
   eq branch((false).QBool, Ss1, Ss2) = block(Ss2) .
 
-  eq {(code: ((for Q in E1 .. E2 { Ss }) S)) (env: Env) R}
-   = {(code: (forIter(Q, ev(E1, Env), ev(E2, Env), Ss) S)) (env: Env) R} .
+  eq {(code: ((for Q in E1 .. E2 { Ss }) S)) (env: Env) R} =
+     {(code: (forIter(Q, ev(E1, Env), ev(E2, Env), Ss) S)) (env: Env) R} .
   eq forIter(Q, I1, I2, Ss) =
      if I1 <= I2 then block((let Q = I1 ;) Ss) forIter(Q, I1 + 1, I2, Ss) else skip fi .
 
-  eq {(code: ((for Q in E { Ss }) S)) (env: Env) R}
-   = {(code: (forArr(Q, ev(E, Env), Ss) S)) (env: Env) R} .
+  eq {(code: ((for Q in E { Ss }) S)) (env: Env) R} =
+     {(code: (forArr(Q, ev(E, Env), Ss) S)) (env: Env) R} .
   eq forArr(Q, arr((V, EL)), Ss) = block((let Q = V ;) Ss) forArr(Q, arr(EL), Ss) .
   eq forArr(Q, arr(noE), Ss) = skip .
 
   *** while: one iteration at a time, without nesting blocks
-  eq {(code: ((while E { Ss }) S)) (env: Env) R}
-   = {(code: (wloop(ev(E, Env), Ss, (while E { Ss })) S)) (env: Env) R} .
+  eq {(code: ((while E { Ss }) S)) (env: Env) R} =
+     {(code: (wloop(ev(E, Env), Ss, (while E { Ss })) S)) (env: Env) R} .
   eq wloop((true).QBool, Ss, W) = block(Ss) W .
   eq wloop((false).QBool, Ss, W) = skip .
 
   *** repeat-until-fixup: the condition and the fixup see the body variables.
   *** If the condition fails, the fixup is executed and the repeat is placed
   *** again AFTER the restore of the block, so the code does not grow.
-  eq {(code: ((repeat { Ss1 } until E fixup { Ss2 }) S)) (env: Env) R}
-   = {(code: (Ss1 rptChk(E, Ss2, (repeat { Ss1 } until E fixup { Ss2 })) restore(Env) S))
+  eq {(code: ((repeat { Ss1 } until E fixup { Ss2 }) S)) (env: Env) R} =
+     {(code: (Ss1 rptChk(E, Ss2, (repeat { Ss1 } until E fixup { Ss2 })) restore(Env) S))
       (env: Env) R} .
-  eq {(code: (rptChk(E, Ss, W) S)) (env: Env) R}
-   = {(code: rpt(ev(E, Env), Ss, W, S)) (env: Env) R} .
+  eq {(code: (rptChk(E, Ss, W) S)) (env: Env) R} =
+     {(code: rpt(ev(E, Env), Ss, W, S)) (env: Env) R} .
   op rpt : Exp Stmts Stmt Stmts -> Stmts .
   eq rpt((true).QBool, Ss, W, S) = S .
   eq rpt((false).QBool, Ss, W, S) = Ss afterBlock(W, S) .
@@ -357,13 +357,13 @@ mod QSHARP-SEMANTICS is
   eq {(code: (restore(Old) S)) (env: Env) R} = {(code: S) (env: restrict(Env, Old)) R} .
 
   *** qubit allocation and release
-  eq {(qstate: QS) (code: ((use Q = Qubit() ;) S)) (env: Env) (next: N) R}
-   = {(qstate: (QS (q[N]: |0>))) (code: insRel(N, S)) (env: ((Q |-> qb(N)) & Env))
+  eq {(qstate: QS) (code: ((use Q = Qubit() ;) S)) (env: Env) (next: N) R} =
+     {(qstate: (QS (q[N]: |0>))) (code: insRel(N, S)) (env: ((Q |-> qb(N)) & Env))
       (next: (N + 1)) R} .
 
-  ceq {(qstate: QS) (code: ((use Q = Qubit[E] ;) S)) (env: Env) (next: N) R}
-   = {(qstate: (QS newQs(N, NN))) (code: insRels(N, NN, S))
-      (env: ((Q |-> arr(qbs(N, NN))) & Env)) (next: (N + NN)) R}
+  ceq {(qstate: QS) (code: ((use Q = Qubit[E] ;) S)) (env: Env) (next: N) R} =
+      {(qstate: (QS newQs(N, NN))) (code: insRels(N, NN, S))
+       (env: ((Q |-> arr(qbs(N, NN))) & Env)) (next: (N + NN)) R}
    if NN := ev(E, Env) .
 
   op newQs : Nat Nat -> Qubit .
@@ -384,8 +384,8 @@ mod QSHARP-SEMANTICS is
 
   *** on release, next becomes the first free index according to the live qubits;
   *** this way states are canonical and loops with use have a finite graph
-  eq {(qstate: ((q[N]: |0>) QS)) (code: (release(N) S)) (next: N1) R}
-   = {(qstate: QS) (code: S) (next: nextFree(QS)) R} .
+  eq {(qstate: ((q[N]: |0>) QS)) (code: (release(N) S)) (next: N1) R} =
+     {(qstate: QS) (code: S) (next: nextFree(QS)) R} .
 
   op nextFree : Qubit -> Nat .
   op maxL : NatList -> Nat .
@@ -396,20 +396,20 @@ mod QSHARP-SEMANTICS is
   eq {(code: (release(N) S)) R} = {(code: S) R} [owise] .
 
   *** calls to user-defined operations
-  eq {(code: (invoke(Q(EL)) S)) (env: Env) (decls: ((operation Q(Ps) : T { Ss }) D)) R}
-   = {(code: (Ss frame(Env) S)) (env: bindP(Ps, EL))
+  eq {(code: (invoke(Q(EL)) S)) (env: Env) (decls: ((operation Q(Ps) : T { Ss }) D)) R} =
+     {(code: (Ss frame(Env) S)) (env: bindP(Ps, EL))
       (decls: ((operation Q(Ps) : T { Ss }) D)) R} .
 
   *** intrinsics that reduce to other statements
-  eq {(code: (invoke('ResetAll(arr((V, EL)))) S)) R}
-   = {(code: (('Reset(V) ;) invoke('ResetAll(arr(EL))) S)) R} .
+  eq {(code: (invoke('ResetAll(arr((V, EL)))) S)) R} =
+     {(code: (('Reset(V) ;) invoke('ResetAll(arr(EL))) S)) R} .
   eq {(code: (invoke('ResetAll(arr(noE))) S)) R} = {(code: (val(unit) S)) R} .
 
   *** ---------------- functors and within/apply ----------------
 
   *** within { A } apply { B }  =  A ; B ; Adjoint A, each one in its own scope
-  eq {(code: ((within { Ss1 } apply { Ss2 }) S)) R}
-   = {(code: (block(Ss1) block(Ss2) block(adj(Ss1)) S)) R} .
+  eq {(code: ((within { Ss1 } apply { Ss2 }) S)) R} =
+     {(code: (block(Ss1) block(Ss2) block(adj(Ss1)) S)) R} .
 
   *** adjoint of a body: reverse order and each call with Adjoint; classical
   *** bindings and initial allocations are kept in front
@@ -431,12 +431,12 @@ mod QSHARP-SEMANTICS is
   op forDown : Qid Exp Exp Stmts -> Stmt [ctor] .
   op forArrDown : Qid Exp Stmts -> Stmt [ctor] .
   op forIterDown : Qid Int Int Stmts -> Stmt [ctor] .
-  eq {(code: (forDown(Q, E1, E2, Ss) S)) (env: Env) R}
-   = {(code: (forIterDown(Q, ev(E1, Env), ev(E2, Env), Ss) S)) (env: Env) R} .
+  eq {(code: (forDown(Q, E1, E2, Ss) S)) (env: Env) R} =
+     {(code: (forIterDown(Q, ev(E1, Env), ev(E2, Env), Ss) S)) (env: Env) R} .
   eq forIterDown(Q, I1, I2, Ss) =
      if I1 >= I2 then block((let Q = I1 ;) Ss) forIterDown(Q, _-_(I1, 1), I2, Ss) else skip fi .
-  eq {(code: (forArrDown(Q, E, Ss) S)) (env: Env) R}
-   = {(code: (forArr(Q, revArr(ev(E, Env)), Ss) S)) (env: Env) R} .
+  eq {(code: (forArrDown(Q, E, Ss) S)) (env: Env) R} =
+     {(code: (forArr(Q, revArr(ev(E, Env)), Ss) S)) (env: Env) R} .
   op revArr : Exp -> Exp .
   op revL : ExpList -> ExpList .
   eq revArr(arr(EL)) = arr(revL(EL)) .
@@ -489,23 +489,23 @@ mod QSHARP-SEMANTICS is
      else ctl(adjOf(Q, Ss, D), Cs) fi [owise] .
 
   *** invocation of user-defined operations with functors
-  eq {(code: (invoke((Adjoint Q)(EL)) S)) (env: Env) (decls: ((operation Q(Ps) : T { Ss }) D)) R}
-   = {(code: (adjOf(Q, Ss, D) frame(Env) S)) (env: bindP(Ps, EL))
+  eq {(code: (invoke((Adjoint Q)(EL)) S)) (env: Env) (decls: ((operation Q(Ps) : T { Ss }) D)) R} =
+     {(code: (adjOf(Q, Ss, D) frame(Env) S)) (env: bindP(Ps, EL))
       (decls: ((operation Q(Ps) : T { Ss }) D)) R} .
   eq {(code: (invoke((Controlled Q)(arr(Cs), EL)) S)) (env: Env)
-      (decls: ((operation Q(Ps) : T { Ss }) D)) R}
-   = {(code: (ctlOf(Q, Ss, Cs, D) frame(Env) S)) (env: bindP(Ps, EL))
+      (decls: ((operation Q(Ps) : T { Ss }) D)) R} =
+     {(code: (ctlOf(Q, Ss, Cs, D) frame(Env) S)) (env: bindP(Ps, EL))
       (decls: ((operation Q(Ps) : T { Ss }) D)) R} .
   eq {(code: (invoke((Controlled Adjoint Q)(arr(Cs), EL)) S)) (env: Env)
-      (decls: ((operation Q(Ps) : T { Ss }) D)) R}
-   = {(code: (ctlAdjOf(Q, Ss, Cs, D) frame(Env) S)) (env: bindP(Ps, EL))
+      (decls: ((operation Q(Ps) : T { Ss }) D)) R} =
+     {(code: (ctlAdjOf(Q, Ss, Cs, D) frame(Env) S)) (env: bindP(Ps, EL))
       (decls: ((operation Q(Ps) : T { Ss }) D)) R} .
 
   *** Controlled of an operation with several arguments receives them as a tuple
   eq invoke((Controlled Cl)(arr(Cs), tup(EL))) = invoke((Controlled Cl)(arr(Cs), EL)) .
   *** nested Controlled: the control lists are joined
-  eq invoke((Controlled Controlled Cl)(arr(Cs), arr(Cs'), EL))
-   = invoke((Controlled Cl)(arr((Cs, Cs')), EL)) .
+  eq invoke((Controlled Controlled Cl)(arr(Cs), arr(Cs'), EL)) =
+     invoke((Controlled Cl)(arr((Cs, Cs')), EL)) .
   *** without controls, the original operation
   eq invoke((Controlled Cl)(arr(noE), EL)) = invoke(Cl(EL)) .
 
@@ -526,11 +526,11 @@ mod QSHARP-SEMANTICS is
   eq invoke((Controlled 'CNOT)(arr(Cs), Wa, Wb)) = invoke((Controlled 'X)(arr((Cs, Wa)), Wb)) .
   eq invoke((Controlled 'CY)(arr(Cs), Wa, Wb)) = invoke((Controlled 'Y)(arr((Cs, Wa)), Wb)) .
   eq invoke((Controlled 'CZ)(arr(Cs), Wa, Wb)) = invoke((Controlled 'Z)(arr((Cs, Wa)), Wb)) .
-  eq invoke((Controlled 'CCNOT)(arr(Cs), Wa, Wb, Wc))
-   = invoke((Controlled 'X)(arr((Cs, Wa, Wb)), Wc)) .
+  eq invoke((Controlled 'CCNOT)(arr(Cs), Wa, Wb, Wc)) =
+     invoke((Controlled 'X)(arr((Cs, Wa, Wb)), Wc)) .
   *** SWAP = CNOT(a,b) CNOT(b,a) CNOT(a,b)
-  eq {(code: (invoke((Controlled 'SWAP)(arr(Cs), Wa, Wb)) S)) R}
-   = {(code: (((Controlled 'CNOT)(arr(Cs), Wa, Wb) ;) ((Controlled 'CNOT)(arr(Cs), Wb, Wa) ;)
+  eq {(code: (invoke((Controlled 'SWAP)(arr(Cs), Wa, Wb)) S)) R} =
+     {(code: (((Controlled 'CNOT)(arr(Cs), Wa, Wb) ;) ((Controlled 'CNOT)(arr(Cs), Wb, Wa) ;)
            ((Controlled 'CNOT)(arr(Cs), Wa, Wb) ;) val(unit) S)) R} .
 
   *** ---------------- generic applier of controlled gates ----------------
@@ -591,67 +591,67 @@ mod QSHARP-SEMANTICS is
   eq invoke('R(opv(Q), V, Wa)) = invoke(pauliRot(Q)(V, Wa)) [owise] .
   *** under Controlled, the global phase of R(PauliI, theta) is the phase
   *** e^{-i theta/2} on the controls: R1(-theta/2) on the last control
-  eq invoke((Controlled 'R)(arr((Cs, Wc)), opv('PauliI), dbl(R1, S1), Wa))
-   = invoke((Controlled 'R1)(arr(Cs), dbl(- (R1 / 2), - (S1 / 2)), Wc)) .
+  eq invoke((Controlled 'R)(arr((Cs, Wc)), opv('PauliI), dbl(R1, S1), Wa)) =
+     invoke((Controlled 'R1)(arr(Cs), dbl(- (R1 / 2), - (S1 / 2)), Wc)) .
   ceq invoke((Controlled 'R)(arr(Cs), opv(Q), V, Wa)) = invoke((Controlled Q')(arr(Cs), V, Wa))
    if Q' := pauliRot(Q) .
 
   crl [Rot] : {(qstate: QS) (code: (invoke(Q(V, qb(N))) S)) R}
-           => {(qstate: applyU(QS, nil, N, U)) (code: (val(unit) S)) R}
-           if isRot(Q) /\ U := rotGate(Q, V, false) .
+   =>         {(qstate: applyU(QS, nil, N, U)) (code: (val(unit) S)) R}
+   if isRot(Q) /\ U := rotGate(Q, V, false) .
   crl [CtlRot] : {(qstate: QS) (code: (invoke((Controlled Q)(arr(Cs), V, qb(N))) S)) R}
-           => {(qstate: applyU(QS, idxs(Cs), N, U)) (code: (val(unit) S)) R}
-           if Cs =/= noE /\ isRot(Q) /\ U := rotGate(Q, V, true) .
+   =>            {(qstate: applyU(QS, idxs(Cs), N, U)) (code: (val(unit) S)) R}
+   if Cs =/= noE /\ isRot(Q) /\ U := rotGate(Q, V, true) .
 
   *** rules: single-qubit gates (T, Sdg, Tdg) and controlled versions
   rl [T] : {(qstate: QS) (code: (invoke('T(qb(N))) S)) R}
-        => {(qstate: applyU(QS, nil, N, gT)) (code: (val(unit) S)) R} .
+  =>       {(qstate: applyU(QS, nil, N, gT)) (code: (val(unit) S)) R} .
   rl [Sdg] : {(qstate: QS) (code: (invoke('Sdg(qb(N))) S)) R}
-          => {(qstate: applyU(QS, nil, N, gSdg)) (code: (val(unit) S)) R} .
+  =>         {(qstate: applyU(QS, nil, N, gSdg)) (code: (val(unit) S)) R} .
   rl [Tdg] : {(qstate: QS) (code: (invoke('Tdg(qb(N))) S)) R}
-          => {(qstate: applyU(QS, nil, N, gTdg)) (code: (val(unit) S)) R} .
+  =>         {(qstate: applyU(QS, nil, N, gTdg)) (code: (val(unit) S)) R} .
   crl [Controlled] : {(qstate: QS) (code: (invoke((Controlled Q)(arr(Cs), qb(N))) S)) R}
-                  => {(qstate: applyU(QS, idxs(Cs), N, U)) (code: (val(unit) S)) R}
-                  if Cs =/= noE /\ U := gateMat(Q) .
+   =>                {(qstate: applyU(QS, idxs(Cs), N, U)) (code: (val(unit) S)) R}
+   if Cs =/= noE /\ U := gateMat(Q) .
 
   *** ---------------- quantum intrinsics: rules ----------------
   rl [I] : {(code: (invoke('I(qb(N))) S)) R} => {(code: (val(unit) S)) R} .
   rl [X] : {(qstate: QS) (code: (invoke('X(qb(N))) S)) R}
-        => {(qstate: ((QS).X(N))) (code: (val(unit) S)) R} .
+  =>       {(qstate: ((QS).X(N))) (code: (val(unit) S)) R} .
   rl [Y] : {(qstate: QS) (code: (invoke('Y(qb(N))) S)) R}
-        => {(qstate: ((QS).Y(N))) (code: (val(unit) S)) R} .
+  =>       {(qstate: ((QS).Y(N))) (code: (val(unit) S)) R} .
   rl [Z] : {(qstate: QS) (code: (invoke('Z(qb(N))) S)) R}
-        => {(qstate: ((QS).Z(N))) (code: (val(unit) S)) R} .
+  =>       {(qstate: ((QS).Z(N))) (code: (val(unit) S)) R} .
   rl [H] : {(qstate: QS) (code: (invoke('H(qb(N))) S)) R}
-        => {(qstate: ((QS).H(N))) (code: (val(unit) S)) R} .
+  =>       {(qstate: ((QS).H(N))) (code: (val(unit) S)) R} .
   rl [S] : {(qstate: QS) (code: (invoke('S(qb(N))) S)) R}
-        => {(qstate: ((QS).S(N))) (code: (val(unit) S)) R} .
+  =>       {(qstate: ((QS).S(N))) (code: (val(unit) S)) R} .
   rl [CNOT] : {(qstate: QS) (code: (invoke('CNOT(qb(N1), qb(N2))) S)) R}
-           => {(qstate: ((QS).CX(N1, N2))) (code: (val(unit) S)) R} .
+  =>          {(qstate: ((QS).CX(N1, N2))) (code: (val(unit) S)) R} .
   rl [CY] : {(qstate: QS) (code: (invoke('CY(qb(N1), qb(N2))) S)) R}
-         => {(qstate: ((QS).CY(N1, N2))) (code: (val(unit) S)) R} .
+  =>        {(qstate: ((QS).CY(N1, N2))) (code: (val(unit) S)) R} .
   rl [CZ] : {(qstate: QS) (code: (invoke('CZ(qb(N1), qb(N2))) S)) R}
-         => {(qstate: ((QS).CZ(N1, N2))) (code: (val(unit) S)) R} .
+  =>        {(qstate: ((QS).CZ(N1, N2))) (code: (val(unit) S)) R} .
   rl [SWAP] : {(qstate: QS) (code: (invoke('SWAP(qb(N1), qb(N2))) S)) R}
-           => {(qstate: ((QS).SWAP(N1, N2))) (code: (val(unit) S)) R} .
+  =>          {(qstate: ((QS).SWAP(N1, N2))) (code: (val(unit) S)) R} .
   rl [CCNOT] : {(qstate: QS) (code: (invoke('CCNOT(qb(N1), qb(N2), qb(N3))) S)) R}
-            => {(qstate: ((QS).CCX(N1, N2, N3))) (code: (val(unit) S)) R} .
+  =>           {(qstate: ((QS).CCX(N1, N2, N3))) (code: (val(unit) S)) R} .
 
   *** measurement in the computational basis
   crl [M-Zero] : {(qstate: QS) (code: (invoke('M(qb(N))) S)) (prob: Pr) R}
-              => {(qstate: QS') (code: (val(Zero) S)) (prob: (Pr .* Pr')) R}
-              if {qstate: QS', prob: Pr'} := (QS).M(P0, N) /\ Pr' =/= 0 .
+   =>            {(qstate: QS') (code: (val(Zero) S)) (prob: (Pr .* Pr')) R}
+   if {qstate: QS', prob: Pr'} := (QS).M(P0, N) /\ Pr' =/= 0 .
   crl [M-One] : {(qstate: QS) (code: (invoke('M(qb(N))) S)) (prob: Pr) R}
-             => {(qstate: QS') (code: (val(One) S)) (prob: (Pr .* Pr')) R}
-             if {qstate: QS', prob: Pr'} := (QS).M(P1, N) /\ Pr' =/= 0 .
+   =>           {(qstate: QS') (code: (val(One) S)) (prob: (Pr .* Pr')) R}
+   if {qstate: QS', prob: Pr'} := (QS).M(P1, N) /\ Pr' =/= 0 .
 
   *** Reset: measure and, if the result is One, apply X
   crl [Reset-Zero] : {(qstate: QS) (code: (invoke('Reset(qb(N))) S)) (prob: Pr) R}
-                  => {(qstate: QS') (code: (val(unit) S)) (prob: (Pr .* Pr')) R}
-                  if {qstate: QS', prob: Pr'} := (QS).M(P0, N) /\ Pr' =/= 0 .
+   =>                {(qstate: QS') (code: (val(unit) S)) (prob: (Pr .* Pr')) R}
+   if {qstate: QS', prob: Pr'} := (QS).M(P0, N) /\ Pr' =/= 0 .
   crl [Reset-One] : {(qstate: QS) (code: (invoke('Reset(qb(N))) S)) (prob: Pr) R}
-                 => {(qstate: ((QS').X(N))) (code: (val(unit) S)) (prob: (Pr .* Pr')) R}
-                 if {qstate: QS', prob: Pr'} := (QS).M(P1, N) /\ Pr' =/= 0 .
+   =>               {(qstate: ((QS').X(N))) (code: (val(unit) S)) (prob: (Pr .* Pr')) R}
+   if {qstate: QS', prob: Pr'} := (QS).M(P1, N) /\ Pr' =/= 0 .
 
   *** ---------------- library operations ----------------
   *** Measure(bases, qubits): joint measurement in a product of Pauli bases,
@@ -668,13 +668,13 @@ mod QSHARP-SEMANTICS is
   ceq invoke('Measure(arr(EL), arr(EL'))) = val(Zero)
    if __(xsM(EL, EL'), __(ysM(EL, EL'), zsM(EL, EL'))) == nil .
   crl [Measure-Zero] : {(qstate: QS) (code: (invoke('Measure(arr(EL), arr(EL'))) S)) (prob: Pr) R}
-                    => {(qstate: QS') (code: (val(Zero) S)) (prob: (Pr .* Pr')) R}
-                    if {qstate: QS', prob: Pr'} := (QS).MP(xsM(EL, EL'), ysM(EL, EL'), zsM(EL, EL'), |0>)
-                       /\ Pr' =/= 0 .
+   =>                  {(qstate: QS') (code: (val(Zero) S)) (prob: (Pr .* Pr')) R}
+   if {qstate: QS', prob: Pr'} := (QS).MP(xsM(EL, EL'), ysM(EL, EL'), zsM(EL, EL'), |0>) /\
+      Pr' =/= 0 .
   crl [Measure-One] : {(qstate: QS) (code: (invoke('Measure(arr(EL), arr(EL'))) S)) (prob: Pr) R}
-                   => {(qstate: QS') (code: (val(One) S)) (prob: (Pr .* Pr')) R}
-                   if {qstate: QS', prob: Pr'} := (QS).MP(xsM(EL, EL'), ysM(EL, EL'), zsM(EL, EL'), |1>)
-                      /\ Pr' =/= 0 .
+   =>                 {(qstate: QS') (code: (val(One) S)) (prob: (Pr .* Pr')) R}
+   if {qstate: QS', prob: Pr'} := (QS).MP(xsM(EL, EL'), ysM(EL, EL'), zsM(EL, EL'), |1>) /\
+      Pr' =/= 0 .
 
   *** ApplyControlledOnInt(n, op, ctrls, target) and
   *** ApplyControlledOnBitString(bits, op, ctrls, target): op controlled on the
@@ -688,24 +688,24 @@ mod QSHARP-SEMANTICS is
   eq flipsBits(noE, EL) = skip .
   eq flipsBits((V, EL), (V', EL')) =
      (if V == (false).QBool then ('X(V') ;) else skip fi) flipsBits(EL, EL') .
-  eq {(code: (invoke('ApplyControlledOnInt(I1, opv(Cl), arr(Cs), Wa)) S)) R}
-   = {(code: (flipsInt(I1, Cs) ((Controlled Cl)(arr(Cs), Wa) ;) flipsInt(I1, Cs) val(unit) S)) R} .
-  eq {(code: (invoke('ApplyControlledOnBitString(arr(EL), opv(Cl), arr(Cs), Wa)) S)) R}
-   = {(code: (flipsBits(EL, Cs) ((Controlled Cl)(arr(take(Cs, len(EL))), Wa) ;)
+  eq {(code: (invoke('ApplyControlledOnInt(I1, opv(Cl), arr(Cs), Wa)) S)) R} =
+     {(code: (flipsInt(I1, Cs) ((Controlled Cl)(arr(Cs), Wa) ;) flipsInt(I1, Cs) val(unit) S)) R} .
+  eq {(code: (invoke('ApplyControlledOnBitString(arr(EL), opv(Cl), arr(Cs), Wa)) S)) R} =
+     {(code: (flipsBits(EL, Cs) ((Controlled Cl)(arr(take(Cs, len(EL))), Wa) ;)
               flipsBits(EL, Cs) val(unit) S)) R} .
   *** functors: the adjoint inverts op, and the controlled version adds controls to op
-  eq invoke((Adjoint 'ApplyControlledOnInt)(V, opv(Cl), Wa, Wb))
-   = invoke('ApplyControlledOnInt(V, opv(Adjoint Cl), Wa, Wb)) .
-  eq invoke((Adjoint 'ApplyControlledOnBitString)(V, opv(Cl), Wa, Wb))
-   = invoke('ApplyControlledOnBitString(V, opv(Adjoint Cl), Wa, Wb)) .
-  eq invoke((Controlled Adjoint 'ApplyControlledOnInt)(arr(Cs'), V, opv(Cl), Wa, Wb))
-   = invoke((Controlled 'ApplyControlledOnInt)(arr(Cs'), V, opv(Adjoint Cl), Wa, Wb)) .
-  eq invoke((Controlled Adjoint 'ApplyControlledOnBitString)(arr(Cs'), V, opv(Cl), Wa, Wb))
-   = invoke((Controlled 'ApplyControlledOnBitString)(arr(Cs'), V, opv(Adjoint Cl), Wa, Wb)) .
-  eq {(code: (invoke((Controlled 'ApplyControlledOnInt)(arr(Cs'), I1, opv(Cl), arr(Cs), Wa)) S)) R}
-   = {(code: (flipsInt(I1, Cs) ((Controlled Cl)(arr((Cs', Cs)), Wa) ;) flipsInt(I1, Cs) val(unit) S)) R} .
-  eq {(code: (invoke((Controlled 'ApplyControlledOnBitString)(arr(Cs'), arr(EL), opv(Cl), arr(Cs), Wa)) S)) R}
-   = {(code: (flipsBits(EL, Cs) ((Controlled Cl)(arr((Cs', take(Cs, len(EL)))), Wa) ;)
+  eq invoke((Adjoint 'ApplyControlledOnInt)(V, opv(Cl), Wa, Wb)) =
+     invoke('ApplyControlledOnInt(V, opv(Adjoint Cl), Wa, Wb)) .
+  eq invoke((Adjoint 'ApplyControlledOnBitString)(V, opv(Cl), Wa, Wb)) =
+     invoke('ApplyControlledOnBitString(V, opv(Adjoint Cl), Wa, Wb)) .
+  eq invoke((Controlled Adjoint 'ApplyControlledOnInt)(arr(Cs'), V, opv(Cl), Wa, Wb)) =
+     invoke((Controlled 'ApplyControlledOnInt)(arr(Cs'), V, opv(Adjoint Cl), Wa, Wb)) .
+  eq invoke((Controlled Adjoint 'ApplyControlledOnBitString)(arr(Cs'), V, opv(Cl), Wa, Wb)) =
+     invoke((Controlled 'ApplyControlledOnBitString)(arr(Cs'), V, opv(Adjoint Cl), Wa, Wb)) .
+  eq {(code: (invoke((Controlled 'ApplyControlledOnInt)(arr(Cs'), I1, opv(Cl), arr(Cs), Wa)) S)) R} =
+     {(code: (flipsInt(I1, Cs) ((Controlled Cl)(arr((Cs', Cs)), Wa) ;) flipsInt(I1, Cs) val(unit) S)) R} .
+  eq {(code: (invoke((Controlled 'ApplyControlledOnBitString)(arr(Cs'), arr(EL), opv(Cl), arr(Cs), Wa)) S)) R} =
+     {(code: (flipsBits(EL, Cs) ((Controlled Cl)(arr((Cs', take(Cs, len(EL)))), Wa) ;)
               flipsBits(EL, Cs) val(unit) S)) R} .
 
   *** Head, Tail, Rest, Most: parts of an array

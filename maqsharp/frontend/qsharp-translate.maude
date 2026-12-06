@@ -122,8 +122,8 @@ fmod QSHARP-TRANSLATE is
   ceq hx('_`(`)['token[F]], N) = h(skipS, 'dbl[upTerm(0), upTerm(1)], N) if base(F) == 'PI .
   *** array slices
   ceq hx('_`[_`][A, '_.._.._[B, C, D]], N) = h(seq(P1, seq(P2, seq(P3, P))), 'sliceStep[E1, E2, E3, E], N4)
-   if h(P1, E1, N1) := hx(A, N) /\ h(P2, E2, N2) := hx(B, N1) /\ h(P3, E3, N3) := hx(C, N2)
-      /\ h(P, E, N4) := hx(D, N3) .
+   if h(P1, E1, N1) := hx(A, N) /\ h(P2, E2, N2) := hx(B, N1) /\ h(P3, E3, N3) := hx(C, N2) /\
+      h(P, E, N4) := hx(D, N3) .
   ceq hx('`[_`,size`=_`][A, B], N) = h(seq(P1, P2), 'rep[E1, E2], N2)
    if h(P1, E1, N1) := hx(A, N) /\ h(P2, E2, N2) := hx(B, N1) .
   ceq hx('_`[_`][A, '_.._[B, C]], N) = h(seq(P1, seq(P2, P)), 'slice[E1, E2, E], N3)
@@ -219,8 +219,8 @@ fmod QSHARP-TRANSLATE is
    if h(P, E, N1) := hx(B, N) /\ sr(Ss, N2) := trB(Blk, s N1) .
   *** let, mutable, set
   ceq trS(Q['token[X], A], N) = sr(seq(P, Q[qc(X), E]), N1)
-   if Q == 'let_=_; or Q == 'mutable_=_; or Q == 'set_=_; or Q == 'set_+=_;
-   /\ h(P, E, N1) := hTop(A, N) .
+   if Q == 'let_=_; or Q == 'mutable_=_; or Q == 'set_=_; or Q == 'set_+=_; /\
+      h(P, E, N1) := hTop(A, N) .
   ceq trS('set_-=_;['token[X], A], N) =
       sr(seq(P, 'set_=_;[Q, '_-_[Q, E]]), N1)
    if Q := qc(X) /\ h(P, E, N1) := hx(A, N) .

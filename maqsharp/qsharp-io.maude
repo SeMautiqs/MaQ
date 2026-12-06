@@ -502,9 +502,9 @@ fmod QSHARP-PROCESSING is
          (op 'cut : nil -> 'Prop [ctor] .))
         none
         ((ceq '_|=_['<_`,_>['C:Config, 'F:Nat], 'P:Prop] = '_|=_['C:Config, 'P:Prop]
-            if '_=/=_['P:Prop, 'cut.Prop] = 'true.Bool [none] .)
+           if '_=/=_['P:Prop, 'cut.Prop] = 'true.Bool [none] .)
          (eq '_|=_['<_`,_>['C:Config, '0.Zero], 'cut.Prop] =
-            'not_['_|=_['C:Config, 'ended.Prop]] [none] .)
+             'not_['_|=_['C:Config, 'ended.Prop]] [none] .)
          (eq '_|=_['<_`,_>['C:Config, 's_['F:Nat]], 'cut.Prop] = 'false.Bool [none] .))
         (wrapRls(getRls(upModule(getName(M), true)))
          (rl '<_`,_>['C:Config, '0.Zero] => '<_`,_>['C:Config, '0.Zero] [label('cut)] .)

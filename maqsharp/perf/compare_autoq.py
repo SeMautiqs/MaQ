@@ -63,8 +63,7 @@ def maq(check):
     if t is None:
         return "timeout"
     verdict = "holds" if "holds in all" in out else "fails" if "does NOT hold" in out else "?"
-    full = " (whole graph)" if "whole state space" in out else \
-           " (cut at 500 steps)" if "exploration cut" in out else ""
+    full = " (cut)" if "exploration cut" in out else " (whole graph)"
     return f"{t:.2f} s, {verdict}{full}"
 
 

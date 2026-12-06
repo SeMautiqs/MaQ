@@ -152,7 +152,7 @@ fmod MAQ-STATE is
   op (q[_]:_) : NatList Vector -> Qubit [ctor] .
   op __ : Qubit Qubit -> Qubit [ctor assoc comm id: emp] .
 
-  vars G I1 I2 I3 I4 J1 J2 J3 J4 : Int .
+  vars G I1 I2 I3 I4 J1 J2 J3 J4 Z1 Z2 Z3 Z4 : Int .
   vars CsN NL NL1 NL2 NL' : NatList .
   vars A00 A01 A10 A11 X Y : Cpx .
   vars V V' W W1 W2 : Vector .
@@ -213,13 +213,13 @@ fmod MAQ-STATE is
   op tuplesOk : Vector -> Bool .   *** every monomial carries a tuple
   op tupOk : Cpx -> Bool .
   eq tuplesOk(zeroV) = true .
-  eq tuplesOk(K) = false .
+  eq tuplesOk(K) = true .   *** a coefficient 1
   eq tuplesOk(X . K) = tupOk(X) .
   eq tuplesOk(V + W) = tuplesOk(V) and tuplesOk(W) .
   eq tupOk((I1,I2,I3,I4)) = true .
   eq tupOk((I1,I2,I3,I4) * C) = true .
   eq tupOk(X + Y) = tupOk(X) and tupOk(Y) .
-  eq tupOk(X) = false [owise] .
+  eq tupOk(X) = true [owise] .   *** a symbolic monomial, with the tuple 1
 
   *** gcd of all the integers
   op gcdV : Vector -> Nat .
@@ -231,6 +231,7 @@ fmod MAQ-STATE is
   eq gcdC((I1,I2,I3,I4)) = gcd(gcd(I1, I2), gcd(I3, I4)) .
   eq gcdC((I1,I2,I3,I4) * C) = gcdC((I1,I2,I3,I4)) .
   eq gcdC(X + Y) = gcd(gcdC(X), gcdC(Y)) .
+  eq gcdC(X) = 1 [owise] .
 
   op divV : Vector Nat -> Vector .
   op divC : Cpx Nat -> Cpx .
@@ -251,6 +252,7 @@ fmod MAQ-STATE is
   eq r2C((I1,I2,I3,I4)) = _rem_(_-_(I2, I4), 2) == 0 and _rem_(_+_(I1, I3), 2) == 0 .
   eq r2C((I1,I2,I3,I4) * C) = r2C((I1,I2,I3,I4)) .
   eq r2C(X + Y) = r2C(X) and r2C(Y) .
+  eq r2C(X) = false [owise] .
 
   op dr2V : Vector -> Vector .
   op dr2C : Cpx -> Cpx .
@@ -271,7 +273,203 @@ fmod MAQ-STATE is
    if tuplesOk(V) /\
       gcdV(V) == 1 /\
       r2V(V) .
-  eq scale(V) = V [owise] .
+  eq scale(V) = zscale(V) [owise] .
+
+  *** ---------- gcd in Z[w] ----------
+  *** Z[w] is a Euclidean domain for the norm N(x), the product of the four
+  *** conjugates of x. The common factors of the amplitudes other than 2 and
+  *** Sqrt(2) (e.g., 1+2i) are divided out with their gcd, and the remaining
+  *** unit is fixed below. If the Euclidean step does not find a remainder of
+  *** smaller norm, the gcd is taken to be 1, which only leaves the vector
+  *** less reduced; the vector is only divided if the division is exact.
+  op tmul : Cpx Cpx -> Cpx .     *** product of two tuples
+  eq tmul((I1,I2,I3,I4), (J1,J2,J3,J4)) =
+     (_-_(_*_(I1, J1), _+_(_*_(I2, J4), _+_(_*_(I3, J3), _*_(I4, J2)))),
+      _-_(_+_(_*_(I1, J2), _*_(I2, J1)), _+_(_*_(I3, J4), _*_(I4, J3))),
+      _-_(_+_(_*_(I1, J3), _+_(_*_(I2, J2), _*_(I3, J1))), _*_(I4, J4)),
+      _+_(_+_(_*_(I1, J4), _*_(I2, J3)), _+_(_*_(I3, J2), _*_(I4, J1)))) .
+
+  op tsub : Cpx Cpx -> Cpx .
+  eq tsub((I1,I2,I3,I4), (J1,J2,J3,J4)) =
+     (_-_(I1, J1), _-_(I2, J2), _-_(I3, J3), _-_(I4, J4)) .
+
+  *** product of the conjugates of x other than x (w -> w^3, w^5, w^7)
+  op cofac : Cpx -> Cpx .
+  eq cofac((I1,I2,I3,I4)) =
+     tmul(tmul((I1, I4, - I3, I2), (I1, - I2, I3, - I4)), (I1, - I4, - I3, - I2)) .
+
+  op nrm : Cpx -> Int .
+  ceq nrm(X) = Z1
+   if (Z1,Z2,Z3,Z4) := tmul(X, cofac(X)) .
+
+  op isZero : Cpx -> Bool .
+  eq isZero((I1,I2,I3,I4)) = I1 == 0 and I2 == 0 and I3 == 0 and I4 == 0 .
+
+  *** floor of I / J and nearest integer to I / J, for J > 0
+  op flq : Int Int -> Int .
+  eq flq(I1, J1) =
+     if I1 >= 0 then _quo_(I1, J1) else -_(_quo_(_-_(_-_(J1, 1), I1), J1)) fi .
+
+  op rnd : Int Int -> Int .
+  eq rnd(I1, J1) =
+     flq(2 * I1 + J1, 2 * J1) .
+
+  *** quotient of x by y rounded coordinate by coordinate
+  op rquo : Cpx Cpx -> Cpx .
+  ceq rquo(X, Y) = (rnd(Z1, nrm(Y)), rnd(Z2, nrm(Y)), rnd(Z3, nrm(Y)), rnd(Z4, nrm(Y)))
+   if (Z1,Z2,Z3,Z4) := tmul(X, cofac(Y)) .
+
+  *** remainder of smallest norm among the quotients q0 + d, d in {-1,0,1}^4
+  op zrem : Cpx Cpx -> Cpx .
+  eq zrem(X, Y) =
+     bestRem(X, Y, rquo(X, Y), 0, tsub(X, tmul(rquo(X, Y), Y))) .
+
+  op bestRem : Cpx Cpx Cpx Nat Cpx -> Cpx .   *** x, y, q0, next d, best
+  eq bestRem(X, Y, A00, 81, A01) = A01 .
+  ceq bestRem(X, Y, A00, N, A01) =
+      bestRem(X, Y, A00, s N, if nrm(A10) < nrm(A01) then A10 else A01 fi)
+   if N < 81 /\
+      A10 := tsub(X, tmul(tsub(A00, delta(N)), Y)) .
+
+  op delta : Nat -> Cpx .
+  eq delta(N) =
+     (_-_(_rem_(N, 3), 1), _-_(_rem_(_quo_(N, 3), 3), 1),
+      _-_(_rem_(_quo_(N, 9), 3), 1), _-_(_rem_(_quo_(N, 27), 3), 1)) .
+
+  op zgcd : Cpx Cpx -> Cpx .
+  eq zgcd(X, Y) =
+     if isZero(Y) then X
+     else if nrm(Y) == 1 then Y
+     else $zgcd(Y, zrem(X, Y)) fi fi .
+
+  op $zgcd : Cpx Cpx -> Cpx .
+  eq $zgcd(Y, A00) =
+     if nrm(A00) < nrm(Y) then zgcd(Y, A00) else (1,0,0,0) fi .
+
+  *** gcd of all the tuples of a vector; it stops at a unit
+  op gcdT : Vector Cpx -> Cpx .
+  op gcdTC : Cpx Cpx -> Cpx .
+  eq gcdT(zeroV, X) = X .
+  eq gcdT(K, Y) = (1,0,0,0) .
+  eq gcdT(K + V, Y) = (1,0,0,0) .
+  eq gcdT(X . K, Y) = gcdTC(X, Y) .
+  eq gcdT((X . K) + V, Y) =
+     if nrm(gcdTC(X, Y)) == 1 then (1,0,0,0) else gcdT(V, gcdTC(X, Y)) fi .
+  eq gcdTC((I1,I2,I3,I4), Y) = zgcd((I1,I2,I3,I4), Y) .
+  eq gcdTC((I1,I2,I3,I4) * C, Y) = zgcd((I1,I2,I3,I4), Y) .
+  ceq gcdTC(X + A00, Y) =
+      if nrm(A01) == 1 then A01 else gcdTC(A00, A01) fi
+   if A01 := gcdTC(X, Y) .
+  eq gcdTC(X, Y) = (1,0,0,0) [owise] .
+
+  *** exact division of every tuple by g
+  op divsZ : Vector Cpx -> Bool .
+  op divsC : Cpx Cpx -> Bool .
+  eq divsZ(zeroV, Y) = true .
+  eq divsZ(K, Y) = divsC((1,0,0,0), Y) .
+  eq divsZ(X . K, Y) = divsC(X, Y) .
+  eq divsZ(V + W, Y) = divsZ(V, Y) and divsZ(W, Y) .
+  ceq divsC((I1,I2,I3,I4), Y) =
+      Z1 rem nrm(Y) == 0 and Z2 rem nrm(Y) == 0 and Z3 rem nrm(Y) == 0 and Z4 rem nrm(Y) == 0
+   if (Z1,Z2,Z3,Z4) := tmul((I1,I2,I3,I4), cofac(Y)) .
+  eq divsC((I1,I2,I3,I4) * C, Y) = divsC((I1,I2,I3,I4), Y) .
+  eq divsC(X + A00, Y) = divsC(X, Y) and divsC(A00, Y) .
+  eq divsC(X, Y) = divsC((1,0,0,0), Y) [owise] .
+
+  op divZ : Vector Cpx -> Vector .
+  op divZC : Cpx Cpx -> Cpx .
+  eq divZ(zeroV, Y) = zeroV .
+  eq divZ(K, Y) = divZC((1,0,0,0), Y) . K .
+  eq divZ(X . K, Y) = divZC(X, Y) . K .
+  eq divZ(V + W, Y) = divZ(V, Y) + divZ(W, Y) .
+  ceq divZC((I1,I2,I3,I4), Y) = (Z1 quo nrm(Y), Z2 quo nrm(Y), Z3 quo nrm(Y), Z4 quo nrm(Y))
+   if (Z1,Z2,Z3,Z4) := tmul((I1,I2,I3,I4), cofac(Y)) .
+  eq divZC((I1,I2,I3,I4) * C, Y) = divZC((I1,I2,I3,I4), Y) * C .
+  eq divZC(X + A00, Y) = divZC(X, Y) + divZC(A00, Y) .
+  eq divZC(X, Y) = divZC((1,0,0,0), Y) * X [owise] .
+
+  *** multiplication of every tuple by a tuple
+  op mulT : Vector Cpx -> Vector .
+  op mulTC : Cpx Cpx -> Cpx .
+  eq mulT(zeroV, Y) = zeroV .
+  eq mulT(K, Y) = Y . K .
+  eq mulT(X . K, Y) = mulTC(X, Y) . K .
+  eq mulT(V + W, Y) = mulT(V, Y) + mulT(W, Y) .
+  eq mulTC((I1,I2,I3,I4), Y) = tmul((I1,I2,I3,I4), Y) .
+  eq mulTC((I1,I2,I3,I4) * C, Y) = tmul((I1,I2,I3,I4), Y) * C .
+  eq mulTC(X + A00, Y) = mulTC(X, Y) + mulTC(A00, Y) .
+  eq mulTC(X, Y) = Y * X [owise] .
+
+  *** units: besides the powers of w, fixed by the phase, the units of Z[w]
+  *** are the powers of 1 + Sqrt(2), which is (1,1,0,-1), with inverse
+  *** Sqrt(2) - 1, which is (-1,1,0,-1). The power is the one that minimizes
+  *** the sum of the squares of the integers of the coefficient of the smallest
+  *** ket, a strictly convex function of the exponent; the vector is multiplied
+  *** only once, by the resulting power
+  op sqC : Cpx -> Int .
+  eq sqC((I1,I2,I3,I4)) = I1 * I1 + I2 * I2 + I3 * I3 + I4 * I4 .
+
+  op unitN : Vector -> Vector .
+  ceq unitN(V) =
+      if X == (1,0,0,0) then V else mulT(V, X) fi
+   if hasLead(coef(V, minKet(V))) /\
+      X := unitPow(lead(coef(V, minKet(V)))) .
+  eq unitN(V) = V [owise] .
+
+  *** the power u of 1 + Sqrt(2) such that c u is the best, as a tuple
+  op unitPow : Cpx -> Cpx .
+  op unitDown : Cpx Cpx Cpx -> Cpx .   *** c u, step, u
+  eq unitPow(X) =
+     if sqC(tmul(X, (1,1,0,-1))) < sqC(X) then unitDown(tmul(X, (1,1,0,-1)), (1,1,0,-1), (1,1,0,-1))
+     else if sqC(tmul(X, (1,1,0,-1))) == sqC(X) then pick(X, (1,1,0,-1))
+     else unitDown(X, (-1,1,0,-1), (1,0,0,0)) fi fi .
+  eq unitDown(X, Y, A00) =
+     if sqC(tmul(X, Y)) < sqC(X) then unitDown(tmul(X, Y), Y, tmul(A00, Y))
+     else if sqC(tmul(X, Y)) == sqC(X) then tmul(A00, pick(X, Y)) else A00 fi fi .
+
+  *** a tie between c and c u, for u = 1 + Sqrt(2) or its inverse, is broken by
+  *** the tuple after fixing the phase, which differs because u is not a power
+  *** of w: pick returns the factor (1 or u) of the larger one
+  op pick : Cpx Cpx -> Cpx .
+  eq pick(X, Y) =
+     if lead(coef(phase(tmul(X, Y) . eps), eps)) >t lead(coef(phase(X . eps), eps))
+     then Y else (1,0,0,0) fi .
+
+  op hasLead : Cpx -> Bool .
+  eq hasLead(X + Y) = false .
+  eq hasLead(X) = true [owise] .
+
+  *** gcd of the norms of the tuples: if it is 1, the gcd in Z[w] is a unit,
+  *** since g divides x implies that N(g) divides N(x), and Euclid's algorithm
+  *** is skipped
+  op gcdN : Vector Nat -> Nat .
+  op gcdNC : Cpx Nat -> Nat .
+  eq gcdN(zeroV, N) = N .
+  eq gcdN(K, N) = 1 .
+  eq gcdN(K + V, N) = 1 .
+  eq gcdN(X . K, N) = gcdNC(X, N) .
+  eq gcdN((X . K) + V, N) =
+     if gcdNC(X, N) == 1 then 1 else gcdN(V, gcdNC(X, N)) fi .
+  eq gcdNC((I1,I2,I3,I4), N) = gcd(nrm((I1,I2,I3,I4)), N) .
+  eq gcdNC((I1,I2,I3,I4) * C, N) = gcd(nrm((I1,I2,I3,I4)), N) .
+  eq gcdNC(X + A00, N) =
+     if gcdNC(X, N) == 1 then 1 else gcdNC(A00, gcdNC(X, N)) fi .
+  eq gcdNC(X, N) = 1 [owise] .
+
+  op zscale : Vector -> Vector .
+  ceq zscale(V) =
+      if nrm(Y) > 1 then (if divsZ(V, Y) then unitN(divZ(V, Y)) else unitN(V) fi)
+      else unitN(V) fi
+   if tuplesOk(V) /\
+      V =/= zeroV /\
+      gcdN(V, 0) > 1 /\
+      Y := gcdT(V, (0,0,0,0)) .
+  ceq zscale(V) =
+      unitN(V)
+   if tuplesOk(V) /\
+      V =/= zeroV /\
+      gcdN(V, 0) == 1 .
+  eq zscale(V) = V [owise] .
 
   *** global phase: the coefficient of the smallest ket, if concrete, is
   *** rotated by the power of w that makes it lexicographically largest

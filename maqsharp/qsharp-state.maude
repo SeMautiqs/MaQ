@@ -147,6 +147,7 @@ fmod MAQ-STATE is
   vars K K1 K2 K' : Ket .
   vars M N N1 N2 : Nat .
   vars QS QS' : Qubit .
+  vars MB MB' : Bit? .
   vars P P' : Prob .
   vars B B' : Bit .
   var C : NzCpx .
@@ -311,7 +312,7 @@ fmod MAQ-STATE is
   op mixed : -> Bit? [ctor] .
   op meet : Bit? Bit? -> Bit? .
   eq meet(B, B) = B .
-  eq meet(B?:Bit?, B?':Bit?) = mixed [owise] .
+  eq meet(MB, MB') = mixed [owise] .
   op constBit : NatList Vector Nat -> Bit? .
   eq constBit(NL, K, N) = bitAt(NL, K, N) .
   eq constBit(NL, X . K, N) = bitAt(NL, K, N) .

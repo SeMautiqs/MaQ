@@ -119,8 +119,9 @@ fmod MAQ-PROB is
   eq den(K) = 1 .
 
   ops nQ dQ : Prob -> Cpx .
-  eq nQ(P) = (num(re(P)) * den(sq(P)), num(sq(P)) * den(re(P)), 0,
-              - (num(sq(P)) * den(re(P)))) .
+  eq nQ(P) =
+     (num(re(P)) * den(sq(P)), num(sq(P)) * den(re(P)), 0,
+      - (num(sq(P)) * den(re(P)))) .
   eq dQ(P) = (den(re(P)) * den(sq(P)), 0, 0, 0) .
   eq ratio(N, D') .* ratio(N', D'') = ratio(N * N', D' * D'') .
   eq ratio(N, D') .+ ratio(N', D'') = ratio((N * D'') + (N' * D'), D' * D'') .
@@ -256,7 +257,8 @@ fmod MAQ-STATE is
   eq dr2V(zeroV) = zeroV .
   eq dr2V(X . K) = dr2C(X) . K .
   eq dr2V(V + W) = dr2V(V) + dr2V(W) .
-  eq dr2C((I1,I2,I3,I4)) = (_quo_(_-_(I2, I4), 2), _quo_(_+_(I1, I3), 2), _quo_(_+_(I2, I4), 2), _quo_(_-_(I3, I1), 2)) .
+  eq dr2C((I1,I2,I3,I4)) =
+     (_quo_(_-_(I2, I4), 2), _quo_(_+_(I1, I3), 2), _quo_(_+_(I2, I4), 2), _quo_(_-_(I3, I1), 2)) .
   eq dr2C((I1,I2,I3,I4) * C) = dr2C((I1,I2,I3,I4)) * C .
   eq dr2C(X + Y) = dr2C(X) + dr2C(Y) .
 

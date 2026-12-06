@@ -17,8 +17,9 @@ fmod QSHARP-LEXER is
   eq lex(S) = $lex(S, 0, "") .
 
   op ops2 : String -> Bool .
-  eq ops2(C2) = C2 == "==" or C2 == "!=" or C2 == "<=" or C2 == ">=" or C2 == ".."
-             or C2 == "+=" or C2 == "-=" or C2 == "*=" or C2 == "=>" .
+  eq ops2(C2) =
+     C2 == "==" or C2 == "!=" or C2 == "<=" or C2 == ">=" or C2 == ".."
+     or C2 == "+=" or C2 == "-=" or C2 == "*=" or C2 == "=>" .
 
   op ops1 : String -> Bool .
   eq ops1(C1) = find("+-*/%<>=!;,:()[]{}?|", C1, 0) =/= notFound .
@@ -69,14 +70,16 @@ fmod QSHARP-LEXER is
      (C1 == ")" or C1 == "]" or (identChar(C1) and not kw(S))) .
 
   op kw : String -> Bool .
-  eq kw(S) = S == "if" or S == "elif" or S == "while" or S == "until" or S == "return"
-          or S == "use" or S == "borrow" or S == "let" or S == "mutable" or S == "set"
-          or S == "and" or S == "or" or S == "not" or S == "in" or S == "fail"
-          or S == "tuple" or S == "for" .
+  eq kw(S) =
+     S == "if" or S == "elif" or S == "while" or S == "until" or S == "return"
+     or S == "use" or S == "borrow" or S == "let" or S == "mutable" or S == "set"
+     or S == "and" or S == "or" or S == "not" or S == "in" or S == "fail"
+     or S == "tuple" or S == "for" .
 
   op identChar : String -> Bool .
-  eq identChar(C1) = (C1 >= "a" and C1 <= "z") or (C1 >= "A" and C1 <= "Z")
-                  or (C1 >= "0" and C1 <= "9") or C1 == "_" or C1 == "." .
+  eq identChar(C1) =
+     (C1 >= "a" and C1 <= "z") or (C1 >= "A" and C1 <= "Z")
+     or (C1 >= "0" and C1 <= "9") or C1 == "_" or C1 == "." .
 
   *** last non-blank character and last word of the text before position I
   op lastChar : String Nat -> String .
@@ -89,8 +92,9 @@ fmod QSHARP-LEXER is
 
   op $word : String Nat Nat -> String .
   eq $word(S, 0, J) = substr(S, 0, J) .
-  eq $word(S, s I, J) = if identChar(substr(S, I, 1)) then $word(S, I, J)
-                        else substr(S, s I, sd(J, s I)) fi .
+  eq $word(S, s I, J) =
+     if identChar(substr(S, I, 1)) then $word(S, I, J)
+     else substr(S, s I, sd(J, s I)) fi .
 
   *** a comma at depth 0 before the parenthesis that closes the current one
   op topComma : String Nat Nat -> Bool .

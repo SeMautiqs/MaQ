@@ -170,11 +170,12 @@ fmod QSHARP-META-GRAMMARS is
 
   *** keywords and symbols that cannot be Q# identifiers
   op keywords : -> QidList .
-  eq keywords = 'operation 'function 'let 'mutable 'set 'use 'if 'elif 'else 'for 'in
-                'while 'repeat 'until 'fixup 'return 'namespace 'open 'import 'is
-                'Adj 'Ctl 'Adjoint 'Controlled 'body 'adjoint 'controlled 'self 'auto 'invert 'distribute 'intrinsic 'within 'apply 'and 'or 'not 'Qubit 'Unit 'Int 'Bool 'Result 'Double 'Pauli 'String
-                '== '!= '< '<= '> '>= '+ '- '* '+= '-= '= '; '`, ': '.. '`( '`)
-                '`[ '`] '`{ '`} '@EntryPoint 'tuple 'fail '... '? '| '/ '% '*= '=> '-> .
+  eq keywords =
+     'operation 'function 'let 'mutable 'set 'use 'if 'elif 'else 'for 'in
+     'while 'repeat 'until 'fixup 'return 'namespace 'open 'import 'is
+     'Adj 'Ctl 'Adjoint 'Controlled 'body 'adjoint 'controlled 'self 'auto 'invert 'distribute 'intrinsic 'within 'apply 'and 'or 'not 'Qubit 'Unit 'Int 'Bool 'Result 'Double 'Pauli 'String
+     '== '!= '< '<= '> '>= '+ '- '* '+= '-= '= '; '`, ': '.. '`( '`)
+     '`[ '`] '`{ '`} '@EntryPoint 'tuple 'fail '... '? '| '/ '% '*= '=> '-> .
 
   op QSHARP-GRAMMAR : -> FModule [memo] .
   eq QSHARP-GRAMMAR =

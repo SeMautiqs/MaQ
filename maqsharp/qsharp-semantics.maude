@@ -178,7 +178,8 @@ mod QSHARP-SEMANTICS is
   eq ev(slice(E, E1, E2), Env) = slc(ev(E, Env), ev(E1, Env), ev(E2, Env)) .
   eq ev(sliceFrom(E, E1), Env) = slcFrom(ev(E, Env), ev(E1, Env)) .
   eq ev(sliceTo(E, E2), Env) = slc(ev(E, Env), 0, ev(E2, Env)) .
-  eq ev(sliceStep(E, E1, E2, E3), Env) = slcStep(ev(E, Env), ev(E1, Env), ev(E2, Env), ev(E3, Env)) .
+  eq ev(sliceStep(E, E1, E2, E3), Env) =
+     slcStep(ev(E, Env), ev(E1, Env), ev(E2, Env), ev(E3, Env)) .
   eq ev(rep(E1, E2), Env) = arr(repl(ev(E1, Env), ev(E2, Env))) .
 
   op slcStep : Exp Exp Exp Exp -> Exp .
@@ -528,8 +529,9 @@ mod QSHARP-SEMANTICS is
 
   *** intrinsics: adjoints
   op selfAdj : Qid -> Bool .
-  eq selfAdj(Q) = Q == 'I or Q == 'X or Q == 'Y or Q == 'Z or Q == 'H or Q == 'CNOT
-               or Q == 'CY or Q == 'CZ or Q == 'SWAP or Q == 'CCNOT .
+  eq selfAdj(Q) =
+     Q == 'I or Q == 'X or Q == 'Y or Q == 'Z or Q == 'H or Q == 'CNOT
+     or Q == 'CY or Q == 'CZ or Q == 'SWAP or Q == 'CCNOT .
   ceq invoke((Adjoint Q)(EL)) = invoke(Q(EL))
    if selfAdj(Q) .
   eq invoke((Adjoint 'S)(EL)) = invoke('Sdg(EL)) .
@@ -597,28 +599,33 @@ mod QSHARP-SEMANTICS is
 
   op rg : Qid Nat Bool ~> Gate .
   eq rg('R1, N, B) = g((1,0,0,0), (0,0,0,0), (0,0,0,0), wPow(N rem 8), 0) .
-  ceq rg('Rz, N, B) = g(wPow(sd(8, (N quo 2) rem 8) rem 8), (0,0,0,0), (0,0,0,0), wPow((N quo 2) rem 8), 0)
+  ceq rg('Rz, N, B) =
+      g(wPow(sd(8, (N quo 2) rem 8) rem 8), (0,0,0,0), (0,0,0,0), wPow((N quo 2) rem 8), 0)
    if N rem 2 == 0 .
   ceq rg('Rz, N, false) = g((1,0,0,0), (0,0,0,0), (0,0,0,0), wPow(N rem 8), 0)
    if N rem 2 == 1 .
-  ceq rg('Rx, N, B) = g(cs(N quo 2), (0,0,-1,0) * sn(N quo 2), (0,0,-1,0) * sn(N quo 2), cs(N quo 2), 1)
+  ceq rg('Rx, N, B) =
+      g(cs(N quo 2), (0,0,-1,0) * sn(N quo 2), (0,0,-1,0) * sn(N quo 2), cs(N quo 2), 1)
    if N rem 2 == 0 .
   ceq rg('Ry, N, B) = g(cs(N quo 2), - sn(N quo 2), sn(N quo 2), cs(N quo 2), 1)
    if N rem 2 == 0 .
   *** Sqrt(2) cos(m pi/4) and Sqrt(2) sin(m pi/4), in Z[w]
   ops cs sn : Nat -> Cpx .
-  eq cs(N) = if N == 0 then r2 else if N == 1 or N == 7 then (1,0,0,0)
-             else if N == 2 or N == 6 then (0,0,0,0) else if N == 4 then (0,-1,0,1)
-             else (-1,0,0,0) fi fi fi fi .
+  eq cs(N) =
+     if N == 0 then r2 else if N == 1 or N == 7 then (1,0,0,0)
+     else if N == 2 or N == 6 then (0,0,0,0) else if N == 4 then (0,-1,0,1)
+     else (-1,0,0,0) fi fi fi fi .
   eq sn(N) = cs((N + 6) rem 8) .
 
   *** adjoints negate the angle
   ceq invoke((Adjoint Q)(dbl(R1, S1), Wa)) = invoke(Q(dbl(- R1, - S1), Wa))
    if isRot(Q) .
-  ceq invoke((Controlled Adjoint Q)(arr(Cs), dbl(R1, S1), Wa)) = invoke((Controlled Q)(arr(Cs), dbl(- R1, - S1), Wa))
+  ceq invoke((Controlled Adjoint Q)(arr(Cs), dbl(R1, S1), Wa)) =
+      invoke((Controlled Q)(arr(Cs), dbl(- R1, - S1), Wa))
    if isRot(Q) .
   eq invoke((Adjoint 'R)(Wa, dbl(R1, S1), Wb)) = invoke('R(Wa, dbl(- R1, - S1), Wb)) .
-  eq invoke((Controlled Adjoint 'R)(arr(Cs), Wa, dbl(R1, S1), Wb)) = invoke((Controlled 'R)(arr(Cs), Wa, dbl(- R1, - S1), Wb)) .
+  eq invoke((Controlled Adjoint 'R)(arr(Cs), Wa, dbl(R1, S1), Wb)) =
+     invoke((Controlled 'R)(arr(Cs), Wa, dbl(- R1, - S1), Wb)) .
   *** R(P, theta, q)
   eq invoke('R(opv('PauliI), V, Wa)) = invoke('I(Wa)) .   *** a global phase
   eq invoke('R(opv(Q), V, Wa)) = invoke(pauliRot(Q)(V, Wa)) [owise] .

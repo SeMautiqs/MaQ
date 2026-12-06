@@ -5,7 +5,9 @@ process is launched with a time limit. A baseline that only loads the tool and
 the program is subtracted from the time and the number of rewrites.
 Once an analysis exceeds the limit, it is not tried for larger sizes.
 
-Usage:  python3 perf/run_perf.py [limit_in_seconds] [max_n]
+Usage:  python3 perf/run_perf.py [limit_in_seconds] [max_n] [extra_ghz_sizes]
+where extra_ghz_sizes is a comma-separated list of larger sizes of GHZ to run
+after 2..max_n (default 32,64,128; "none" for no extra sizes).
 Writes perf/results.csv and perf/results.md.
 """
 from fractions import Fraction
@@ -14,6 +16,8 @@ import csv, math, os, re, resource, subprocess, sys, tempfile, time
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 LIMIT = float(sys.argv[1]) if len(sys.argv) > 1 else 120.0
 NMAX = int(sys.argv[2]) if len(sys.argv) > 2 else 12
+EXTRA = sys.argv[3] if len(sys.argv) > 3 else "32,64,128"
+GHZ_EXTRA = [] if EXTRA == "none" else [int(x) for x in EXTRA.split(",")]
 
 
 def ghz(n):
@@ -112,7 +116,10 @@ def main():
     rows = []
     for fam, (gen, n0) in FAMILIES.items():
         alive = set(ANALYSES)
-        for n in range(n0, NMAX + 1):
+        sizes = list(range(n0, NMAX + 1))
+        if fam == "GHZ":
+            sizes += [n for n in GHZ_EXTRA if n > NMAX]
+        for n in sizes:
             if not alive:
                 break
             with tempfile.NamedTemporaryFile("w", suffix=".qs", delete=False, dir=ROOT) as f:

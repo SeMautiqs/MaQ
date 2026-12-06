@@ -100,7 +100,8 @@ running times in the paper were measured on a MacBook Air (Apple M5, 24 GB, macO
 probabilities must coincide.
 
 `run_perf.py` writes `perf/results.csv` and `perf/results.md`. The arguments are the time
-limit per run in seconds and the largest n. Absolute times depend on the machine; the number
+limit per run in seconds, the largest n, and, optionally, a comma-separated list of larger
+sizes of GHZ (by default 32, 64, and 128, the last row of GHZ in Table 4). Absolute times depend on the machine; the number
 of rewrites, the number of reachable states, the number of results and the success
 probability of Grover are deterministic and must coincide with the paper. To obtain a quick
 partial reproduction (about 5 minutes), use `python3 perf/run_perf.py 20 8`.

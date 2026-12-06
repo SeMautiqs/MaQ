@@ -5,7 +5,7 @@ Program loaded. Operations: Main
   holds
   does NOT hold. Counterexample (applied rules):
     path:  H CNOT M-Zero M-Zero Reset-Zero Reset-Zero
-    cycle: stutter
+    cycle: end
   holds in all final states
 Program loaded. Operations: Teleport
   result: unit   prob: 1/4   qubits: (q [0 ]: |0> )q [1 ]: a . |0> + b . |1>

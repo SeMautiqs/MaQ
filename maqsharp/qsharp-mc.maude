@@ -1,9 +1,8 @@
 *** LTL model checking of Q# programs.
 ***
-*** It lives in a separate module because it adds the stutter rule on final
-*** states, which the model checker needs (it does not accept deadlocks). The tool
-*** joins this module with the working one at the metalevel, and dist keeps using
-*** the module without stutter.
+*** This module adds the atomic propositions. The tool joins it with the working
+*** module at the metalevel. Final and stuck states are deadlocks, which the
+*** model checker treats as self-loops, so no stutter rule is needed.
 ***
 *** Atomic propositions:
 ***   ended            the program has terminated
@@ -57,6 +56,4 @@ mod QSHARP-MC is
   eq {(qstate: QS) R} |= entangled(N) = inBig(QS, N) .
   eq {(qstate: QS) R} |= liveLE(K) = nQubits(QS) <= K .
   eq C |= Pp = false [owise] .
-
-  rl [stutter] : {(isEnd: true) R} => {(isEnd: true) R} .
 endm

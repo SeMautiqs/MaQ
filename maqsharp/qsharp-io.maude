@@ -530,7 +530,7 @@ fmod QSHARP-PROCESSING is
   eq codeAt(M, noMatch) = "" .
 
   *** ---------- LTL model checking ----------
-  *** The working module is joined at the metalevel with QSHARP-MC (stutter and
+  *** The working module is joined at the metalevel with QSHARP-MC (the
   *** propositions) and modelCheck is reduced in the mode without probabilities.
   op mcModule : Module -> Module .
   eq mcModule(M) =
@@ -563,9 +563,7 @@ fmod QSHARP-PROCESSING is
              'not_['_|=_['C:Config, 'ended.Prop]] [none] .)
          (eq '_|=_['<_`,_>['C:Config, 's_['F:Nat]], 'cut.Prop] = 'false.Bool [none] .))
         (wrapRls(getRls(upModule(getName(M), true)))
-         (rl '<_`,_>['C:Config, '0.Zero] => '<_`,_>['C:Config, '0.Zero] [label('cut)] .)
-         (rl '<_`,_>['`{_`}['__['isEnd:_['true.Bool], 'R:Comps]], 'F:Nat]
-          => '<_`,_>['`{_`}['__['isEnd:_['true.Bool], 'R:Comps]], 'F:Nat] [label('stutter)] .))
+         (rl '<_`,_>['C:Config, '0.Zero] => '<_`,_>['C:Config, '0.Zero] [label('cut)] .))
       endm) .
 
   op wrapRls : RuleSet -> RuleSet .
@@ -602,12 +600,25 @@ fmod QSHARP-PROCESSING is
   *** labels of the transitions of a counterexample
   op trLabels : Term -> QidList .
   op trLabelsL : TermList -> QidList .
-  eq trLabels('`{_`,_`}[T, T']) = ruleName(T') .
+  eq trLabels('`{_`,_`}[T, T']) =
+     if T' == 'deadlock.RuleName
+     then if endT(T) then 'end else 'stuck fi
+     else ruleName(T') fi .
   eq trLabels('nil.TransitionList) = nil .
   eq trLabels(Q[TL]) = trLabelsL(TL) [owise] .
   eq trLabels(T) = nil [owise] .
   eq trLabelsL(empty) = nil .
   eq trLabelsL((T, TL)) = trLabels(T) trLabelsL(TL) .
+
+  *** a deadlock of the model checker is the end of the execution if the state
+  *** is final, and a stuck execution otherwise
+  op endT : Term -> Bool .
+  op endTL : TermList -> Bool .
+  eq endT('isEnd:_['true.Bool]) = true .
+  eq endT(Q[TL]) = endTL(TL) [owise] .
+  eq endT(Cn) = false .
+  eq endTL(empty) = false .
+  eq endTL((T, TL)) = endT(T) or-else endTL(TL) .
 
   op ruleName : Term -> QidList .
   eq ruleName(Cn) =

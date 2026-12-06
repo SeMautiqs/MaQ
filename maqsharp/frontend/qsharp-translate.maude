@@ -39,7 +39,8 @@ fmod QSHARP-TRANSLATE is
 
   *** ---------- atoms ----------
   op atom : Term -> Term .
-  ceq atom(T) = trAtom(Q, rat(string(Q), 10)) if Q := downTerm(T, 'err) .
+  ceq atom(T) = trAtom(Q, rat(string(Q), 10))
+   if Q := downTerm(T, 'err) .
 
   op trAtom : Qid [Rat] -> Term .
   eq trAtom(Q, N) = upTerm(N) .
@@ -75,7 +76,7 @@ fmod QSHARP-TRANSLATE is
 
   *** calls that are ignored: diagnostics and messages
   op ignored : Qid -> Bool .
-  eq ignored(Q) = Q == 'Message or Q == 'DumpMachine or Q == 'DumpRegister 
+  eq ignored(Q) = Q == 'Message or Q == 'DumpMachine or Q == 'DumpRegister
                   or Q == 'DumpOperation or Q == 'DumpRelabelledMachine .
 
   *** ApplyToEach and its variants
@@ -91,13 +92,20 @@ fmod QSHARP-TRANSLATE is
   op h : Term Term Nat -> HRes [ctor] .   *** prologue, expression, counter
 
   op binop : Qid ~> Qid .
-  eq binop('_==_) = '_eq_ .   eq binop('_!=_) = '_neq_ .
-  eq binop('_<_) = '_lt_ .    eq binop('_<=_) = '_le_ .
-  eq binop('_>_) = '_gt_ .    eq binop('_>=_) = '_ge_ .
-  eq binop('_+_) = '_plus_ .     eq binop('_-_) = '_-_ .
-  eq binop('_*_) = '_*_ .     eq binop('_and_) = '_and_ .
-  eq binop('_/_) = '_quo_ .   eq binop('_%_) = '_rem_ .
-  eq binop('_or_) = '_or_ .   eq binop('_`[_`]) = '_`[_`] .
+  eq binop('_==_) = '_eq_ .
+  eq binop('_!=_) = '_neq_ .
+  eq binop('_<_) = '_lt_ .
+  eq binop('_<=_) = '_le_ .
+  eq binop('_>_) = '_gt_ .
+  eq binop('_>=_) = '_ge_ .
+  eq binop('_+_) = '_plus_ .
+  eq binop('_-_) = '_-_ .
+  eq binop('_*_) = '_*_ .
+  eq binop('_and_) = '_and_ .
+  eq binop('_/_) = '_quo_ .
+  eq binop('_%_) = '_rem_ .
+  eq binop('_or_) = '_or_ .
+  eq binop('_`[_`]) = '_`[_`] .
 
   op isCall : Term -> Bool .
   eq isCall('_`(_`)['token[F], A]) = base(F) =/= 'Length and base(F) =/= 'IntAsDouble .
@@ -118,16 +126,20 @@ fmod QSHARP-TRANSLATE is
    if Q' := binop(Q) /\
       h(P1, E1, N1) := hx(A, N) /\
       h(P2, E2, N2) := hx(B, N1) .
-  ceq hx('-_[A], N) = h(P, '-_[E], N1) if h(P, E, N1) := hx(A, N) .
-  ceq hx('not_[A], N) = h(P, 'not_[E], N1) if h(P, E, N1) := hx(A, N) .
-  ceq hx('`[_`][A], N) = h(P, '`[_`][E], N1) if h(P, E, N1) := hxArgs(A, N) .
+  ceq hx('-_[A], N) = h(P, '-_[E], N1)
+   if h(P, E, N1) := hx(A, N) .
+  ceq hx('not_[A], N) = h(P, 'not_[E], N1)
+   if h(P, E, N1) := hx(A, N) .
+  ceq hx('`[_`][A], N) = h(P, '`[_`][E], N1)
+   if h(P, E, N1) := hxArgs(A, N) .
   ceq hx('_`(_`)['token[F], A], N) = h(P, 'Length[E], N1)
    if base(F) == 'Length /\
       h(P, E, N1) := hx(A, N) .
   ceq hx('_`(_`)['token[F], A], N) = h(P, 'toD[E], N1)
    if base(F) == 'IntAsDouble /\
       h(P, E, N1) := hx(A, N) .
-  ceq hx('_`(`)['token[F]], N) = h(skipS, 'dbl[upTerm(0), upTerm(1)], N) if base(F) == 'PI .
+  ceq hx('_`(`)['token[F]], N) = h(skipS, 'dbl[upTerm(0), upTerm(1)], N)
+   if base(F) == 'PI .
   *** array slices
   ceq hx('_`[_`][A, '_.._.._[B, C, D]], N) = h(seq(P1, seq(P2, seq(P3, P))), 'sliceStep[E1, E2, E3, E], N4)
    if h(P1, E1, N1) := hx(A, N) /\
@@ -153,7 +165,8 @@ fmod QSHARP-TRANSLATE is
       h(P2, E2, N2) := hx(B, N1) /\
       h(P, E, N3) := hx(C, N2) .
   *** parentheses and tuples
-  ceq hx('tuple`(_`)[A], N) = h(P, 'tuple[E], N1) if h(P, E, N1) := hxArgs(A, N) .
+  ceq hx('tuple`(_`)[A], N) = h(P, 'tuple[E], N1)
+   if h(P, E, N1) := hxArgs(A, N) .
   eq hx('`(_`)[A], N) = hx(A, N) .
   eq hx('`[`].@Exp@, N) = h(skipS, '`[_`]['noE.ExpList], N) .
   *** a call inside an expression is moved to a temporary
@@ -181,7 +194,8 @@ fmod QSHARP-TRANSLATE is
 
   *** expression or call at the root of let/set/return
   op hTop : Term Nat -> HRes .
-  ceq hTop(T, N) = trCall(T, N) if isCall(T) .
+  ceq hTop(T, N) = trCall(T, N)
+   if isCall(T) .
   eq hTop(T, N) = hx(T, N) [owise] .
 
   *** ---------- statements ----------
@@ -197,7 +211,8 @@ fmod QSHARP-TRANSLATE is
   op trB : Term Nat -> SRes .
   eq trB('`{`}.@Block@, N) = sr(skipS, N) .
   *** a block ending in an expression returns it (implicit return)
-  ceq trB('`{_`}[A], N) = trS('return_;[A], N) if isExp(A) .
+  ceq trB('`{_`}[A], N) = trS('return_;[A], N)
+   if isExp(A) .
   eq trB('`{_`}[Ss], N) = trSs(Ss, N) [owise] .
   ceq trB('`{__`}[Ss, A], N) = sr(seq(P1, P2), N2)
    if sr(P1, N1) := trSs(Ss, N) /\
@@ -251,18 +266,22 @@ fmod QSHARP-TRANSLATE is
    if Q := qc(X) /\
       h(P, E, N1) := hx(A, N) .
   *** call as a statement, and return
-  ceq trS('_;['_`(_`)['token[F], A]], N) = sr(skipS, N) if ignored(base(F)) .
+  ceq trS('_;['_`(_`)['token[F], A]], N) = sr(skipS, N)
+   if ignored(base(F)) .
   *** Fact(c, msg) is an assertion on c; the message is dropped
   ceq trS('_;['_`(_`)['token[F], '_`,_[A, B]]], N) = sr(seq(P, 'assert_;[E]), N1)
    if base(F) == 'Fact /\
       h(P, E, N1) := hx(A, N) .
-  ceq trS('_;['_`(`)['token[F]]], N) = sr(skipS, N) if ignored(base(F)) .
+  ceq trS('_;['_`(`)['token[F]]], N) = sr(skipS, N)
+   if ignored(base(F)) .
   ceq trS('_;['_`(_`)['token[F], '_`,_['token[X], A]]], N) =
       sr(seq(P, 'for_in_`{_`}[tmp(N1), E, '_;['_`(_`)[qcon(base(X)), tmp(N1)]]]), s N1)
    if applyEach(base(F)) /\
       h(P, E, N1) := hx(A, N) .
-  ceq trS('_;[A], N) = sr(seq(P, '_;[C]), N1) if h(P, C, N1) := trCall(A, N) [owise] .
-  ceq trS('return_;[A], N) = sr(seq(P, 'return_;[E]), N1) if h(P, E, N1) := hTop(A, N) .
+  ceq trS('_;[A], N) = sr(seq(P, '_;[C]), N1)
+   if h(P, C, N1) := trCall(A, N) [owise] .
+  ceq trS('return_;[A], N) = sr(seq(P, 'return_;[E]), N1)
+   if h(P, E, N1) := hTop(A, N) .
   *** if / elif / else
   ceq trS('if__[A, Blk], N) = sr(seq(P, 'if_`{_`}else`{_`}[E, Ss, skipS]), N2)
    if h(P, E, N1) := hx(A, N) /\
@@ -313,7 +332,8 @@ fmod QSHARP-TRANSLATE is
   eq uses('token[X], 'Qubit`[_`][A]) = 'use_=_;[qc(X), 'Qubit`[_`][atomExp(A)]] .
 
   op atomExp : Term -> Term .
-  ceq atomExp(A) = E if h('skip.Stmts, E, N) := hx(A, 0) .
+  ceq atomExp(A) = E
+   if h('skip.Stmts, E, N) := hx(A, 0) .
 
   op trElse : Term Nat -> SRes .
   eq trElse('else_[Blk], N) = trB(Blk, N) .
@@ -336,7 +356,8 @@ fmod QSHARP-TRANSLATE is
   eq trPs('_`,_[A, NeTL]) = '_`,_[trPs(A), trPs(tail('_`,_, A, NeTL))] .
 
   op body : Term -> Term .
-  ceq body(Blk) = Ss if sr(Ss, N) := trB(Blk, 0) .
+  ceq body(Blk) = Ss
+   if sr(Ss, N) := trB(Blk, 0) .
 
   *** operation bodies given as a list of specializations
   op isSp : Term -> Bool .

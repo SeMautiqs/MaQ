@@ -66,12 +66,15 @@ fmod MAQ-PROB is
 
   op q2 : Rat Rat -> Prob .
   eq q2(R, 0) = R .
-  ceq q2(R, S) = R + S *Sqrt2 if S =/= 0 .
+  ceq q2(R, S) = R + S *Sqrt2
+   if S =/= 0 .
 
   op re : Prob -> Rat .
   op sq : Prob -> Rat .
-  eq re(R) = R .               eq sq(R) = 0 .
-  eq re(R + S *Sqrt2) = R .    eq sq(R + S *Sqrt2) = S .
+  eq re(R) = R .
+  eq sq(R) = 0 .
+  eq re(R + S *Sqrt2) = R .
+  eq sq(R + S *Sqrt2) = S .
 
   op _.+_ : Prob Prob -> Prob [assoc comm prec 33] .
   op _.*_ : Prob Prob -> Prob [assoc comm prec 31] .
@@ -87,7 +90,8 @@ fmod MAQ-PROB is
 
   *** a real element a + b Sqrt(2) of Z[w], (a, b, 0, -b), as a probability
   op toQ2 : Cpx ~> Prob .
-  ceq toQ2((I1,I2,0,I4)) = q2(I1, I2) if I2 == - I4 .
+  ceq toQ2((I1,I2,0,I4)) = q2(I1, I2)
+   if I2 == - I4 .
 
   op isReal : Cpx -> Bool .
   eq isReal((I1,I2,0,I4)) = I2 == - I4 .
@@ -109,8 +113,10 @@ fmod MAQ-PROB is
   *** S = c/d: the numerator is ad + cb Sqrt(2) and the denominator bd
   op num : Rat -> Int .
   op den : Rat -> NzNat .
-  eq num(I / J) = I .   eq num(K) = K .
-  eq den(I / J) = J .   eq den(K) = 1 .
+  eq num(I / J) = I .
+  eq num(K) = K .
+  eq den(I / J) = J .
+  eq den(K) = 1 .
 
   ops nQ dQ : Prob -> Cpx .
   eq nQ(P) = (num(re(P)) * den(sq(P)), num(sq(P)) * den(re(P)), 0,
@@ -428,14 +434,30 @@ fmod MAQ-STATE is
    if occurs(N, NL) .
 
   *** the usual intrinsics
-  op _.X(_) : Qubit Nat -> Qubit .      eq (QS).X(N) = applyU(QS, nil, N, gX) .
-  op _.Y(_) : Qubit Nat -> Qubit .      eq (QS).Y(N) = applyU(QS, nil, N, gY) .
-  op _.Z(_) : Qubit Nat -> Qubit .      eq (QS).Z(N) = applyU(QS, nil, N, gZ) .
-  op _.H(_) : Qubit Nat -> Qubit .      eq (QS).H(N) = applyU(QS, nil, N, gH) .
-  op _.S(_) : Qubit Nat -> Qubit .      eq (QS).S(N) = applyU(QS, nil, N, gS) .
-  op _.CX(_,_) : Qubit Nat Nat -> Qubit .  eq (QS).CX(N1, N2) = applyU(QS, N1, N2, gX) .
-  op _.CY(_,_) : Qubit Nat Nat -> Qubit .  eq (QS).CY(N1, N2) = applyU(QS, N1, N2, gY) .
-  op _.CZ(_,_) : Qubit Nat Nat -> Qubit .  eq (QS).CZ(N1, N2) = applyU(QS, N1, N2, gZ) .
+  op _.X(_) : Qubit Nat -> Qubit .
+  eq (QS).X(N) = applyU(QS, nil, N, gX) .
+
+  op _.Y(_) : Qubit Nat -> Qubit .
+  eq (QS).Y(N) = applyU(QS, nil, N, gY) .
+
+  op _.Z(_) : Qubit Nat -> Qubit .
+  eq (QS).Z(N) = applyU(QS, nil, N, gZ) .
+
+  op _.H(_) : Qubit Nat -> Qubit .
+  eq (QS).H(N) = applyU(QS, nil, N, gH) .
+
+  op _.S(_) : Qubit Nat -> Qubit .
+  eq (QS).S(N) = applyU(QS, nil, N, gS) .
+
+  op _.CX(_,_) : Qubit Nat Nat -> Qubit .
+  eq (QS).CX(N1, N2) = applyU(QS, N1, N2, gX) .
+
+  op _.CY(_,_) : Qubit Nat Nat -> Qubit .
+  eq (QS).CY(N1, N2) = applyU(QS, N1, N2, gY) .
+
+  op _.CZ(_,_) : Qubit Nat Nat -> Qubit .
+  eq (QS).CZ(N1, N2) = applyU(QS, N1, N2, gZ) .
+
   op _.SWAP(_,_) : Qubit Nat Nat -> Qubit .
   eq (QS).SWAP(N1, N2) = (((QS).CX(N1, N2)).CX(N2, N1)).CX(N1, N2) .
 
@@ -445,7 +467,8 @@ fmod MAQ-STATE is
   *** ---------- measurement ----------
   ops P0 P1 : -> Proj [ctor] .
   op bitOf : Proj -> Bit .
-  eq bitOf(P0) = |0> .  eq bitOf(P1) = |1> .
+  eq bitOf(P0) = |0> .
+  eq bitOf(P1) = |1> .
 
   op {qstate:_, prob:_} : Qubit Prob -> StateProb [ctor] .
 

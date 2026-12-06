@@ -1,0 +1,10 @@
+--- verification results of Sect. 7 (paragraph "Verification")
+open validation/algorithms.qs
+check SuperdenseAll ensures RES:Value == (true).QBool
+check EntanglementSwapping ensures RES:Value == (true).QBool
+check DJConstant ensures RES:Value == (true).QBool
+check DJBalanced ensures RES:Value == (false).QBool
+check BernsteinVazirani ensures RES:Value == 5
+mc SuperdenseAll satisfies [] liveLE(2)
+dist Grover3
+q

@@ -331,7 +331,7 @@ fmod MAQ-STATE is
    if Y := lead(coef(V, minKet(V))) .
   eq phase(V) = V [owise] .
 
-  *** splitting qubits in a basis state
+  *** splitting the qubits that are not entangled with the rest of their block
   *** the bit of qubit N if it is the same in every term (linear in the terms)
   sort Bit? .
   subsort Bit < Bit? .
@@ -352,19 +352,91 @@ fmod MAQ-STATE is
   eq dropV(NL, X . K, N) = X . dropBit(NL, K, N) .
   eq dropV(NL, V + W, N) = dropV(NL, V, N) + dropV(NL, W, N) .
 
+  *** splitting a qubit that is not entangled with the rest of its block: the
+  *** block is (x |0> + y |1>) (x) W iff the coefficients of every two kets
+  *** that differ only in the bit of the qubit are in the proportion x : y.
+  *** factor returns x . |0> + y . |1>, or zeroV if there is no such x and y;
+  *** the test stops at the first pair that fails
+  *** the test uses the pair of any ket, which is cheap; if it succeeds, x and
+  *** y are taken from the pair of the smallest ket, so that the result does not
+  *** depend on the order of the terms
+  sort CpxPair .
+  op cp : Cpx Cpx -> CpxPair [ctor] .
+
+  op factor : NatList Vector Nat -> Vector .
+  eq factor(NL, V, N) =
+     if $fac(NL, V, N, pairOf(NL, V, N, anyKet(V)))
+     then toV(pairOf(NL, V, N, minKet(V)))
+     else zeroV fi .
+
+  op toV : CpxPair -> Vector .
+  eq toV(cp(X, Y)) = (X . |0>) + (Y . |1>) .
+
+  op anyKet : Vector -> Ket .
+  eq anyKet(K) = K .
+  eq anyKet(X . K) = K .
+  eq anyKet(K + V) = K .
+  eq anyKet((X . K) + V) = K .
+
+  *** the coefficients x and y of the two kets that agree with K outside qubit N
+  op pairOf : NatList Vector Nat Ket -> CpxPair .
+  eq pairOf(NL, V, N, K) =
+     cp(coef(V, setBit(NL, K, N, |0>)), coef(V, setBit(NL, K, N, |1>))) .
+
+  op $fac : NatList Vector Nat CpxPair -> Bool .
+  eq $fac(NL, V, N, cp(X, Y)) =
+     if X == (0,0,0,0) or Y == (0,0,0,0)
+     then false
+     else pairsOk(NL, V, V, N, X, Y) fi .
+
+  op pairsOk : NatList Vector Vector Nat Cpx Cpx -> Bool .   *** block, terms left
+  eq pairsOk(NL, V, K, N, X, Y) =
+     pairOk(NL, V, (1,0,0,0), K, N, X, Y) .
+  eq pairsOk(NL, V, A00 . K, N, X, Y) =
+     pairOk(NL, V, A00, K, N, X, Y) .
+  eq pairsOk(NL, V, K + W, N, X, Y) =
+     if pairOk(NL, V, (1,0,0,0), K, N, X, Y) then pairsOk(NL, V, W, N, X, Y) else false fi .
+  eq pairsOk(NL, V, (A00 . K) + W, N, X, Y) =
+     if pairOk(NL, V, A00, K, N, X, Y) then pairsOk(NL, V, W, N, X, Y) else false fi .
+
+  op pairOk : NatList Vector Cpx Ket Nat Cpx Cpx -> Bool .
+  eq pairOk(NL, V, A00, K, N, X, Y) =
+     if bitAt(NL, K, N) == |0>
+     then A00 * Y == X * coef(V, setBit(NL, K, N, |1>))
+     else coef(V, setBit(NL, K, N, |0>)) * Y == X * A00 fi .
+
   op split : NatList NatList Vector -> Qubit .   *** indices to try, block, vector
   eq split(nil, NL, V) = (q[NL]: V) .
-  ceq split(N NL', NL, V) = (q[N]: B) canon(dropN(NL, N), dropV(NL, V, N))
+  ceq split(N NL', NL, V) =
+      (q[N]: B) canonOn(NL', dropN(NL, N), dropV(NL, V, N))
    if NL =/= N /\
       B := constBit(NL, V, N) .
+  ceq split(N NL', NL, V) =
+      canon(N, W) canonOn(NL', dropN(NL, N), dropV(NL, keep(NL, V, N, |0>), N))
+   if NL =/= N /\
+      W := factor(NL, V, N) /\
+      W =/= zeroV .
   eq split(N NL', NL, V) = split(NL', NL, V) [owise] .
 
   *** canonical form of a block
   op canon : NatList Vector -> Qubit .
-  eq canon(NL, zeroV) = emp .
-  eq canon(N, K) = (q[N]: K) .
-  eq canon(N, X . K) = (q[N]: K) .
-  eq canon(NL, V) = split(NL, NL, phase(scale(expl(V)))) [owise] .
+  eq canon(NL, V) =
+     canonOn(NL, NL, V) .
+
+  *** canonical form of a block in which only the qubits of the first list may
+  *** have become separable: a gate does not change whether the qubits it does
+  *** not act on are entangled with the rest, so after a gate only its controls
+  *** and its target are tried
+  op canonOn : NatList NatList Vector -> Qubit .
+  op $canonOn : NatList NatList Vector -> Qubit .
+  eq canonOn(NL', NL, zeroV) = emp .
+  eq canonOn(NL', N, K) = (q[N]: K) .
+  eq canonOn(NL', N, X . K) = (q[N]: K) .
+  eq canonOn(NL', NL, V) =
+     $canonOn(NL', NL, phase(scale(expl(V)))) [owise] .
+  eq $canonOn(NL', NL, K) = split(NL, NL, K) .
+  eq $canonOn(NL', NL, X . K) = split(NL, NL, K) .
+  eq $canonOn(NL', NL, V) = split(NL', NL, V) [owise] .
   *** a single term is a product of basis states
   eq split(NL', NL, X . K) = split(NL', NL, K) .
 
@@ -432,7 +504,8 @@ fmod MAQ-STATE is
   eq applyU(QS, CsN, N, Gt) = $applyU(mergeQ(QS, CsN N), CsN, N, Gt) .
 
   op $applyU : Qubit NatList Nat Gate -> Qubit .
-  ceq $applyU((q[NL]: V) QS, CsN, N, Gt) = canon(NL, gv(NL, CsN, N, Gt, expl(V))) QS
+  ceq $applyU((q[NL]: V) QS, CsN, N, Gt) =
+      canonOn(CsN N, NL, gv(NL, CsN, N, Gt, expl(V))) QS
    if occurs(N, NL) .
 
   *** the usual intrinsics

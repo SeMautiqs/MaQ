@@ -27,7 +27,8 @@ fmod QSHARP-LEXER is
   eq blank(C1) = C1 == "\n" or C1 == "\t" or C1 == "\r" .
 
   op $lex : String Nat String -> String .
-  ceq $lex(S, I, Acc) = Acc if I >= length(S) .
+  ceq $lex(S, I, Acc) = Acc
+   if I >= length(S) .
   ceq $lex(S, I, Acc) = $lexAt(S, I, Acc, substr(S, I, 1), substr(S, I, 2))
    if I < length(S) .
 
@@ -47,9 +48,11 @@ fmod QSHARP-LEXER is
    if not callParen(Acc) /\
       topComma(S, I + 1, 0) .
   *** attributes such as @EntryPoint() or @Test() are dropped
-  ceq $lexAt(S, I, Acc, "@", C2) = $lex(S, J + 1, Acc + " ") if J := find(S, ")", I) .
+  ceq $lexAt(S, I, Acc, "@", C2) = $lex(S, J + 1, Acc + " ")
+   if J := find(S, ")", I) .
   *** open ranges: ...
-  ceq $lexAt(S, I, Acc, ".", "..") = $lex(S, I + 3, Acc + " ... ") if substr(S, I, 3) == "..." .
+  ceq $lexAt(S, I, Acc, ".", "..") = $lex(S, I + 3, Acc + " ... ")
+   if substr(S, I, 3) == "..." .
   *** two- and one-character operators, spaces and everything else
   eq $lexAt(S, I, Acc, C1, C2) =
       if ops2(C2) then $lex(S, I + 2, Acc + " " + C2 + " ")
@@ -91,8 +94,10 @@ fmod QSHARP-LEXER is
 
   *** a comma at depth 0 before the parenthesis that closes the current one
   op topComma : String Nat Nat -> Bool .
-  ceq topComma(S, I, J) = false if I >= length(S) .
-  ceq topComma(S, I, J) = $topComma(S, I, J, substr(S, I, 1)) if I < length(S) .
+  ceq topComma(S, I, J) = false
+   if I >= length(S) .
+  ceq topComma(S, I, J) = $topComma(S, I, J, substr(S, I, 1))
+   if I < length(S) .
 
   op $topComma : String Nat Nat String -> Bool .
   eq $topComma(S, I, J, "(") = topComma(S, I + 1, s J) .

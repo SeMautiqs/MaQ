@@ -108,8 +108,10 @@ mod QSHARP-SEMANTICS is
   eq _-_(dbl(R1, S1), dbl(R2, S2)) = dbl(R1 + (- R2), S1 + (- S2)) .
   eq -_(dbl(R1, S1)) = dbl(- R1, - S1) .
   eq dbl(R1, 0) * dbl(R2, S2) = dbl(R1 * R2, R1 * S2) .
-  ceq dbl(R1, 0) quo dbl(R2, 0) = dbl(R1 / R2, 0) if R2 =/= 0 .
-  ceq dbl(R1, S1) quo dbl(R2, 0) = dbl(R1 / R2, S1 / R2) if R2 =/= 0 .
+  ceq dbl(R1, 0) quo dbl(R2, 0) = dbl(R1 / R2, 0)
+   if R2 =/= 0 .
+  ceq dbl(R1, S1) quo dbl(R2, 0) = dbl(R1 / R2, S1 / R2)
+   if R2 =/= 0 .
   *** comparisons use a rational approximation of pi when the multiples differ
   op apx : Rat Rat -> Rat .
   eq apx(R1, S1) = R1 + S1 * (314159265358979 / 100000000000000) .
@@ -217,7 +219,8 @@ mod QSHARP-SEMANTICS is
 
   *** callable of a call: a variable bound to an operation is replaced by it
   op rc : Callable Env -> Callable .
-  ceq rc(Q, Env) = Cl if opv(Cl) := look(Q, Env) .
+  ceq rc(Q, Env) = Cl
+   if opv(Cl) := look(Q, Env) .
   eq rc(Adjoint Cl, Env) = Adjoint rc(Cl, Env) .
   eq rc(Controlled Cl, Env) = Controlled rc(Cl, Env) .
   eq rc(Cl, Env) = Cl [owise] .
@@ -527,12 +530,14 @@ mod QSHARP-SEMANTICS is
   op selfAdj : Qid -> Bool .
   eq selfAdj(Q) = Q == 'I or Q == 'X or Q == 'Y or Q == 'Z or Q == 'H or Q == 'CNOT
                or Q == 'CY or Q == 'CZ or Q == 'SWAP or Q == 'CCNOT .
-  ceq invoke((Adjoint Q)(EL)) = invoke(Q(EL)) if selfAdj(Q) .
+  ceq invoke((Adjoint Q)(EL)) = invoke(Q(EL))
+   if selfAdj(Q) .
   eq invoke((Adjoint 'S)(EL)) = invoke('Sdg(EL)) .
   eq invoke((Adjoint 'Sdg)(EL)) = invoke('S(EL)) .
   eq invoke((Adjoint 'T)(EL)) = invoke('Tdg(EL)) .
   eq invoke((Adjoint 'Tdg)(EL)) = invoke('T(EL)) .
-  ceq invoke((Controlled Adjoint Q)(EL)) = invoke((Controlled Q)(EL)) if selfAdj(Q) .
+  ceq invoke((Controlled Adjoint Q)(EL)) = invoke((Controlled Q)(EL))
+   if selfAdj(Q) .
   eq invoke((Controlled Adjoint 'S)(EL)) = invoke((Controlled 'Sdg)(EL)) .
   eq invoke((Controlled Adjoint 'T)(EL)) = invoke((Controlled 'Tdg)(EL)) .
 
@@ -553,9 +558,15 @@ mod QSHARP-SEMANTICS is
   *** This is applyU in qsharp-state.maude; first, all the qubits involved are
   *** joined into one block.
   op gateMat : Qid ~> Gate .
-  eq gateMat('I) = gI .   eq gateMat('X) = gX .   eq gateMat('Y) = gY .
-  eq gateMat('Z) = gZ .   eq gateMat('H) = gH .   eq gateMat('S) = gS .
-  eq gateMat('T) = gT .   eq gateMat('Sdg) = gSdg . eq gateMat('Tdg) = gTdg .
+  eq gateMat('I) = gI .
+  eq gateMat('X) = gX .
+  eq gateMat('Y) = gY .
+  eq gateMat('Z) = gZ .
+  eq gateMat('H) = gH .
+  eq gateMat('S) = gS .
+  eq gateMat('T) = gT .
+  eq gateMat('Sdg) = gSdg .
+  eq gateMat('Tdg) = gTdg .
 
 
   op idxs : ExpList -> NatList .
@@ -571,20 +582,25 @@ mod QSHARP-SEMANTICS is
   eq isRot(Q) = Q == 'Rx or Q == 'Ry or Q == 'Rz or Q == 'R1 .
 
   op pauliRot : Qid ~> Qid .
-  eq pauliRot('PauliX) = 'Rx .  eq pauliRot('PauliY) = 'Ry .  eq pauliRot('PauliZ) = 'Rz .
+  eq pauliRot('PauliX) = 'Rx .
+  eq pauliRot('PauliY) = 'Ry .
+  eq pauliRot('PauliZ) = 'Rz .
 
   *** k mod 16 such that theta = k pi/4, if theta is such a multiple
   op quarters : Value ~> Nat .
-  ceq quarters(dbl(0, S1)) = (((4 * S1) rem 16) + 16) rem 16 if (4 * S1) :: Int .
+  ceq quarters(dbl(0, S1)) = (((4 * S1) rem 16) + 16) rem 16
+   if (4 * S1) :: Int .
 
   op rotGate : Qid Value Bool ~> Gate .   *** gate, angle, controlled?
-  ceq rotGate(Q, V, B) = rg(Q, N, B) if N := quarters(V) .
+  ceq rotGate(Q, V, B) = rg(Q, N, B)
+   if N := quarters(V) .
 
   op rg : Qid Nat Bool ~> Gate .
   eq rg('R1, N, B) = g((1,0,0,0), (0,0,0,0), (0,0,0,0), wPow(N rem 8), 0) .
   ceq rg('Rz, N, B) = g(wPow(sd(8, (N quo 2) rem 8) rem 8), (0,0,0,0), (0,0,0,0), wPow((N quo 2) rem 8), 0)
    if N rem 2 == 0 .
-  ceq rg('Rz, N, false) = g((1,0,0,0), (0,0,0,0), (0,0,0,0), wPow(N rem 8), 0) if N rem 2 == 1 .
+  ceq rg('Rz, N, false) = g((1,0,0,0), (0,0,0,0), (0,0,0,0), wPow(N rem 8), 0)
+   if N rem 2 == 1 .
   ceq rg('Rx, N, B) = g(cs(N quo 2), (0,0,-1,0) * sn(N quo 2), (0,0,-1,0) * sn(N quo 2), cs(N quo 2), 1)
    if N rem 2 == 0 .
   ceq rg('Ry, N, B) = g(cs(N quo 2), - sn(N quo 2), sn(N quo 2), cs(N quo 2), 1)
@@ -597,7 +613,8 @@ mod QSHARP-SEMANTICS is
   eq sn(N) = cs((N + 6) rem 8) .
 
   *** adjoints negate the angle
-  ceq invoke((Adjoint Q)(dbl(R1, S1), Wa)) = invoke(Q(dbl(- R1, - S1), Wa)) if isRot(Q) .
+  ceq invoke((Adjoint Q)(dbl(R1, S1), Wa)) = invoke(Q(dbl(- R1, - S1), Wa))
+   if isRot(Q) .
   ceq invoke((Controlled Adjoint Q)(arr(Cs), dbl(R1, S1), Wa)) = invoke((Controlled Q)(arr(Cs), dbl(- R1, - S1), Wa))
    if isRot(Q) .
   eq invoke((Adjoint 'R)(Wa, dbl(R1, S1), Wb)) = invoke('R(Wa, dbl(- R1, - S1), Wb)) .

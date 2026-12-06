@@ -60,6 +60,7 @@ fmod QSHARP-LEXER is
   *** the parenthesis after the text Acc opens the arguments of a call
   op callParen : String -> Bool .
   eq callParen(Acc) = $callParen(lastWord(Acc, length(Acc)), lastChar(Acc, length(Acc))) .
+
   op $callParen : String String -> Bool .
   eq $callParen(S, C1) =
      (C1 == ")" or C1 == "]" or (identChar(C1) and not kw(S))) .
@@ -78,9 +79,11 @@ fmod QSHARP-LEXER is
   op lastChar : String Nat -> String .
   eq lastChar(S, 0) = "" .
   eq lastChar(S, s I) = if substr(S, I, 1) == " " then lastChar(S, I) else substr(S, I, 1) fi .
+
   op lastWord : String Nat -> String .
   eq lastWord(S, 0) = "" .
   eq lastWord(S, s I) = if substr(S, I, 1) == " " then lastWord(S, I) else $word(S, s I, s I) fi .
+
   op $word : String Nat Nat -> String .
   eq $word(S, 0, J) = substr(S, 0, J) .
   eq $word(S, s I, J) = if identChar(substr(S, I, 1)) then $word(S, I, J)
@@ -90,6 +93,7 @@ fmod QSHARP-LEXER is
   op topComma : String Nat Nat -> Bool .
   ceq topComma(S, I, J) = false if I >= length(S) .
   ceq topComma(S, I, J) = $topComma(S, I, J, substr(S, I, 1)) if I < length(S) .
+
   op $topComma : String Nat Nat String -> Bool .
   eq $topComma(S, I, J, "(") = topComma(S, I + 1, s J) .
   eq $topComma(S, I, J, "[") = topComma(S, I + 1, s J) .

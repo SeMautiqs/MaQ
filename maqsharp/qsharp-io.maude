@@ -116,6 +116,7 @@ fmod QSHARP-PROCESSING is
   *** names of the operations of a program
   op opNames : Term -> String .
   eq opNames(T) = printTokens(opNamesL(T)) .
+
   op opNamesL : Term -> QidList .
   eq opNamesL('__[T, NeTL]) = opNamesL(T) opNamesL(tail('__, T, NeTL)) .
   eq opNamesL('operation_`(_`):_`{_`}[T, TL]) = downTerm(T, 'err) .
@@ -135,8 +136,10 @@ fmod QSHARP-PROCESSING is
   *** initial terms
   op initRun : Term Qid -> Term .
   eq initRun(P, F) = 'run[P, qcon(F)] .
+
   op initRunNP : Term Qid -> Term .
   eq initRunNP(P, F) = 'runNP[P, qcon(F)] .
+
   op initWith : Qid Term Qid Term Term -> Term .
   eq initWith(Q, P, F, Ar, Qs) = Q[P, qcon(F), Ar, Qs, 'nextFree[Qs]] .
 
@@ -151,6 +154,7 @@ fmod QSHARP-PROCESSING is
      if I == MAX then "  (only the first " + string(MAX, 10) + " are shown)\n"
      else $solutions(M, T, B, I, MAX,
                      metaSearch(M, T, finalPat, nil, '!, unbounded, I)) fi .
+
   op $solutions : Module Term Bool Nat Nat ResultTriple? -> String .
   eq $solutions(M, T, B, 0, MAX, failure) =
      "  no final states" + stuckAt(M, metaSearch(M, T, stuckPat, nil, '!, unbounded, 0)) + "\n" .
@@ -158,9 +162,11 @@ fmod QSHARP-PROCESSING is
   *** first statement of a stuck (terminal, non-final) state
   op stuckPat : -> Term .
   eq stuckPat = '`{_`}['__['code:_['S:Stmts], 'isEnd:_['false.Bool], 'R:Comps]] .
+
   op stuckAt : Module ResultTriple? -> String .
   eq stuckAt(M, failure) = "" .
   eq stuckAt(M, {T', Ty, S}) = "; stuck at: " + pp(M, firstStmt(val(S, 'S:Stmts))) .
+
   op firstStmt : Term -> Term .
   eq firstStmt('__[T, NeTL]) = T .
   eq firstStmt(T) = T [owise] .
@@ -287,6 +293,7 @@ fmod QSHARP-PROCESSING is
 
   op err : String -> String .
   eq err(Src) = "\n" + printTokens('\! '\r) + "Error: " + printTokens('\o) + Src + "\n\n" .
+
   op ok : String -> String .
   eq ok(Src) = "\n" + Src + "\n" .
 
@@ -305,8 +312,10 @@ fmod QSHARP-PROCESSING is
   op succs : Module QidList Term -> TermList .
   eq succs(M, nil, T) = empty .
   eq succs(M, L QIL, T) = succsL(M, L, T, 0), succs(M, QIL, T) .
+
   op succsL : Module Qid Term Nat -> TermList .
   eq succsL(M, L, T, I) = $succsL(M, L, T, I, metaApply(M, T, L, none, I)) .
+
   op $succsL : Module Qid Term Nat ResultTriple? -> TermList .
   eq $succsL(M, L, T, I, failure) = empty .
   eq $succsL(M, L, T, I, {T', Ty, S}) = T', succsL(M, L, T, s I) .
@@ -314,6 +323,7 @@ fmod QSHARP-PROCESSING is
   *** component of a configuration {(c1) (c2) ...}
   op comp : Qid Term ~> Term .
   eq comp(Q, '`{_`}['__[TL]]) = $comp(Q, TL) .
+
   op $comp : Qid TermList ~> Term .
   eq $comp(Q, (Q[T], TL)) = T .
   eq $comp(Q, (T, TL)) = $comp(Q, TL) [owise] .
@@ -325,6 +335,7 @@ fmod QSHARP-PROCESSING is
 
   op plus : Module Term Term -> Term .
   eq plus(M, T, T') = getTerm(metaReduce(M, '_.+_[T, T'])) .
+
   op addD : Module Dist Term Term -> Dist .
   eq addD(M, d(V, Pr) && D, V, T') = d(V, plus(M, Pr, T')) && D .
   eq addD(M, D, V, T') = d(V, T') && D [owise] .
@@ -372,6 +383,7 @@ fmod QSHARP-PROCESSING is
         else "  unexplored (more than " + string(MAX, 10) + " steps): " + pp(M, Rs) + "\n" fi)
      + (if Stk == '0.Zero then ""
         else "  in stuck states (error): " + pp(M, Stk) + "\n" fi) .
+
   op showD : Module Dist -> String .
   eq showD(M, noDist) = "" .
   ceq showD(M, d(V, Pr) && D) = "  result: " + pp(M, V) + "   prob: " + pp(M, Pr) + "\n" + showD(M, D)
@@ -381,10 +393,12 @@ fmod QSHARP-PROCESSING is
   op smaller : Module Dist Term -> Bool .
   eq smaller(M, noDist, V) = false .
   eq smaller(M, d(T', Pr) && D, V) = lessT(M, T', V) or smaller(M, D, V) .
+
   op lessT : Module Term Term -> Bool .
   eq lessT(M, T, T') =
      if isNum(T) and isNum(T') then downTerm(T, (0).Int) < downTerm(T', (0).Int)
      else pp(M, T) < pp(M, T') fi .
+
   op isNum : Term -> Bool .
   eq isNum('0.Zero) = true .
   eq isNum('-_[T]) = isNum(T) .
@@ -403,8 +417,10 @@ fmod QSHARP-PROCESSING is
   eq countStatesB(M, T, MAX, N) =
      if metaSearch(M, T, 'C:Config, nil, '*, MAX, N) == failure then N
      else countStatesB(M, T, MAX, s N) fi .
+
   op complete : Module Term Nat -> Bool .
   eq complete(M, T, MAX) = countStatesB(M, T, MAX, 0) == countStatesB(M, T, s MAX, 0) .
+
   op boundNote : Module Term Nat -> String .
   eq boundNote(M, T, MAX) =
      if complete(M, T, MAX) then "  (the whole state space was explored)\n"
@@ -423,6 +439,7 @@ fmod QSHARP-PROCESSING is
   op reachList : Module Term Nat TermList -> TermList .
   eq reachList(M, T, N, TL) =
      $reachList(M, T, N, TL, metaSearch(M, T, 'C:Config, nil, '*, unbounded, N)) .
+
   op $reachList : Module Term Nat TermList ResultTriple? -> TermList .
   eq $reachList(M, T, N, TL, failure) = TL .
   eq $reachList(M, T, N, TL, {T', Ty, S}) =
@@ -438,6 +455,7 @@ fmod QSHARP-PROCESSING is
   op _inT_ : Term TSet -> Bool .
   eq T inT (ts(T) & G) = true .
   eq T inT G = false [owise] .
+
   op anyIn : TermList TSet -> Bool .
   eq anyIn(empty, G) = false .
   eq anyIn((T, TL), G) = T inT G or-else anyIn(TL, G) .
@@ -450,6 +468,7 @@ fmod QSHARP-PROCESSING is
   op succs : Module Term Nat TermList -> TermList .
   eq succs(M, T, N, TL) =
      $succs(M, T, N, TL, metaSearch(M, T, 'C:Config, nil, '+, 1, N)) .
+
   op $succs : Module Term Nat TermList ResultTriple? -> TermList .
   eq $succs(M, T, N, TL, failure) = TL .
   eq $succs(M, T, N, TL, {T', Ty, S}) =
@@ -460,6 +479,7 @@ fmod QSHARP-PROCESSING is
   eq graph(M, empty, Gr) = Gr .
   eq graph(M, (T, TL), Gr) =
      graph(M, TL, e(T, succs(M, T, 0, empty)) ;; Gr) .
+
   op finals : Module TermList TSet -> TSet .
   eq finals(M, empty, G) = G .
   eq finals(M, (T, TL), G) =
@@ -474,8 +494,10 @@ fmod QSHARP-PROCESSING is
   eq pass(e(T, TL) ;; Gr, G, B) =
      if T inT G or not anyIn(TL, G) then pass(Gr, G, B)
      else pass(Gr, ts(T) & G, true) fi .
+
   op good : Graph TSet -> TSet .
   eq good(Gr, G) = $good(Gr, pass(Gr, G, false)) .
+
   op $good : Graph TSetB -> TSet .
   eq $good(Gr, {G, true}) = good(Gr, G) .
   eq $good(Gr, {G, false}) = G .
@@ -484,18 +506,22 @@ fmod QSHARP-PROCESSING is
   eq firstBad(empty, G) = maybe .
   eq firstBad((T, TL), G) =
      if T inT G then firstBad(TL, G) else T fi .
+
   op terminates : Module Term -> String .
   eq terminates(M, T) = $$terminates(M, reachList(M, T, 0, empty)) .
+
   op $$terminates : Module TermList -> String .
   eq $$terminates(M, TL) =
      $terminates(M, firstBad(TL,
                              good(graph(M, TL, nil), finals(M, TL, none)))) .
+
   op $terminates : Module Maybe{Term} -> String .
   eq $terminates(M, maybe) =
      "  terminates with probability 1 (all reachable states can reach a final one)\n" .
   eq $terminates(M, T) =
      "  does NOT terminate with probability 1: no final state is reachable\n  from the state"
      + codeAt(M, metaMatch(M, '`{_`}['__['code:_['S:Stmts], 'R:Comps]], T, nil, 0)) + "\n" [owise] .
+
   op codeAt : Module Substitution? -> String .
   eq codeAt(M, S) = " at: " + pp(M, firstStmt(val(S, 'S:Stmts))) .
   eq codeAt(M, noMatch) = "" .
@@ -554,12 +580,14 @@ fmod QSHARP-PROCESSING is
      + (if hasCut(trLabels(T')) then "  (the path ends because it was cut at "
         + string(MAX, 10) + " steps)\n" else "" fi) .
   eq $bltl(MAX, T) = "  unexpected result\n" [owise] .
+
   op hasCut : QidList -> Bool .
   eq hasCut(nil) = false .
   eq hasCut(QQ QL) = QQ == 'cut or hasCut(QL) .
 
   op ltl : Module Term Term -> String .
   eq ltl(M, T, C) = $ltl(M, getTerm(metaReduce(M, 'modelCheck[T, C]))) .
+
   op $ltl : Module Term -> String .
   eq $ltl(M, 'true.Bool) = "  holds\n" .
   eq $ltl(M, 'counterexample[T, T']) =
@@ -576,6 +604,7 @@ fmod QSHARP-PROCESSING is
   eq trLabels(T) = nil [owise] .
   eq trLabelsL(empty) = nil .
   eq trLabelsL((T, TL)) = trLabels(T) trLabelsL(TL) .
+
   op ruleName : Term -> QidList .
   eq ruleName(Cn) =
      if getType(Cn) == 'Qid then downTerm(Cn, 'err) else getName(Cn) fi .
@@ -583,10 +612,13 @@ fmod QSHARP-PROCESSING is
   *** lines of scripts: blank lines and comments (starting with --- or #) are skipped
   op firstLine : String -> String .
   eq firstLine(LN) = if find(LN, "\n", 0) == notFound then LN else substr(LN, 0, find(LN, "\n", 0)) fi .
+
   op restLines : String -> String .
   eq restLines(LN) = if find(LN, "\n", 0) == notFound then "" else substr(LN, s find(LN, "\n", 0), length(LN)) fi .
+
   op skipLines : String -> String .
   eq skipLines(LN) = if LN =/= "" and-then skipLine(tokenize(firstLine(LN))) then skipLines(restLines(LN)) else LN fi .
+
   op skipLine : QidList -> Bool .
   eq skipLine(nil) = true .
   eq skipLine(QQ QL) = substr(string(QQ), 0, 3) == "---" or substr(string(QQ), 0, 1) == "#" .
@@ -597,14 +629,17 @@ fmod QSHARP-PROCESSING is
   op check : Module Term Term -> String .
   eq check(M, T, C) =
      $check(M, metaSearch(M, T, finalPat, '_or_['_==_['RES:Value, 'assertionFailed.Value], '_=/=_[C, 'true.Bool]] = 'true.Bool, '!, unbounded, 0)) .
+
   op checkB : Module Term Term Nat -> String .
   eq checkB(M, T, C, MAX) =
      $checkB(M, T, MAX, metaSearch(M, T, finalPat, '_or_['_==_['RES:Value, 'assertionFailed.Value], '_=/=_[C, 'true.Bool]] = 'true.Bool, '!, MAX, 0)) .
+
   op $checkB : Module Term Nat ResultTriple? -> String .
   eq $checkB(M, T, MAX, failure) =
      "  holds in all final states reached in at most " + string(MAX, 10) + " steps\n"
      + boundNote(M, T, MAX) .
   eq $checkB(M, T, MAX, R3) = $check(M, R3) .
+
   op $check : Module ResultTriple? -> String .
   eq $check(M, failure) = "  holds in all final states\n" .
   eq $check(M, {T', Ty, S}) =

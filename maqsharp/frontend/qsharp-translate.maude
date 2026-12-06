@@ -40,6 +40,7 @@ fmod QSHARP-TRANSLATE is
   *** ---------- atoms ----------
   op atom : Term -> Term .
   ceq atom(T) = trAtom(Q, rat(string(Q), 10)) if Q := downTerm(T, 'err) .
+
   op trAtom : Qid [Rat] -> Term .
   eq trAtom(Q, N) = upTerm(N) .
   eq trAtom('true, R) = 'true.QBool .
@@ -48,6 +49,7 @@ fmod QSHARP-TRANSLATE is
   eq trAtom('One, R) = 'One.Result .
   ceq trAtom(Q, R) = 'dbl[upTerm(R'), upTerm(0)]
    if R' := decRat(string(Q)) .   *** Double literals such as 4.0 or .5
+
   op decRat : String ~> Rat .
   ceq decRat(S) = rat(substr(S, 0, I) + substr(S, s I, length(S)), 10)
                          / (10 ^ sd(length(S), s I))
@@ -58,12 +60,14 @@ fmod QSHARP-TRANSLATE is
   *** (upTerm would give ''x.Sort, because in META-LEVEL Qids are also sorts)
   op qcon : Qid -> Term .
   eq qcon(Q) = qid("'" + string(Q) + ".Qid") .
+
   op qc : Term -> Term .   *** from the argument of a 'token
   eq qc(T) = qcon(downTerm(T, 'err)) .
 
   *** name of a callable without its namespace: Std.Diagnostics.DumpMachine -> DumpMachine
   op base : Term -> Qid .
   eq base(T) = baseQ(downTerm(T, 'err)) .
+
   op baseQ : Qid -> Qid .
   eq baseQ(Q) = if rfind(string(Q), ".", length(string(Q))) == notFound then Q
                 else qid(substr(string(Q), s rfind(string(Q), ".", length(string(Q))),
@@ -205,6 +209,7 @@ fmod QSHARP-TRANSLATE is
                                '_; 'return_; 'if__ 'if___ 'for_in__ 'while__ 'repeat_until_;
                                'repeat_until_fixup_ 'within_apply_ '__)) .
   eq isExp(T) = true [owise] .
+
   op _in_ : Qid QidList -> Bool .
   eq Q in (Q' QL) = Q == Q' or Q in QL .
   eq Q in nil = false .
@@ -306,6 +311,7 @@ fmod QSHARP-TRANSLATE is
      seq(uses('token[X], A), uses(tail('_`,_, 'token[X], NeTL), tail('_`,_, A, TL))) .
   eq uses('token[X], 'Qubit`(`).@Alloc@) = 'use_=_;[qc(X), 'Qubit`(`).Alloc] .
   eq uses('token[X], 'Qubit`[_`][A]) = 'use_=_;[qc(X), 'Qubit`[_`][atomExp(A)]] .
+
   op atomExp : Term -> Term .
   ceq atomExp(A) = E if h('skip.Stmts, E, N) := hx(A, 0) .
 

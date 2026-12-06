@@ -44,7 +44,8 @@ fmod QSHARP-LEXER is
   *** a grouping parenthesis (not the one of a call) with a comma at the top level
   *** is a tuple: it is preceded by the keyword tuple
   ceq $lexAt(S, I, Acc, "(", C2) = $lex(S, I + 1, Acc + " tuple ( ")
-   if not callParen(Acc) /\ topComma(S, I + 1, 0) .
+   if not callParen(Acc) /\
+      topComma(S, I + 1, 0) .
   *** attributes such as @EntryPoint() or @Test() are dropped
   ceq $lexAt(S, I, Acc, "@", C2) = $lex(S, J + 1, Acc + " ") if J := find(S, ")", I) .
   *** open ranges: ...

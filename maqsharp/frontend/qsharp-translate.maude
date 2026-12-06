@@ -111,42 +111,57 @@ fmod QSHARP-TRANSLATE is
   op hx : Term Nat -> HRes .
   eq hx('token[T], N) = h(skipS, atom(T), N) .
   ceq hx(Q[A, B], N) = h(seq(P1, P2), Q'[E1, E2], N2)
-   if Q' := binop(Q) /\ h(P1, E1, N1) := hx(A, N) /\ h(P2, E2, N2) := hx(B, N1) .
+   if Q' := binop(Q) /\
+      h(P1, E1, N1) := hx(A, N) /\
+      h(P2, E2, N2) := hx(B, N1) .
   ceq hx('-_[A], N) = h(P, '-_[E], N1) if h(P, E, N1) := hx(A, N) .
   ceq hx('not_[A], N) = h(P, 'not_[E], N1) if h(P, E, N1) := hx(A, N) .
   ceq hx('`[_`][A], N) = h(P, '`[_`][E], N1) if h(P, E, N1) := hxArgs(A, N) .
   ceq hx('_`(_`)['token[F], A], N) = h(P, 'Length[E], N1)
-   if base(F) == 'Length /\ h(P, E, N1) := hx(A, N) .
+   if base(F) == 'Length /\
+      h(P, E, N1) := hx(A, N) .
   ceq hx('_`(_`)['token[F], A], N) = h(P, 'toD[E], N1)
-   if base(F) == 'IntAsDouble /\ h(P, E, N1) := hx(A, N) .
+   if base(F) == 'IntAsDouble /\
+      h(P, E, N1) := hx(A, N) .
   ceq hx('_`(`)['token[F]], N) = h(skipS, 'dbl[upTerm(0), upTerm(1)], N) if base(F) == 'PI .
   *** array slices
   ceq hx('_`[_`][A, '_.._.._[B, C, D]], N) = h(seq(P1, seq(P2, seq(P3, P))), 'sliceStep[E1, E2, E3, E], N4)
-   if h(P1, E1, N1) := hx(A, N) /\ h(P2, E2, N2) := hx(B, N1) /\ h(P3, E3, N3) := hx(C, N2) /\
+   if h(P1, E1, N1) := hx(A, N) /\
+      h(P2, E2, N2) := hx(B, N1) /\
+      h(P3, E3, N3) := hx(C, N2) /\
       h(P, E, N4) := hx(D, N3) .
   ceq hx('`[_`,size`=_`][A, B], N) = h(seq(P1, P2), 'rep[E1, E2], N2)
-   if h(P1, E1, N1) := hx(A, N) /\ h(P2, E2, N2) := hx(B, N1) .
+   if h(P1, E1, N1) := hx(A, N) /\
+      h(P2, E2, N2) := hx(B, N1) .
   ceq hx('_`[_`][A, '_.._[B, C]], N) = h(seq(P1, seq(P2, P)), 'slice[E1, E2, E], N3)
-   if h(P1, E1, N1) := hx(A, N) /\ h(P2, E2, N2) := hx(B, N1) /\ h(P, E, N3) := hx(C, N2) .
+   if h(P1, E1, N1) := hx(A, N) /\
+      h(P2, E2, N2) := hx(B, N1) /\
+      h(P, E, N3) := hx(C, N2) .
   ceq hx('_`[_`][A, '_...[B]], N) = h(seq(P1, P2), 'sliceFrom[E1, E2], N2)
-   if h(P1, E1, N1) := hx(A, N) /\ h(P2, E2, N2) := hx(B, N1) .
+   if h(P1, E1, N1) := hx(A, N) /\
+      h(P2, E2, N2) := hx(B, N1) .
   ceq hx('_`[_`][A, '..._[B]], N) = h(seq(P1, P2), 'sliceTo[E1, E2], N2)
-   if h(P1, E1, N1) := hx(A, N) /\ h(P2, E2, N2) := hx(B, N1) .
+   if h(P1, E1, N1) := hx(A, N) /\
+      h(P2, E2, N2) := hx(B, N1) .
   *** conditional expression
   ceq hx('_?_|_[A, B, C], N) = h(seq(P1, seq(P2, P)), 'cond[E1, E2, E], N3)
-   if h(P1, E1, N1) := hx(A, N) /\ h(P2, E2, N2) := hx(B, N1) /\ h(P, E, N3) := hx(C, N2) .
+   if h(P1, E1, N1) := hx(A, N) /\
+      h(P2, E2, N2) := hx(B, N1) /\
+      h(P, E, N3) := hx(C, N2) .
   *** parentheses and tuples
   ceq hx('tuple`(_`)[A], N) = h(P, 'tuple[E], N1) if h(P, E, N1) := hxArgs(A, N) .
   eq hx('`(_`)[A], N) = hx(A, N) .
   eq hx('`[`].@Exp@, N) = h(skipS, '`[_`]['noE.ExpList], N) .
   *** a call inside an expression is moved to a temporary
   ceq hx(T, N) = h(seq(P, 'let_=_;[tmp(N1), C]), tmp(N1), s N1)
-   if isCall(T) /\ h(P, C, N1) := trCall(T, N) .
+   if isCall(T) /\
+      h(P, C, N1) := trCall(T, N) .
 
   *** arguments: a single term or a '_`,_ list
   op hxArgs : Term Nat -> HRes .
   ceq hxArgs('_`,_[A, NeTL], N) = h(seq(P1, P2), '_`,_[E1, E2], N2)
-   if h(P1, E1, N1) := hx(A, N) /\ h(P2, E2, N2) := hxArgs(tail('_`,_, A, NeTL), N1) .
+   if h(P1, E1, N1) := hx(A, N) /\
+      h(P2, E2, N2) := hxArgs(tail('_`,_, A, NeTL), N1) .
   eq hxArgs(T, N) = hx(T, N) [owise] .
 
   *** the rest of an argument list, again as a term
@@ -171,7 +186,8 @@ fmod QSHARP-TRANSLATE is
 
   op trSs : Term Nat -> SRes .
   ceq trSs('__[A, NeTL], N) = sr(seq(P1, P2), N2)
-   if sr(P1, N1) := trS(A, N) /\ sr(P2, N2) := trSs(tail('__, A, NeTL), N1) .
+   if sr(P1, N1) := trS(A, N) /\
+      sr(P2, N2) := trSs(tail('__, A, NeTL), N1) .
   eq trSs(T, N) = trS(T, N) [owise] .
 
   op trB : Term Nat -> SRes .
@@ -180,7 +196,8 @@ fmod QSHARP-TRANSLATE is
   ceq trB('`{_`}[A], N) = trS('return_;[A], N) if isExp(A) .
   eq trB('`{_`}[Ss], N) = trSs(Ss, N) [owise] .
   ceq trB('`{__`}[Ss, A], N) = sr(seq(P1, P2), N2)
-   if sr(P1, N1) := trSs(Ss, N) /\ sr(P2, N2) := trS('return_;[A], N1) .
+   if sr(P1, N1) := trSs(Ss, N) /\
+      sr(P2, N2) := trS('return_;[A], N1) .
 
   op isExp : Term -> Bool .
   eq isExp(Q[TL]) = not (Q in ('use_=_; 'let_=_; 'mutable_=_; 'set_=_; 'set_+=_; 'set_-=_;
@@ -210,57 +227,74 @@ fmod QSHARP-TRANSLATE is
   eq trS('_*=_;[X, A], N) = trS('set_*=_;[X, A], N) .
   ceq trS('set_*=_;['token[X], A], N) =
       sr(seq(P, 'set_=_;[Q, '_*_[Q, E]]), N1)
-   if Q := qc(X) /\ h(P, E, N1) := hx(A, N) .
+   if Q := qc(X) /\
+      h(P, E, N1) := hx(A, N) .
   *** tuple patterns: let (a, b) = e;  ->  let $t = e; let a = proj($t, 0); ...
   ceq trS(Q['tuple`(_`)[A], B], N) = sr(seq(P, seq(Q[tmp(N1), E], projs(Q, A, tmp(N1), 0))), s N1)
-   if Q == 'let_=_; or Q == 'mutable_=_; /\ h(P, E, N1) := hTop(B, N) .
+   if Q == 'let_=_; or Q == 'mutable_=_; /\
+      h(P, E, N1) := hTop(B, N) .
   ceq trS('for_in__['tuple`(_`)[A], B, Blk], N) =
       sr(seq(P, 'for_in_`{_`}[tmp(N1), E, seq(projs('let_=_;, A, tmp(N1), 0), Ss)]), N2)
-   if h(P, E, N1) := hx(B, N) /\ sr(Ss, N2) := trB(Blk, s N1) .
+   if h(P, E, N1) := hx(B, N) /\
+      sr(Ss, N2) := trB(Blk, s N1) .
   *** let, mutable, set
   ceq trS(Q['token[X], A], N) = sr(seq(P, Q[qc(X), E]), N1)
    if Q == 'let_=_; or Q == 'mutable_=_; or Q == 'set_=_; or Q == 'set_+=_; /\
       h(P, E, N1) := hTop(A, N) .
   ceq trS('set_-=_;['token[X], A], N) =
       sr(seq(P, 'set_=_;[Q, '_-_[Q, E]]), N1)
-   if Q := qc(X) /\ h(P, E, N1) := hx(A, N) .
+   if Q := qc(X) /\
+      h(P, E, N1) := hx(A, N) .
   *** call as a statement, and return
   ceq trS('_;['_`(_`)['token[F], A]], N) = sr(skipS, N) if ignored(base(F)) .
   *** Fact(c, msg) is an assertion on c; the message is dropped
   ceq trS('_;['_`(_`)['token[F], '_`,_[A, B]]], N) = sr(seq(P, 'assert_;[E]), N1)
-   if base(F) == 'Fact /\ h(P, E, N1) := hx(A, N) .
+   if base(F) == 'Fact /\
+      h(P, E, N1) := hx(A, N) .
   ceq trS('_;['_`(`)['token[F]]], N) = sr(skipS, N) if ignored(base(F)) .
   ceq trS('_;['_`(_`)['token[F], '_`,_['token[X], A]]], N) =
       sr(seq(P, 'for_in_`{_`}[tmp(N1), E, '_;['_`(_`)[qcon(base(X)), tmp(N1)]]]), s N1)
-   if applyEach(base(F)) /\ h(P, E, N1) := hx(A, N) .
+   if applyEach(base(F)) /\
+      h(P, E, N1) := hx(A, N) .
   ceq trS('_;[A], N) = sr(seq(P, '_;[C]), N1) if h(P, C, N1) := trCall(A, N) [owise] .
   ceq trS('return_;[A], N) = sr(seq(P, 'return_;[E]), N1) if h(P, E, N1) := hTop(A, N) .
   *** if / elif / else
   ceq trS('if__[A, Blk], N) = sr(seq(P, 'if_`{_`}else`{_`}[E, Ss, skipS]), N2)
-   if h(P, E, N1) := hx(A, N) /\ sr(Ss, N2) := trB(Blk, N1) .
+   if h(P, E, N1) := hx(A, N) /\
+      sr(Ss, N2) := trB(Blk, N1) .
   ceq trS('if___[A, Blk, El], N) = sr(seq(P, 'if_`{_`}else`{_`}[E, Ss, T]), N3)
-   if h(P, E, N1) := hx(A, N) /\ sr(Ss, N2) := trB(Blk, N1) /\ sr(T, N3) := trElse(El, N2) .
+   if h(P, E, N1) := hx(A, N) /\
+      sr(Ss, N2) := trB(Blk, N1) /\
+      sr(T, N3) := trElse(El, N2) .
   *** for over a range or over an array
   ceq trS('for_in__['token[X], '_.._[A, B], Blk], N) =
       sr(seq(seq(P1, P2), 'for_in_.._`{_`}[qc(X), E1, E2, Ss]), N3)
-   if h(P1, E1, N1) := hx(A, N) /\ h(P2, E2, N2) := hx(B, N1) /\ sr(Ss, N3) := trB(Blk, N2) .
+   if h(P1, E1, N1) := hx(A, N) /\
+      h(P2, E2, N2) := hx(B, N1) /\
+      sr(Ss, N3) := trB(Blk, N2) .
   ceq trS('for_in__['token[X], A, Blk], N) =
       sr(seq(P, 'for_in_`{_`}[qc(X), E, Ss]), N2)
-   if h(P, E, N1) := hx(A, N) /\ sr(Ss, N2) := trB(Blk, N1) [owise] .
+   if h(P, E, N1) := hx(A, N) /\
+      sr(Ss, N2) := trB(Blk, N1) [owise] .
   *** while: condition without calls
   ceq trS('while__[A, Blk], N) = sr('while_`{_`}[E, Ss], N2)
-   if h('skip.Stmts, E, N1) := hx(A, N) /\ sr(Ss, N2) := trB(Blk, N1) .
+   if h('skip.Stmts, E, N1) := hx(A, N) /\
+      sr(Ss, N2) := trB(Blk, N1) .
   *** repeat-until(-fixup): the prologue of the condition at the end of the body
   ceq trS('repeat_until_;[Blk, A], N) =
       sr('repeat`{_`}until_fixup`{_`}[seq(Ss, P), E, skipS], N2)
-   if sr(Ss, N1) := trB(Blk, N) /\ h(P, E, N2) := hx(A, N1) .
+   if sr(Ss, N1) := trB(Blk, N) /\
+      h(P, E, N2) := hx(A, N1) .
   ceq trS('repeat_until_fixup_[Blk, A, T], N) =
       sr('repeat`{_`}until_fixup`{_`}[seq(Ss, P), E, C], N3)
-   if sr(Ss, N1) := trB(Blk, N) /\ h(P, E, N2) := hx(A, N1) /\ sr(C, N3) := trB(T, N2) .
+   if sr(Ss, N1) := trB(Blk, N) /\
+      h(P, E, N2) := hx(A, N1) /\
+      sr(C, N3) := trB(T, N2) .
 
   *** within / apply
   ceq trS('within_apply_[Blk, T], N) = sr('within`{_`}apply`{_`}[Ss, C], N2)
-   if sr(Ss, N1) := trB(Blk, N) /\ sr(C, N2) := trB(T, N1) .
+   if sr(Ss, N1) := trB(Blk, N) /\
+      sr(C, N2) := trB(T, N1) .
 
   op projs : Qid Term Term Nat -> Term .
   eq projs(Q, '_`,_['token[X], NeTL], T, N) =

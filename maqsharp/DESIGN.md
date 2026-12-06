@@ -175,10 +175,12 @@ Grover (2 and 3 qubits), superdense coding and entanglement swapping.
   V/‖V‖, so states are never normalized: H is applied as [[1,1],[1,−1]] and the state after a
   measurement is just PV. Normalizing would take amplitudes out of the ring: after measuring a
   result with probability (2−√2)/4 one would have to divide by sin(π/8).
-- **Canonical form** of each block, which keeps state graphs finite: common factors 2 and √2 are
-  divided out, the global phase is fixed by a power of ω (the coefficient of the smallest ket is
-  made lexicographically largest), and qubits in a basis state are split into their own blocks.
-  Common factors other than 2 and √2 are not removed.
+- **Canonical form** of each block, which keeps state graphs finite: the gcd in Z[ω] of the
+  amplitudes is divided out (Euclid's algorithm with the norm; 2 and √2 first, as a fast path),
+  the unit that remains is fixed (the power of 1+√2 that minimizes the sum of the squares of all
+  the integers, and the power of ω that makes the coefficient of the smallest ket
+  lexicographically largest), and every qubit that is not entangled with the rest of its block
+  is split into its own block.
 - **Exact probabilities** in Q(√2): p = ⟨PV,PV⟩/⟨V,V⟩, printed as `r + s *Sqrt2` with r, s rational.
 - **Rotations**: `Double` values are kept exact as `dbl(r, s)` = r + s pi with r, s rational, so
   `PI()`, literals, `IntAsDouble` and the arithmetic need no floats (comparisons use a rational
@@ -251,8 +253,8 @@ would cause parsing ambiguities.
 
 ## Known limitations and next steps
 
-1. The canonical form does not remove common factors other than 2 and √2 (none appear in the
-   examples), and input states are written unnormalized (`|0> + |1>` for |+>).
+1. With symbolic amplitudes, the canonical form relies on the equations of the working module,
+   and input states are written unnormalized (`|0> + |1>` for |+>).
 2. `run` still shows the probability of a single path; `dist` gives the distribution.
    LTL without fairness: termination properties of RUS loops fail because of paths with
    probability 0. Fairness or a probabilistic logic is still missing.

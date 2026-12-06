@@ -9,14 +9,18 @@ measures all the qubits and returns an Int that encodes the measurements and
 the value returned by the exercise. The exact distribution computed by MaQ# is
 compared with the frequencies observed in the simulator, as in validate.py.
 
-Exercises whose parameters are not qubits or qubit arrays, or whose result is
-not Unit, Bool, Result or Int, are skipped.
+Classical parameters of type Bool, Int, Double, Result, Pauli, or Bool[] take
+a few fixed values (CLASSICAL), at most MAX_CLASSICAL combinations of them, and
+each combination is tested on every input of the qubits; an input on which the
+simulator fails (e.g., an index out of range) is dropped. Exercises with other
+parameters (e.g., operations), or whose result is not Unit, Bool, Result, Int,
+or a tuple of Bool and Result, are skipped.
 
 Usage:  python3 validation/katas.py KATAS_DIR [shots] [kata ...]
 where KATAS_DIR is the katas/content folder of https://github.com/microsoft/qsharp.
 Requires the maude binary in the PATH, MAUDE_LIB pointing to its prelude, and qdk.
 """
-import math, os, re, subprocess, sys, warnings
+import itertools, math, os, re, subprocess, sys, warnings
 
 warnings.filterwarnings("ignore")
 os.environ.setdefault("QSHARP_PYTHON_TELEMETRY", "none")
@@ -34,6 +38,32 @@ SELECTED = ["single_qubit_gates", "multi_qubit_gates", "multi_qubit_systems",
             "teleportation", "superdense_coding", "random_numbers", "deutsch_algo",
             "deutsch_jozsa", "oracles", "marking_oracles", "grovers_search", "qec_shor",
             "nonlocal_games", "distinguishing_states"]
+
+MAX_CLASSICAL = 4  # combinations of values of the classical parameters
+# values of the classical parameters; Bool[] arrays have the length of qubit arrays
+CLASSICAL = {"Bool": ["false", "true"], "Int": ["0", "1"],
+             "Double": ["0.0", "PI() / 4.0", "PI() / 2.0"],
+             "Result": ["Zero", "One"], "Pauli": ["PauliX", "PauliY", "PauliZ"]}
+
+
+def classical_values(t, alen):
+    if t == "Bool[]":
+        return ["[" + ", ".join(["false"] * alen) + "]",
+                "[" + ", ".join("true" if j % 2 == 0 else "false" for j in range(alen)) + "]",
+                "[" + ", ".join(["true"] * alen) + "]"]
+    return CLASSICAL[t]
+
+
+def combinations(ptypes, alen):
+    """At most MAX_CLASSICAL combinations of values of the classical parameters,
+    evenly spaced in the list of all of them."""
+    lists = [classical_values(t, alen) for t in ptypes if t not in ("Qubit", "Qubit[]")]
+    combos = list(itertools.product(*lists))
+    if len(combos) <= MAX_CLASSICAL:
+        return combos
+    return [combos[round(i * (len(combos) - 1) / (MAX_CLASSICAL - 1))]
+            for i in range(MAX_CLASSICAL)]
+
 
 SIG = re.compile(r"(operation|function)\s+(\w+)\s*\(([^)]*)\)\s*:\s*(\([^)]*\)|[\w\[\]]+)")
 SCALAR = {"Bool": "({} ? 1 | 0)", "Result": "({} == One ? 1 | 0)"}
@@ -68,16 +98,21 @@ def tests(name, ptypes, rtype, alen):
             regs.append((f"q{i}", [f"q{i}"]))
             args.append(f"q{i}")
             n += 1
-        else:
+        elif t == "Qubit[]":
             regs.append((f"a{i}", [f"a{i}[{j}]" for j in range(alen)]))
             args.append(f"a{i}")
             n += alen
+        else:
+            args.append(None)   # a classical parameter
     qubits = [q for _, qs in regs for q in qs]
     comps = rtypes(rtype)
     src, names = [], []
-    for probe in ("Z", "X", "Y"):
+    for c, combo in enumerate(combinations(ptypes, alen)):
+      vals = iter(combo)
+      cargs = [a if a is not None else next(vals) for a in args]
+      for probe in (("Z", "X", "Y") if n else ("Z",)):
         for b in range(2 ** n):
-            op = f"MaqTest{probe}{b}"
+            op = f"MaqTest{probe}{b}C{c}"
             names.append(op)
             body = []
             for v, qs in regs:
@@ -88,7 +123,7 @@ def tests(name, ptypes, rtype, alen):
                 body += [f"H({q});" for q in qubits]
             if probe == "Y":
                 body += [f"S({q});" for q in qubits]
-            call = f"Kata.{name}({', '.join(args)})"
+            call = f"Kata.{name}({', '.join(cargs)})"
             if len(comps) == 1:
                 body.append(f"let r0 = {call};")
             elif comps:
@@ -160,7 +195,9 @@ def check(sol_path, shots):
     if not sig:
         return "skipped: no signature"
     kind, name, ptypes, rtype = sig
-    if kind != "operation" or not ptypes or any(t not in ("Qubit", "Qubit[]") for t in ptypes) \
+    qtypes = ("Qubit", "Qubit[]")
+    if any(t not in qtypes and t not in CLASSICAL and t != "Bool[]" for t in ptypes) \
+            or (kind != "operation" and any(t in qtypes for t in ptypes)) \
             or rtypes(rtype) is None:
         return "skipped: signature"
     for alen in (ARRAY_LEN, ARRAY_LEN + 1):
@@ -171,23 +208,31 @@ def check(sol_path, shots):
 
 
 def check_len(solution, name, ptypes, rtype, alen, shots):
-    nq = sum(1 if t == "Qubit" else alen for t in ptypes)
+    nq = sum(1 if t == "Qubit" else alen if t == "Qubit[]" else 0 for t in ptypes)
     if nq > MAX_QUBITS + (alen - ARRAY_LEN):
         return "skipped: too many qubits"
     src, ops = tests(name, ptypes, rtype, alen)
-    # Q# simulator first: exercises that need other input sizes are skipped
+    # Q# simulator first: the inputs on which it fails are dropped, and the
+    # exercise is skipped if it fails on all of them (e.g., it needs other sizes)
     try:
         qsharp.init()
         qsharp.eval(solution)
         qsharp.eval(src)
-        observed = []
-        for op in ops:
+    except Exception as e:  # noqa: BLE001
+        return "skipped: simulator (" + str(e).split("\n")[0][:40] + ")"
+    observed, kept, error = [], [], ""
+    for op in ops:
+        try:
             counts = {}
             for r in seeded_run(f"{op}()", shots):
                 counts[str(r)] = counts.get(str(r), 0) + 1
             observed.append(counts)
-    except Exception as e:  # noqa: BLE001
-        return "skipped: simulator (" + str(e).split("\n")[0][:40] + ")"
+            kept.append(op)
+        except Exception as e:  # noqa: BLE001
+            error = error or str(e).split("\n")[0][:40]
+    if not kept:
+        return "skipped: simulator (" + error + ")"
+    ops = kept
     path = os.path.join(ROOT, f"tmpkata_{os.getpid()}.qs")
     with open(path, "w") as f:
         f.write(solution + "\n" + src)

@@ -28,6 +28,12 @@ endm
 mod CALLS is
   pr QSHARP-SEMANTICS .
   pr CALLS-PROG .
+  var Q : Qubit .
+  var R : Comps .
+  var V : Value .
+  var P : Prob .
+  var E : Env .
+  var N : Nat .
 endm
 
-search run(prog, 'Main) =>! {(result: V:Value) (prob: P:Prob) (qstate: Q:Qubit) (env: E:Env) (next: N:Nat) R:Comps} .
+search run(prog, 'Main) =>! {(result: V) (prob: P) (qstate: Q) (env: E) (next: N) R} .

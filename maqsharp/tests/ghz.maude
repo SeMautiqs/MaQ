@@ -23,9 +23,15 @@ endm
 mod GHZ is
   pr QSHARP-PROPS .
   pr GHZ-PROG .
+  var N : Value .
+  var Q : Qubit .
+  var R : Comps .
+  var S : Stmts .
+  var V : Value .
+  var P : Prob .
 endm
 
 *** state right before the first measurement
-search [1] run(prog, 'Main) =>* {(qstate: Q:Qubit) (code: (invoke('M(N:Value)) S:Stmts)) R:Comps} .
+search [1] run(prog, 'Main) =>* {(qstate: Q) (code: (invoke('M(N)) S)) R} .
 *** final results
-search run(prog, 'Main) =>! {(result: V:Value) (prob: P:Prob) (qstate: Q:Qubit) R:Comps} .
+search run(prog, 'Main) =>! {(result: V) (prob: P) (qstate: Q) R} .

@@ -53,12 +53,53 @@ fmod QSHARP-PROCESSING is
   pr QSHARP-LEXER .
   pr LEXICAL .
 
-  vars T T' P C St Ar V Pr Qs A1 Q1 C1 : Term .
-  var MP : Maybe{Term} . var Ty' : Type . var MC : Module .
-  var TL : TermList . var NeTL : NeTermList .
-  var M : Module . vars Q F : Qid . vars N I MAX : Nat .
-  var S : Substitution . var QIL : QidList . var Ty : Type .
-  var R : ResultTriple . var V' : Variable .
+  var NeTL : NeTermList .
+  var R3 : ResultTriple .
+  var MP : Maybe{Term} .
+  var R : ResultTriple .
+  var S : Substitution .
+  var Cd : Condition .
+  var TL' : TermList .
+  var AtS : AttrSet .
+  var Cn : Constant .
+  var QIL : QidList .
+  var TL : TermList .
+  var V' : Variable .
+  var QL : QidList .
+  var RS : RuleSet .
+  var Src : String .
+  var LN : String .
+  var MC : Module .
+  var Gr : Graph .
+  var M : Module .
+  var Stk : Term .
+  var Ty' : Type .
+  var A1 : Term .
+  var Ar : Term .
+  var C1 : Term .
+  var DT : Term .
+  var MAX : Nat .
+  var Pr : Term .
+  var Q1 : Term .
+  var Qs : Term .
+  var Rs : Term .
+  var St : Term .
+  var T' : Term .
+  var Ty : Type .
+  var W : WList .
+  var B : Bool .
+  var C : Term .
+  var D : Dist .
+  var G : TSet .
+  var P : Term .
+  var QQ : Qid .
+  var T : Term .
+  var V : Term .
+  var F : Qid .
+  var I : Nat .
+  var L : Qid .
+  var N : Nat .
+  var Q : Qid .
 
   op popts : -> PrintOptionSet .
   eq popts = mixfix number rat .
@@ -75,13 +116,13 @@ fmod QSHARP-PROCESSING is
   op loadError : String -> LoadResult [ctor] .
 
   op load : Module String -> LoadResult .
-  ceq load(M, St:String) = loadTr(M, T)
-   if {T, Ty} := metaParse(QSHARP-GRAMMAR, tokenize(lex(St:String)), '@Decls@) .
-  ceq load(M, St:String) =
+  ceq load(M, Src) = loadTr(M, T)
+   if {T, Ty} := metaParse(QSHARP-GRAMMAR, tokenize(lex(Src)), '@Decls@) .
+  ceq load(M, Src) =
       loadError("syntax error at token " + string(N, 10) + ": "
-                + printTokens(nthTok(tokenize(lex(St:String)), N)))
-   if noParse(N) := metaParse(QSHARP-GRAMMAR, tokenize(lex(St:String)), '@Decls@) .
-  eq load(M, St:String) = loadError("ambiguous input") [owise] .
+                + printTokens(nthTok(tokenize(lex(Src)), N)))
+   if noParse(N) := metaParse(QSHARP-GRAMMAR, tokenize(lex(Src)), '@Decls@) .
+  eq load(M, Src) = loadError("ambiguous input") [owise] .
 
   op loadTr : Module Term -> LoadResult .
   ceq loadTr(M, T) = loaded(T')
@@ -128,12 +169,12 @@ fmod QSHARP-PROCESSING is
 
   *** enumerate final solutions
   op solutions : Module Term Bool Nat Nat -> String .
-  eq solutions(M, T, B:Bool, I, MAX) =
+  eq solutions(M, T, B, I, MAX) =
      if I == MAX then "  (only the first " + string(MAX, 10) + " are shown)\n"
-     else $solutions(M, T, B:Bool, I, MAX,
+     else $solutions(M, T, B, I, MAX,
                      metaSearch(M, T, finalPat, nil, '!, unbounded, I)) fi .
   op $solutions : Module Term Bool Nat Nat ResultTriple? -> String .
-  eq $solutions(M, T, B:Bool, 0, MAX, failure) =
+  eq $solutions(M, T, B, 0, MAX, failure) =
      "  no final states" + stuckAt(M, metaSearch(M, T, stuckPat, nil, '!, unbounded, 0)) + "\n" .
 
   *** first statement of a stuck (terminal, non-final) state
@@ -145,12 +186,12 @@ fmod QSHARP-PROCESSING is
   op firstStmt : Term -> Term .
   eq firstStmt('__[T, NeTL]) = T .
   eq firstStmt(T) = T [owise] .
-  eq $solutions(M, T, B:Bool, s I, MAX, failure) = "" .
-  eq $solutions(M, T, B:Bool, I, MAX, {T', Ty, S}) =
+  eq $solutions(M, T, B, s I, MAX, failure) = "" .
+  eq $solutions(M, T, B, I, MAX, {T', Ty, S}) =
      "  result: " + pp(M, val(S, 'RES:Value))
-     + (if B:Bool then "   prob: " + pp(M, val(S, 'PR:Prob)) else "" fi)
+     + (if B then "   prob: " + pp(M, val(S, 'PR:Prob)) else "" fi)
      + "   qubits: " + pp(M, val(S, 'QS:Qubit)) + "\n"
-     + solutions(M, T, B:Bool, s I, MAX) .
+     + solutions(M, T, B, s I, MAX) .
 
   *** ---------- command execution ----------
   op isExec : Term -> Bool .
@@ -197,32 +238,32 @@ fmod QSHARP-PROCESSING is
    if A1 := bubble(M, Ar, 'ExpList) /\ Q1 := bubble(M, Qs, 'Qubit) /\ C1 := bubble(M, C, 'Bool) .
   ceq exec('mc_satisfies_['token[T], C], P, M) = ok(ltl(MC, initRunNP(P, downTerm(T, 'err)), C1))
    if MC := mcModule(M) /\ C1 := bubble(MC, C, 'Formula) .
-  ceq exec('mc_satisfies_depth_['token[T], C, 'token[DT:Term]], P, M) =
+  ceq exec('mc_satisfies_depth_['token[T], C, 'token[DT]], P, M) =
       ok(bltl(M, initRunNP(P, downTerm(T, 'err)), C1, N))
    if MC := mcModule(M) /\ C1 := bubble(MC, C, 'Formula)
-   /\ N := rat(string(downTerm(DT:Term, 'err)), 10) .
-  ceq exec('mc_`(_`)in_satisfies_depth_['token[T], Ar, Qs, C, 'token[DT:Term]], P, M) =
+   /\ N := rat(string(downTerm(DT, 'err)), 10) .
+  ceq exec('mc_`(_`)in_satisfies_depth_['token[T], Ar, Qs, C, 'token[DT]], P, M) =
       ok(bltl(M, initWith('runWithNP, P, downTerm(T, 'err), A1, Q1), C1, N))
    if MC := mcModule(M) /\ A1 := bubble(MC, Ar, 'ExpList) /\ Q1 := bubble(MC, Qs, 'Qubit)
-   /\ C1 := bubble(MC, C, 'Formula) /\ N := rat(string(downTerm(DT:Term, 'err)), 10) .
+   /\ C1 := bubble(MC, C, 'Formula) /\ N := rat(string(downTerm(DT, 'err)), 10) .
   ceq exec('mc_`(_`)in_satisfies_['token[T], Ar, Qs, C], P, M) =
       ok(ltl(MC, initWith('runWithNP, P, downTerm(T, 'err), A1, Q1), C1))
    if MC := mcModule(M) /\ A1 := bubble(MC, Ar, 'ExpList) /\ Q1 := bubble(MC, Qs, 'Qubit)
    /\ C1 := bubble(MC, C, 'Formula) .
-  ceq exec('check_ensures_depth_['token[T], C, 'token[DT:Term]], P, M) =
+  ceq exec('check_ensures_depth_['token[T], C, 'token[DT]], P, M) =
       ok(checkB(M, initRunNP(P, downTerm(T, 'err)), C1, N))
-   if C1 := bubble(M, C, 'Bool) /\ N := rat(string(downTerm(DT:Term, 'err)), 10) .
-  ceq exec('check_`(_`)in_ensures_depth_['token[T], Ar, Qs, C, 'token[DT:Term]], P, M) =
+   if C1 := bubble(M, C, 'Bool) /\ N := rat(string(downTerm(DT, 'err)), 10) .
+  ceq exec('check_`(_`)in_ensures_depth_['token[T], Ar, Qs, C, 'token[DT]], P, M) =
       ok(checkB(M, initWith('runWithNP, P, downTerm(T, 'err), A1, Q1), C1, N))
    if A1 := bubble(M, Ar, 'ExpList) /\ Q1 := bubble(M, Qs, 'Qubit) /\ C1 := bubble(M, C, 'Bool)
-   /\ N := rat(string(downTerm(DT:Term, 'err)), 10) .
-  ceq exec('states_depth_['token[T], 'token[DT:Term]], P, M) =
+   /\ N := rat(string(downTerm(DT, 'err)), 10) .
+  ceq exec('states_depth_['token[T], 'token[DT]], P, M) =
       ok(statesB(M, initRunNP(P, downTerm(T, 'err)), N))
-   if N := rat(string(downTerm(DT:Term, 'err)), 10) .
-  ceq exec('states_`(_`)in_depth_['token[T], Ar, Qs, 'token[DT:Term]], P, M) =
+   if N := rat(string(downTerm(DT, 'err)), 10) .
+  ceq exec('states_`(_`)in_depth_['token[T], Ar, Qs, 'token[DT]], P, M) =
       ok(statesB(M, initWith('runWithNP, P, downTerm(T, 'err), A1, Q1), N))
    if A1 := bubble(M, Ar, 'ExpList) /\ Q1 := bubble(M, Qs, 'Qubit)
-   /\ N := rat(string(downTerm(DT:Term, 'err)), 10) .
+   /\ N := rat(string(downTerm(DT, 'err)), 10) .
   eq exec('states_['token[T]], P, M) =
      ok("  reachable states (without probabilities): "
         + string(countStates(M, initRunNP(P, downTerm(T, 'err)), 0), 10) + "\n") .
@@ -231,9 +272,9 @@ fmod QSHARP-PROCESSING is
   ceq exec('terminates_`(_`)in_['token[T], Ar, Qs], P, M) =
       ok(terminates(M, initWith('runWithNP, P, downTerm(T, 'err), A1, Q1)))
    if A1 := bubble(M, Ar, 'ExpList) /\ Q1 := bubble(M, Qs, 'Qubit) .
-  ceq exec('dist_depth_['token[T], 'token[DT:Term]], P, M) =
+  ceq exec('dist_depth_['token[T], 'token[DT]], P, M) =
       ok(dist(M, initRun(P, downTerm(T, 'err)), N))
-   if N := rat(string(downTerm(DT:Term, 'err)), 10) .
+   if N := rat(string(downTerm(DT, 'err)), 10) .
   ceq exec('dist_`(_`)in_['token[T], Ar, Qs], P, M) =
       ok(dist(M, initWith('runWith, P, downTerm(T, 'err), A1, Q1), 200))
    if A1 := bubble(M, Ar, 'ExpList) /\ Q1 := bubble(M, Qs, 'Qubit) .
@@ -241,16 +282,16 @@ fmod QSHARP-PROCESSING is
       ok("  reachable states (without probabilities): "
          + string(countStates(M, initWith('runWithNP, P, downTerm(T, 'err), A1, Q1), 0), 10) + "\n")
    if A1 := bubble(M, Ar, 'ExpList) /\ Q1 := bubble(M, Qs, 'Qubit) .
-  ceq exec('dist_`(_`)in_depth_['token[T], Ar, Qs, 'token[DT:Term]], P, M) =
+  ceq exec('dist_`(_`)in_depth_['token[T], Ar, Qs, 'token[DT]], P, M) =
       ok(dist(M, initWith('runWith, P, downTerm(T, 'err), A1, Q1), N))
    if A1 := bubble(M, Ar, 'ExpList) /\ Q1 := bubble(M, Qs, 'Qubit)
-   /\ N := rat(string(downTerm(DT:Term, 'err)), 10) .
+   /\ N := rat(string(downTerm(DT, 'err)), 10) .
   eq exec(T, MP, M) = err("could not parse the arguments, the state or the condition") [owise] .
 
   op err : String -> String .
-  eq err(St:String) = "\n" + printTokens('\! '\r) + "Error: " + printTokens('\o) + St:String + "\n\n" .
+  eq err(Src) = "\n" + printTokens('\! '\r) + "Error: " + printTokens('\o) + Src + "\n\n" .
   op ok : String -> String .
-  eq ok(St:String) = "\n" + St:String + "\n" .
+  eq ok(Src) = "\n" + Src + "\n" .
 
   *** ---------- exact distribution of results ----------
   *** The execution TREE is traversed, not the graph: with metaApply rule by
@@ -258,8 +299,6 @@ fmod QSHARP-PROCESSING is
   *** The mode with probabilities must be used, and each leaf adds its prob: to
   *** the result it returns. Exploration stops after MAX rewrite steps and the
   *** unexplored mass (RUS loops) and the mass in stuck states are reported.
-  var RS : RuleSet . var AtS : AttrSet . var Cd : Condition . var L : Qid .
-  var TL' : TermList . var D : Dist . vars Rs Stk : Term .
 
   op ruleLabels : RuleSet -> QidList .
   eq ruleLabels(none) = nil .
@@ -300,25 +339,25 @@ fmod QSHARP-PROCESSING is
   op nilW : -> WList [ctor] .
   op _::_ : WList WList -> WList [ctor assoc id: nilW] .
   op push : TermList Nat WList -> WList .
-  eq push(empty, N, W:WList) = W:WList .
-  eq push((T, TL), N, W:WList) = w(T, N) :: push(TL, N, W:WList) .
+  eq push(empty, N, W) = W .
+  eq push((T, TL), N, W) = w(T, N) :: push(TL, N, W) .
 
   sort DRes .
   op res : Dist Term Term -> DRes [ctor] .   *** distribution, unexplored, stuck
 
   op explore : Module QidList WList Nat Dist Term Term -> DRes .
   eq explore(M, QIL, nilW, MAX, D, Rs, Stk) = res(D, Rs, Stk) .
-  ceq explore(M, QIL, w(T, N) :: W:WList, MAX, D, Rs, Stk)
-    = explore(M, QIL, W:WList, MAX, addD(M, D, comp('result:_, T), comp('prob:_, T)), Rs, Stk)
+  ceq explore(M, QIL, w(T, N) :: W, MAX, D, Rs, Stk)
+    = explore(M, QIL, W, MAX, addD(M, D, comp('result:_, T), comp('prob:_, T)), Rs, Stk)
    if comp('isEnd:_, T) == 'true.Bool .
-  ceq explore(M, QIL, w(T, N) :: W:WList, MAX, D, Rs, Stk)
-    = explore(M, QIL, W:WList, MAX, D, plus(M, Rs, comp('prob:_, T)), Stk)
+  ceq explore(M, QIL, w(T, N) :: W, MAX, D, Rs, Stk)
+    = explore(M, QIL, W, MAX, D, plus(M, Rs, comp('prob:_, T)), Stk)
    if comp('isEnd:_, T) =/= 'true.Bool /\ N >= MAX .
-  ceq explore(M, QIL, w(T, N) :: W:WList, MAX, D, Rs, Stk)
-    = explore(M, QIL, push(TL', s N, W:WList), MAX, D, Rs, Stk)
+  ceq explore(M, QIL, w(T, N) :: W, MAX, D, Rs, Stk)
+    = explore(M, QIL, push(TL', s N, W), MAX, D, Rs, Stk)
    if comp('isEnd:_, T) =/= 'true.Bool /\ N < MAX /\ TL' := succs(M, QIL, T) /\ TL' =/= empty .
-  eq explore(M, QIL, w(T, N) :: W:WList, MAX, D, Rs, Stk)
-    = explore(M, QIL, W:WList, MAX, D, Rs, plus(M, Stk, comp('prob:_, T))) [owise] .
+  eq explore(M, QIL, w(T, N) :: W, MAX, D, Rs, Stk)
+    = explore(M, QIL, W, MAX, D, Rs, plus(M, Stk, comp('prob:_, T))) [owise] .
 
   op dist : Module Term Nat -> String .
   eq dist(M, T, MAX) =
@@ -381,12 +420,12 @@ fmod QSHARP-PROCESSING is
   *** nonzero probability: a finite Markov chain. In such a chain, a final state is
   *** reached with probability 1 iff it is reachable from every reachable state.
   op reachList : Module Term Nat TermList -> TermList .
-  eq reachList(M, T:Term, N:Nat, TL:TermList) =
-     $reachList(M, T:Term, N:Nat, TL:TermList, metaSearch(M, T:Term, 'C:Config, nil, '*, unbounded, N:Nat)) .
+  eq reachList(M, T, N, TL) =
+     $reachList(M, T, N, TL, metaSearch(M, T, 'C:Config, nil, '*, unbounded, N)) .
   op $reachList : Module Term Nat TermList ResultTriple? -> TermList .
-  eq $reachList(M, T:Term, N:Nat, TL:TermList, failure) = TL:TermList .
-  eq $reachList(M, T:Term, N:Nat, TL:TermList, {T':Term, Ty:Type, S:Substitution}) =
-     reachList(M, T:Term, s N:Nat, (TL:TermList, T':Term)) .
+  eq $reachList(M, T, N, TL, failure) = TL .
+  eq $reachList(M, T, N, TL, {T', Ty, S}) =
+     reachList(M, T, s N, (TL, T')) .
   *** The states that can reach a final state are computed backwards, in linear
   *** time: the successors of each state are computed once, and the set of good
   *** states, initially the final ones, grows with every state that has a good
@@ -396,11 +435,11 @@ fmod QSHARP-PROCESSING is
   op ts : Term -> TSet [ctor] .
   op _&_ : TSet TSet -> TSet [ctor assoc comm id: none] .
   op _inT_ : Term TSet -> Bool .
-  eq T:Term inT (ts(T:Term) & G:TSet) = true .
-  eq T:Term inT G:TSet = false [owise] .
+  eq T inT (ts(T) & G) = true .
+  eq T inT G = false [owise] .
   op anyIn : TermList TSet -> Bool .
-  eq anyIn(empty, G:TSet) = false .
-  eq anyIn((T:Term, TL:TermList), G:TSet) = T:Term inT G:TSet or-else anyIn(TL:TermList, G:TSet) .
+  eq anyIn(empty, G) = false .
+  eq anyIn((T, TL), G) = T inT G or-else anyIn(TL, G) .
 
   *** the graph: each state with the list of its successors
   sort Graph .
@@ -408,56 +447,56 @@ fmod QSHARP-PROCESSING is
   op e : Term TermList -> Graph [ctor] .
   op _;;_ : Graph Graph -> Graph [ctor assoc id: nil] .
   op succs : Module Term Nat TermList -> TermList .
-  eq succs(M, T:Term, N:Nat, TL:TermList) =
-     $succs(M, T:Term, N:Nat, TL:TermList, metaSearch(M, T:Term, 'C:Config, nil, '+, 1, N:Nat)) .
+  eq succs(M, T, N, TL) =
+     $succs(M, T, N, TL, metaSearch(M, T, 'C:Config, nil, '+, 1, N)) .
   op $succs : Module Term Nat TermList ResultTriple? -> TermList .
-  eq $succs(M, T:Term, N:Nat, TL:TermList, failure) = TL:TermList .
-  eq $succs(M, T:Term, N:Nat, TL:TermList, {T':Term, Ty:Type, S:Substitution}) =
-     succs(M, T:Term, s N:Nat, (TL:TermList, T':Term)) .
+  eq $succs(M, T, N, TL, failure) = TL .
+  eq $succs(M, T, N, TL, {T', Ty, S}) =
+     succs(M, T, s N, (TL, T')) .
   *** the graph is built in reverse order of discovery, so that a pass of the
   *** fixpoint usually visits a state after its successors
   op graph : Module TermList Graph -> Graph .
-  eq graph(M, empty, Gr:Graph) = Gr:Graph .
-  eq graph(M, (T:Term, TL:TermList), Gr:Graph) =
-     graph(M, TL:TermList, e(T:Term, succs(M, T:Term, 0, empty)) ;; Gr:Graph) .
+  eq graph(M, empty, Gr) = Gr .
+  eq graph(M, (T, TL), Gr) =
+     graph(M, TL, e(T, succs(M, T, 0, empty)) ;; Gr) .
   op finals : Module TermList TSet -> TSet .
-  eq finals(M, empty, G:TSet) = G:TSet .
-  eq finals(M, (T:Term, TL:TermList), G:TSet) =
-     finals(M, TL:TermList,
-            if metaMatch(M, finalPat, T:Term, nil, 0) == noMatch then G:TSet
-            else ts(T:Term) & G:TSet fi) .
+  eq finals(M, empty, G) = G .
+  eq finals(M, (T, TL), G) =
+     finals(M, TL,
+            if metaMatch(M, finalPat, T, nil, 0) == noMatch then G
+            else ts(T) & G fi) .
   *** one pass: adds the states with a good successor; Bool = something was added
   op pass : Graph TSet Bool -> TSetB .
   sort TSetB .
   op {_,_} : TSet Bool -> TSetB [ctor] .
-  eq pass(nil, G:TSet, B:Bool) = {G:TSet, B:Bool} .
-  eq pass(e(T:Term, TL:TermList) ;; Gr:Graph, G:TSet, B:Bool) =
-     if T:Term inT G:TSet or not anyIn(TL:TermList, G:TSet) then pass(Gr:Graph, G:TSet, B:Bool)
-     else pass(Gr:Graph, ts(T:Term) & G:TSet, true) fi .
+  eq pass(nil, G, B) = {G, B} .
+  eq pass(e(T, TL) ;; Gr, G, B) =
+     if T inT G or not anyIn(TL, G) then pass(Gr, G, B)
+     else pass(Gr, ts(T) & G, true) fi .
   op good : Graph TSet -> TSet .
-  eq good(Gr:Graph, G:TSet) = $good(Gr:Graph, pass(Gr:Graph, G:TSet, false)) .
+  eq good(Gr, G) = $good(Gr, pass(Gr, G, false)) .
   op $good : Graph TSetB -> TSet .
-  eq $good(Gr:Graph, {G:TSet, true}) = good(Gr:Graph, G:TSet) .
-  eq $good(Gr:Graph, {G:TSet, false}) = G:TSet .
+  eq $good(Gr, {G, true}) = good(Gr, G) .
+  eq $good(Gr, {G, false}) = G .
   *** the first reachable state, in order of discovery, that is not good
   op firstBad : TermList TSet -> Maybe{Term} .
-  eq firstBad(empty, G:TSet) = maybe .
-  eq firstBad((T:Term, TL:TermList), G:TSet) =
-     if T:Term inT G:TSet then firstBad(TL:TermList, G:TSet) else T:Term fi .
+  eq firstBad(empty, G) = maybe .
+  eq firstBad((T, TL), G) =
+     if T inT G then firstBad(TL, G) else T fi .
   op terminates : Module Term -> String .
-  eq terminates(M, T:Term) = $$terminates(M, reachList(M, T:Term, 0, empty)) .
+  eq terminates(M, T) = $$terminates(M, reachList(M, T, 0, empty)) .
   op $$terminates : Module TermList -> String .
-  eq $$terminates(M, TL:TermList) =
-     $terminates(M, firstBad(TL:TermList,
-                             good(graph(M, TL:TermList, nil), finals(M, TL:TermList, none)))) .
+  eq $$terminates(M, TL) =
+     $terminates(M, firstBad(TL,
+                             good(graph(M, TL, nil), finals(M, TL, none)))) .
   op $terminates : Module Maybe{Term} -> String .
   eq $terminates(M, maybe) =
      "  terminates with probability 1 (all reachable states can reach a final one)\n" .
-  eq $terminates(M, T:Term) =
+  eq $terminates(M, T) =
      "  does NOT terminate with probability 1: no final state is reachable\n  from the state"
-     + codeAt(M, metaMatch(M, '`{_`}['__['code:_['S:Stmts], 'R:Comps]], T:Term, nil, 0)) + "\n" [owise] .
+     + codeAt(M, metaMatch(M, '`{_`}['__['code:_['S:Stmts], 'R:Comps]], T, nil, 0)) + "\n" [owise] .
   op codeAt : Module Substitution? -> String .
-  eq codeAt(M, S:Substitution) = " at: " + pp(M, firstStmt(val(S:Substitution, 'S:Stmts))) .
+  eq codeAt(M, S) = " at: " + pp(M, firstStmt(val(S, 'S:Stmts))) .
   eq codeAt(M, noMatch) = "" .
 
   *** ---------- LTL model checking ----------
@@ -537,11 +576,10 @@ fmod QSHARP-PROCESSING is
   eq trLabelsL(empty) = nil .
   eq trLabelsL((T, TL)) = trLabels(T) trLabelsL(TL) .
   op ruleName : Term -> QidList .
-  eq ruleName(Cn:Constant) =
-     if getType(Cn:Constant) == 'Qid then downTerm(Cn:Constant, 'err) else getName(Cn:Constant) fi .
+  eq ruleName(Cn) =
+     if getType(Cn) == 'Qid then downTerm(Cn, 'err) else getName(Cn) fi .
 
   *** lines of scripts: blank lines and comments (starting with --- or #) are skipped
-  var LN : String . var QQ : Qid . var QL : QidList .
   op firstLine : String -> String .
   eq firstLine(LN) = if find(LN, "\n", 0) == notFound then LN else substr(LN, 0, find(LN, "\n", 0)) fi .
   op restLines : String -> String .
@@ -565,7 +603,7 @@ fmod QSHARP-PROCESSING is
   eq $checkB(M, T, MAX, failure) =
      "  holds in all final states reached in at most " + string(MAX, 10) + " steps\n"
      + boundNote(M, T, MAX) .
-  eq $checkB(M, T, MAX, R3:ResultTriple) = $check(M, R3:ResultTriple) .
+  eq $checkB(M, T, MAX, R3) = $check(M, R3) .
   op $check : Module ResultTriple? -> String .
   eq $check(M, failure) = "  holds in all final states\n" .
   eq $check(M, {T', Ty, S}) =
@@ -579,10 +617,24 @@ mod QSHARP-IO is
   inc STD-STREAM .
   inc FILE .
 
-  var AtS : AttributeSet . vars S D TXT St : String .
-  var FHIn : Oid . var Ty : Type . vars T T' P Ar Qs C : Term .
-  var MOD : Qid . var M : Module . var MP : Maybe{Term} . var Q : Qid .
+  var AtS : AttributeSet .
+  var MP : Maybe{Term} .
   var Reason : String .
+  var TXT : String .
+  var St : String .
+  var D : String .
+  var FHIn : Oid .
+  var M : Module .
+  var S : String .
+  var Ar : Term .
+  var MOD : Qid .
+  var Qs : Term .
+  var T' : Term .
+  var Ty : Type .
+  var C : Term .
+  var P : Term .
+  var T : Term .
+  var Q : Qid .
 
   op input:_ : Maybe{Term} -> Attribute [ctor] .
   op state:_ : State -> Attribute [ctor] .

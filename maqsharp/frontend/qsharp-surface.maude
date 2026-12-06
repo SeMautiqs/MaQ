@@ -156,9 +156,14 @@ endfm
 fmod QSHARP-META-GRAMMARS is
   pr META-LEVEL .
 
-  var H : Header . vars IL IL' : ImportList . var SS : SortSet .
-  var SSDS : SubsortDeclSet . var ODS : OpDeclSet . var MAS : MembAxSet .
+  var SSDS : SubsortDeclSet .
   var EqS : EquationSet .
+  var IL' : ImportList .
+  var IL : ImportList .
+  var MAS : MembAxSet .
+  var ODS : OpDeclSet .
+  var SS : SortSet .
+  var H : Header .
 
   op addImports : ImportList FModule -> FModule .
   eq addImports(IL', fmod H is IL sorts SS . SSDS ODS MAS EqS endfm) =

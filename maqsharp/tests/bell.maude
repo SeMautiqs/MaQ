@@ -21,7 +21,11 @@ endm
 mod BELL is
   pr QSHARP-SEMANTICS .
   pr BELL-PROG .
+  var Q : Qubit .
+  var R : Comps .
+  var V : Value .
+  var P : Prob .
 endm
 
 rew run(prog, 'Main) .
-search run(prog, 'Main) =>! {(result: V:Value) (prob: P:Prob) (qstate: Q:Qubit) R:Comps} .
+search run(prog, 'Main) =>! {(result: V) (prob: P) (qstate: Q) R} .

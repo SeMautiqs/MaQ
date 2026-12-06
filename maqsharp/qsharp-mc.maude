@@ -24,8 +24,17 @@ mod QSHARP-MC is
 
   subsort Config < State .
 
-  vars R : Comps . vars V V' : Value . var QS : Qubit . vars N K : Nat .
-  var W : Vector . var NL : NatList . var Vc : Vector . var Pp : Prop .
+  var NL : NatList .
+  var Vc : Vector .
+  var C : Config .
+  var QS : Qubit .
+  var V' : Value .
+  var W : Vector .
+  var Pp : Prop .
+  var R : Comps .
+  var V : Value .
+  var K : Nat .
+  var N : Nat .
 
   ops ended failed : -> Prop [ctor] .
   op returns : Value -> Prop [ctor] .
@@ -48,7 +57,7 @@ mod QSHARP-MC is
   eq {(qstate: QS) R} |= qubitPh(N, W) = eqUpToPhase(qubitAt(QS, N), W) .
   eq {(qstate: QS) R} |= entangled(N) = inBig(QS, N) .
   eq {(qstate: QS) R} |= liveLE(K) = nQubits(QS) <= K .
-  eq C:Config |= Pp = false [owise] .
+  eq C |= Pp = false [owise] .
 
   rl [stutter] : {(isEnd: true) R} => {(isEnd: true) R} .
 endm

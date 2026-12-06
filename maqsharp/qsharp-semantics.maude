@@ -34,8 +34,60 @@ mod QSHARP-SEMANTICS is
   *** a stack: the innermost binding comes first
   op _&_ : Env Env -> Env [ctor assoc id: noEnv prec 45] .
 
-  vars Q Q' : Qid . vars V V' : Value . vars E E1 E2 E3 : Exp . vars EL EL' : ExpList .
-  vars Env Env' Old : Env . vars I1 I2 : Int . vars N N1 N2 N3 : Nat .
+  var Args : ExpList .
+  var Cl : Callable .
+  var Cs' : ExpList .
+  var EL' : ExpList .
+  var Cs : ExpList .
+  var EL : ExpList .
+  var NL : NatList .
+  var Ps' : Params .
+  var Ps : Params .
+  var QS' : Qubit .
+  var Ss1 : Stmts .
+  var Ss2 : Stmts .
+  var Ss3 : Stmts .
+  var Vc : Vector .
+  var Env' : Env .
+  var Pr' : Prob .
+  var QS : Qubit .
+  var Ss : Stmts .
+  var V' : Value .
+  var Wa : Value .
+  var Wb : Value .
+  var Wc : Value .
+  var A : Alloc .
+  var D : Decls .
+  var Env : Env .
+  var Old : Env .
+  var Pr : Prob .
+  var R : Comps .
+  var S : Stmts .
+  var St : Stmt .
+  var V : Value .
+  var B : Bool .
+  var C : Call .
+  var E1 : Exp .
+  var E2 : Exp .
+  var E3 : Exp .
+  var I1 : Int .
+  var I2 : Int .
+  var N1 : Nat .
+  var N2 : Nat .
+  var N3 : Nat .
+  var NN : Nat .
+  var Q' : Qid .
+  var Qc : Qid .
+  var R1 : Rat .
+  var R2 : Rat .
+  var S1 : Rat .
+  var S2 : Rat .
+  var T : Type .
+  var U : Gate .
+  var W : Stmt .
+  var E : Exp .
+  var N : Nat .
+  var Q : Qid .
 
   *** innermost binding of a variable; an unbound name denotes an operation
   op look : Qid Env -> Exp .
@@ -80,7 +132,6 @@ mod QSHARP-SEMANTICS is
 
   *** arithmetic and comparisons on Doubles, exact as r + s pi; a product
   *** needs one factor without pi, and a quotient a divisor without pi
-  vars R1 R2 S1 S2 : Rat .
   eq dbl(R1, S1) + dbl(R2, S2) = dbl(R1 + R2, S1 + S2) .
   eq plus(dbl(R1, S1), dbl(R2, S2)) = dbl(R1 + R2, S1 + S2) .
   eq _-_(dbl(R1, S1), dbl(R2, S2)) = dbl(R1 + (- R2), S1 + (- S2)) .
@@ -184,18 +235,17 @@ mod QSHARP-SEMANTICS is
   op opv : Callable -> Value [ctor] .
 
   op evC : Call Env -> Call .
-  eq evC(Cl:Callable(EL), Env) = rc(Cl:Callable, Env)(evL(EL, Env)) .
+  eq evC(Cl(EL), Env) = rc(Cl, Env)(evL(EL, Env)) .
 
   *** callable of a call: a variable bound to an operation is replaced by it
   op rc : Callable Env -> Callable .
-  ceq rc(Q, Env) = Cl:Callable if opv(Cl:Callable) := look(Q, Env) .
-  eq rc(Adjoint Cl:Callable, Env) = Adjoint rc(Cl:Callable, Env) .
-  eq rc(Controlled Cl:Callable, Env) = Controlled rc(Cl:Callable, Env) .
-  eq rc(Cl:Callable, Env) = Cl:Callable [owise] .
+  ceq rc(Q, Env) = Cl if opv(Cl) := look(Q, Env) .
+  eq rc(Adjoint Cl, Env) = Adjoint rc(Cl, Env) .
+  eq rc(Controlled Cl, Env) = Controlled rc(Cl, Env) .
+  eq rc(Cl, Env) = Cl [owise] .
 
   *** parameter passing
   op bindP : Params ExpList -> Env .
-  var T : Type . vars Ps Ps' : Params .
   eq bindP(noP, noE) = noEnv .
   eq bindP((Q : T, Ps), (V, EL)) = (Q |-> V) & bindP(Ps, EL) .
   eq bindP((ptup(Ps'), Ps), (tup(EL'), EL)) = bindP(Ps', EL') & bindP(Ps, EL) .
@@ -230,9 +280,6 @@ mod QSHARP-SEMANTICS is
   op isEnd:_ : Bool -> Comp [ctor] .
   op {_} : Comps -> Config [ctor] .
 
-  vars S : Stmts . vars Ss Ss1 Ss2 : Stmts . var St : Stmt . var R : Comps .
-  var C : Call . vars QS QS' : Qubit . vars Pr Pr' : Prob . var D : Decls .
-  var B : Bool .
 
   *** running a program: entry operation without arguments
   op run : Decls Qid -> Config .
@@ -316,7 +363,6 @@ mod QSHARP-SEMANTICS is
   eq forArr(Q, arr(noE), Ss) = skip .
 
   *** while: one iteration at a time, without nesting blocks
-  var W : Stmt .
   eq {(code: ((while E { Ss }) S)) (env: Env) R}
    = {(code: (wloop(ev(E, Env), Ss, (while E { Ss })) S)) (env: Env) R} .
   eq wloop((true).QBool, Ss, W) = block(Ss) W .
@@ -346,7 +392,6 @@ mod QSHARP-SEMANTICS is
    = {(qstate: (QS (q[N]: |0>))) (code: insRel(N, S)) (env: ((Q |-> qb(N)) & Env))
       (next: (N + 1)) R} .
 
-  var NN : Nat .
   ceq {(qstate: QS) (code: ((use Q = Qubit[E] ;) S)) (env: Env) (next: N) R}
    = {(qstate: (QS newQs(N, NN))) (code: insRels(N, NN, S))
       (env: ((Q |-> arr(qbs(N, NN))) & Env)) (next: (N + NN)) R}
@@ -373,7 +418,6 @@ mod QSHARP-SEMANTICS is
   eq {(qstate: ((q[N]: |0>) QS)) (code: (release(N) S)) (next: N1) R}
    = {(qstate: QS) (code: S) (next: nextFree(QS)) R} .
 
-  var NL : NatList . var Vc : Vector .
   op nextFree : Qubit -> Nat .
   op maxL : NatList -> Nat .
   eq nextFree(emp) = 0 .
@@ -393,7 +437,6 @@ mod QSHARP-SEMANTICS is
   eq {(code: (invoke('ResetAll(arr(noE))) S)) R} = {(code: (val(unit) S)) R} .
 
   *** ---------------- functors and within/apply ----------------
-  var Cl : Callable . vars Cs Cs' Args : ExpList . var Ss3 : Stmts .
 
   *** within { A } apply { B }  =  A ; B ; Adjoint A, each one in its own scope
   eq {(code: ((within { Ss1 } apply { Ss2 }) S)) R}
@@ -406,7 +449,7 @@ mod QSHARP-SEMANTICS is
   eq adj(skip) = skip .
   eq adj((let Q = E ;) Ss) = (let Q = E ;) adj(Ss) .
   eq adj((mutable Q = E ;) Ss) = (mutable Q = E ;) adj(Ss) .
-  eq adj((use Q = A:Alloc ;) Ss) = (use Q = A:Alloc ;) adj(Ss) .
+  eq adj((use Q = A ;) Ss) = (use Q = A ;) adj(Ss) .
   eq adj(St Ss) = adj(Ss) adjS(St) [owise] .
   eq adjS(Cl(EL) ;) = (Adjoint Cl)(EL) ; .
   eq adjS(if E { Ss1 } else { Ss2 }) = if E { adj(Ss1) } else { adj(Ss2) } .
@@ -449,7 +492,6 @@ mod QSHARP-SEMANTICS is
   *** specializations: an explicit one is used when declared; otherwise it is
   *** generated from the body (adjoint) or from the other ones (controlled
   *** adjoint), following the Q# defaults
-  var Qc : Qid .
   op adjOf : Qid Stmts Decls -> Stmts .
   eq adjOf(Q, Ss, (adjBody(Q, Ss1) D)) = Ss1 .
   eq adjOf(Q, Ss, (adjSelf(Q) D)) = Ss .
@@ -512,7 +554,6 @@ mod QSHARP-SEMANTICS is
   eq invoke((Controlled Adjoint 'T)(EL)) = invoke((Controlled 'Tdg)(EL)) .
 
   *** two- and three-qubit intrinsics under Controlled: more controls on X, Y or Z
-  vars Wa Wb Wc : Value .
   eq invoke((Controlled 'CNOT)(arr(Cs), Wa, Wb)) = invoke((Controlled 'X)(arr((Cs, Wa)), Wb)) .
   eq invoke((Controlled 'CY)(arr(Cs), Wa, Wb)) = invoke((Controlled 'Y)(arr((Cs, Wa)), Wb)) .
   eq invoke((Controlled 'CZ)(arr(Cs), Wa, Wb)) = invoke((Controlled 'Z)(arr((Cs, Wa)), Wb)) .
@@ -533,7 +574,6 @@ mod QSHARP-SEMANTICS is
   eq gateMat('Z) = gZ .   eq gateMat('H) = gH .   eq gateMat('S) = gS .
   eq gateMat('T) = gT .   eq gateMat('Sdg) = gSdg . eq gateMat('Tdg) = gTdg .
 
-  vars U : Gate .
 
   op idxs : ExpList -> NatList .
   eq idxs(noE) = nil .
@@ -554,15 +594,15 @@ mod QSHARP-SEMANTICS is
   ceq quarters(dbl(0, S1)) = (((4 * S1) rem 16) + 16) rem 16 if (4 * S1) :: Int .
 
   op rotGate : Qid Value Bool ~> Gate .   *** gate, angle, controlled?
-  ceq rotGate(Q, V, B:Bool) = rg(Q, N, B:Bool) if N := quarters(V) .
+  ceq rotGate(Q, V, B) = rg(Q, N, B) if N := quarters(V) .
   op rg : Qid Nat Bool ~> Gate .
-  eq rg('R1, N, B:Bool) = g((1,0,0,0), (0,0,0,0), (0,0,0,0), wPow(N rem 8), 0) .
-  ceq rg('Rz, N, B:Bool) = g(wPow(sd(8, (N quo 2) rem 8) rem 8), (0,0,0,0), (0,0,0,0), wPow((N quo 2) rem 8), 0)
+  eq rg('R1, N, B) = g((1,0,0,0), (0,0,0,0), (0,0,0,0), wPow(N rem 8), 0) .
+  ceq rg('Rz, N, B) = g(wPow(sd(8, (N quo 2) rem 8) rem 8), (0,0,0,0), (0,0,0,0), wPow((N quo 2) rem 8), 0)
    if N rem 2 == 0 .
   ceq rg('Rz, N, false) = g((1,0,0,0), (0,0,0,0), (0,0,0,0), wPow(N rem 8), 0) if N rem 2 == 1 .
-  ceq rg('Rx, N, B:Bool) = g(cs(N quo 2), (0,0,-1,0) * sn(N quo 2), (0,0,-1,0) * sn(N quo 2), cs(N quo 2), 1)
+  ceq rg('Rx, N, B) = g(cs(N quo 2), (0,0,-1,0) * sn(N quo 2), (0,0,-1,0) * sn(N quo 2), cs(N quo 2), 1)
    if N rem 2 == 0 .
-  ceq rg('Ry, N, B:Bool) = g(cs(N quo 2), - sn(N quo 2), sn(N quo 2), cs(N quo 2), 1)
+  ceq rg('Ry, N, B) = g(cs(N quo 2), - sn(N quo 2), sn(N quo 2), cs(N quo 2), 1)
    if N rem 2 == 0 .
   *** Sqrt(2) cos(m pi/4) and Sqrt(2) sin(m pi/4), in Z[w]
   ops cs sn : Nat -> Cpx .

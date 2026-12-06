@@ -50,7 +50,7 @@ LTL propositions: `ended`, `returns(V)`, `qubit(N, V)`, `qubitPh(N, V)` (up to p
 | `qsharp-semantics.maude` | `QSHARP-SEMANTICS`: configuration, equations and rules |
 | `qsharp-state.maude` | `MAQ-STATE`: exact projective states, gates, measurement, `qubitAt`, `eqUpToPhase` |
 | `qsharp-props.maude` | `QSHARP-PROPS`: entry point for properties |
-| `qsharp-mc.maude` | `QSHARP-MC`: *stutter* rule and atomic propositions for the model checker |
+| `qsharp-mc.maude` | `QSHARP-MC`: atomic propositions for the model checker |
 | `../common/as4qc/` | AS4QC, as a git submodule, unmodified (only its module `CPX` is used) |
 | `qsharp-io.maude` | interactive tool: I/O command loop |
 | `frontend/qsharp-lexer.maude` | lexer on `String`, run before `tokenize` |
@@ -198,9 +198,9 @@ Grover (2 and 3 qubits), superdense coding and entanglement swapping.
   instead of 1. Each leaf adds its `prob:` to its result (`.+` in the working module, so it
   works with symbolic amplitudes). Exploration stops after 200 steps (or N with `depth N`)
   and the rest is reported.
-- **Model checking**: `QSHARP-MC` adds the *stutter* rule on final states and the
-  propositions. The tool joins it at the metalevel with the working module and runs
-  `modelCheck` in the mode without probabilities. This way `dist` uses the module without *stutter*.
+- **Model checking**: `QSHARP-MC` adds the propositions (final and stuck states are deadlocks, which
+  the model checker treats as self-loops; counterexamples show them as `end` and `stuck`). The tool joins it at the metalevel with the working module and runs
+  `modelCheck` in the mode without probabilities.
 - **Almost-sure termination** (`terminates`): in the mode without probabilities, the only
   branching is that of measurements, and branches with probability 0 are pruned, so the
   reachable states form a finite Markov chain (when the graph is finite). In a finite Markov

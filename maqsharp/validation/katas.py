@@ -3,7 +3,8 @@
 For each exercise of the selected katas, the reference solution (Solution.qs) is
 called by generated test operations: one for each computational basis state of
 its input qubits, plus the same inputs in the Hadamard basis (H on every qubit
-before and after the call), which also exposes relative phases. Each test
+before and after the call) and in the Y basis (H and S before the call, their
+adjoints after it), which also expose real and imaginary relative phases. Each test
 measures all the qubits and returns an Int that encodes the measurements and
 the value returned by the exercise. The exact distribution computed by MaQ# is
 compared with the frequencies observed in the simulator, as in validate.py.
@@ -74,7 +75,7 @@ def tests(name, ptypes, rtype, alen):
     qubits = [q for _, qs in regs for q in qs]
     comps = rtypes(rtype)
     src, names = [], []
-    for probe in ("Z", "X"):
+    for probe in ("Z", "X", "Y"):
         for b in range(2 ** n):
             op = f"MaqTest{probe}{b}"
             names.append(op)
@@ -83,8 +84,10 @@ def tests(name, ptypes, rtype, alen):
                 body.append(f"use {v} = Qubit();" if len(qs) == 1 and qs[0] == v
                             else f"use {v} = Qubit[{alen}];")
             body += [f"X({q});" for k, q in enumerate(qubits) if b >> k & 1]
-            if probe == "X":
+            if probe in ("X", "Y"):
                 body += [f"H({q});" for q in qubits]
+            if probe == "Y":
+                body += [f"S({q});" for q in qubits]
             call = f"Kata.{name}({', '.join(args)})"
             if len(comps) == 1:
                 body.append(f"let r0 = {call};")
@@ -92,7 +95,9 @@ def tests(name, ptypes, rtype, alen):
                 body.append(f"let ({', '.join(f'r{j}' for j in range(len(comps)))}) = {call};")
             else:
                 body.append(f"{call};")
-            if probe == "X":
+            if probe == "Y":
+                body += [f"Adjoint S({q});" for q in qubits]
+            if probe in ("X", "Y"):
                 body += [f"H({q});" for q in qubits]
             body.append("mutable code = 0;")
             for k, q in enumerate(qubits):

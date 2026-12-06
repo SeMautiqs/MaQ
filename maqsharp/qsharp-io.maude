@@ -639,10 +639,12 @@ omod QSHARP-IO is
    => < qsharp : QSharp | input : T, state : waiting >
    if S =/= "" /\ {T, Ty} := metaParse(COMMANDS-GRAMMAR, tokenize(S), '@Command@) .
 
-  crl [parse-command-error] :
-      gotLine(qsharp, stdin, S) < qsharp : QSharp | state : idle >
-   => < qsharp : QSharp | state : write&wait > write(stdout, qsharp, err("unknown command"))
-   if S =/= "" /\ not (metaParse(COMMANDS-GRAMMAR, tokenize(S), '@Command@) :: ResultPair) .
+  crl [parse-command-error] : gotLine(qsharp, stdin, S)
+                              < qsharp : QSharp | state : idle >
+   =>                         < qsharp : QSharp | state : write&wait >
+                              write(stdout, qsharp, err("unknown command"))
+   if S =/= "" /\
+      not (metaParse(COMMANDS-GRAMMAR, tokenize(S), '@Command@) :: ResultPair) .
 
   *** ---------- load: run the commands of a file ----------
   crl [load] :

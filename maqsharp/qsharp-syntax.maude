@@ -100,6 +100,8 @@ fmod QSHARP-SYNTAX is
   *** assertions (Fact): a false one ends the execution with assertionFailed
   op assert_; : Exp -> Stmt [ctor] .
   op assertionFailed : -> Value [ctor] .
+  *** result of an execution that releases a qubit that is not in |0>
+  op releaseFailed : -> Value [ctor] .
   op return_; : Call -> Stmt [ctor] .
   op if_{_} : Exp Stmts -> Stmt .
   op if_{_}else{_} : Exp Stmts Stmts -> Stmt [ctor] .

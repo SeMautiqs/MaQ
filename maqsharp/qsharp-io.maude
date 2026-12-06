@@ -635,11 +635,11 @@ fmod QSHARP-PROCESSING is
   *** so a condition that cannot be evaluated is never reported as holding
   op check : Module Term Term -> String .
   eq check(M, T, C) =
-     $check(M, metaSearch(M, T, finalPat, '_or_['_==_['RES:Value, 'assertionFailed.Value], '_=/=_[C, 'true.Bool]] = 'true.Bool, '!, unbounded, 0)) .
+     $check(M, metaSearch(M, T, finalPat, '_or_['_or_['_==_['RES:Value, 'assertionFailed.Value], '_==_['RES:Value, 'releaseFailed.Value]], '_=/=_[C, 'true.Bool]] = 'true.Bool, '!, unbounded, 0)) .
 
   op checkB : Module Term Term Nat -> String .
   eq checkB(M, T, C, MAX) =
-     $checkB(M, T, MAX, metaSearch(M, T, finalPat, '_or_['_==_['RES:Value, 'assertionFailed.Value], '_=/=_[C, 'true.Bool]] = 'true.Bool, '!, MAX, 0)) .
+     $checkB(M, T, MAX, metaSearch(M, T, finalPat, '_or_['_or_['_==_['RES:Value, 'assertionFailed.Value], '_==_['RES:Value, 'releaseFailed.Value]], '_=/=_[C, 'true.Bool]] = 'true.Bool, '!, MAX, 0)) .
 
   op $checkB : Module Term Nat ResultTriple? -> String .
   eq $checkB(M, T, MAX, failure) =

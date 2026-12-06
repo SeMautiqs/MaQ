@@ -147,7 +147,8 @@ Grover (2 and 3 qubits), superdense coding and entanglement swapping.
   and lookups and `set` use the innermost one. Scopes use `restore(Env)`, which pops the
   bindings pushed since the block was opened. Calls use `frame(Env)`.
 - `use` inserts `release(N)` at the end of the block. If the qubit is separated and in |0⟩,
-  it is removed from the state.
+  it is removed from the state; otherwise the execution ends with the result `releaseFailed`
+  (a runtime error in Q#), which `check` always reports and `failed` observes.
 - `repeat` and `while` run one iteration at a time and place the loop again after the
   `restore`, so `code:` does not grow.
 - When a qubit is released, `next:` becomes the first free index according to the live qubits.

@@ -8,6 +8,7 @@
 *** Atomic propositions:
 ***   ended            the program has terminated
 ***   failed           the program has terminated with a false assertion (Fact)
+***                    or by releasing a qubit that is not in |0>
 ***   returns(V)       it has terminated returning V
 ***   qubit(N, V)      qubit N is separated and in state V
 ***   qubitPh(N, V)    same, up to global phase (±1, ±i)
@@ -49,6 +50,7 @@ mod QSHARP-MC is
 
   eq {(isEnd: true) R} |= ended = true .
   eq {(isEnd: true) (result: assertionFailed) R} |= failed = true .
+  eq {(isEnd: true) (result: releaseFailed) R} |= failed = true .
   eq {(isEnd: true) (result: V) R} |= returns(V') = V == V' .
   eq {(qstate: QS) R} |= qubit(N, W) = qubitAt(QS, N) == W .
   eq {(qstate: QS) R} |= qubitPh(N, W) = eqUpToPhase(qubitAt(QS, N), W) .

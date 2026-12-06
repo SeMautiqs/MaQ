@@ -14,7 +14,8 @@
 ***     declaration pushes a binding, lookups and set use the innermost one, and
 ***     closing a block pops the bindings pushed since it was opened.
 ***   - When the block of a use is closed, the qubit is released if it is separated
-***     and in |0>; otherwise it stays in the state, which would be an error in Q#.
+***     and in |0>; otherwise the execution ends with the result releaseFailed, as
+***     Q# raises a runtime error.
 
 in qsharp-syntax.maude
 in qsharp-state.maude
@@ -410,7 +411,12 @@ mod QSHARP-SEMANTICS is
   eq nextFree((q[NL]: Vc) QS) = max(s maxL(NL), nextFree(QS)) .
   eq maxL(N) = N .
   eq maxL(__(N, NL)) = max(N, maxL(NL)) .
-  eq {(code: (release(N) S)) R} = {(code: S) R} [owise] .
+
+  *** releasing a qubit that is not separated and in |0> is a runtime error in
+  *** Q#: the execution ends with the result releaseFailed, which check, dist,
+  *** and mc report
+  eq {(code: (release(N) S)) (result: V) (isEnd: B) R} =
+     {(code: skip) (result: releaseFailed) (isEnd: true) R} [owise] .
 
   *** calls to user-defined operations
   eq {(code: (invoke(Q(EL)) S)) (env: Env) (decls: ((operation Q(Ps) : T { Ss }) D)) R} =

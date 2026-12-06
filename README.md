@@ -88,6 +88,8 @@ holds in such a state unless it is final.
 - Assertions with `Fact(c, msg)`: a false one ends the execution with the result `assertionFailed`,
   which `run`, `dist` and `check` report (any `check` fails on it) and which the LTL proposition
   `failed` observes (`examples/assertions.qs`).
+- Releasing a qubit that is not in |0⟩, a runtime error in Q#, ends the execution with the result
+  `releaseFailed`, which is reported in the same way.
 - Diagnostics (`Message`, `DumpMachine`), attributes, `namespace` and `import` are ignored.
 
 Not supported: rotations by other angles, `String` operations, `BigInt`, user-defined types, lambdas and

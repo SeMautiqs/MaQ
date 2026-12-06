@@ -74,10 +74,10 @@ fmod QSHARP-SYNTAX is
   op Controlled_ : Callable -> Callable [ctor prec 0] .
   op _`(_`) : Callable ExpList -> Call [ctor prec 1] .
   op _`(`) : Callable -> Call [prec 1] .
-  eq Cl:Callable () = Cl:Callable(noE) .
+  eq Cl () = Cl(noE) .
   *** normalization: Adjoint Adjoint C = C, and Controlled always outermost
-  eq Adjoint Adjoint Cl:Callable = Cl:Callable .
-  eq Adjoint Controlled Cl:Callable = Controlled Adjoint Cl:Callable .
+  eq Adjoint Adjoint Cl = Cl .
+  eq Adjoint Controlled Cl = Controlled Adjoint Cl .
 
   *** statements
   sorts Stmt Stmts Alloc .
@@ -110,7 +110,12 @@ fmod QSHARP-SYNTAX is
   op repeat{_}until_; : Stmts Exp -> Stmt .
   op repeat{_}until_fixup{_} : Stmts Exp Stmts -> Stmt [ctor] .
 
-  var Q : Qid . var E : Exp . var Ss : Stmts .
+  var Cl : Callable .
+  var Rst : Bool .
+  var Ss : Stmts .
+  var T : Type .
+  var E : Exp .
+  var Q : Qid .
   eq if E { Ss } = if E { Ss } else { skip } .
   eq set Q += E ; = set Q = Q plus E ; .
   eq repeat { Ss } until E ; = repeat { Ss } until E fixup { skip } .
@@ -143,14 +148,12 @@ fmod QSHARP-SYNTAX is
   ops ctlAdjSelf ctlAdjInvert ctlAdjDistribute : Qid -> Decl [ctor] .
   op __ : Decls Decls -> Decls [ctor assoc comm id: noD] .
 
-  var T : Type .
   eq operation Q () : T { Ss } = operation Q (noP) : T { Ss } .
 
   *** library operations on qubit arrays, defined by desugaring
   ***   MResetEachZ(qs) / MeasureEachZ(qs): measure (and reset) each qubit
   ***   and return the array of results
   op eachZ : Qid Exp Bool -> Stmts .
-  var Rst : Bool .
   eq eachZ(Q, E, Rst) =
      (mutable Q = [noE] ;)
      (for '$eachq in E {

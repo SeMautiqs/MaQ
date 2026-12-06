@@ -21,6 +21,10 @@ endm
 mod TELEPORT is
   pr QSHARP-PROPS .
   pr TELEPORT-PROG .
+  var Q : Qubit .
+  var R : Comps .
+  var P : Prob .
+
   ops a b : -> NzCpx .
   eq a * a ^* + b * b ^* = (1,0,0,0) .
   op init : -> Config .
@@ -29,10 +33,10 @@ mod TELEPORT is
 endm
 
 *** final states
-search init =>! {(qstate: Q:Qubit) (prob: P:Prob) (isEnd: true) R:Comps} .
+search init =>! {(qstate: Q) (prob: P) (isEnd: true) R} .
 *** counterexample: is there a final state where qubit 1 does not hold the original state?
-search init =>! {(qstate: Q:Qubit) (isEnd: true) R:Comps}
-  such that qubitAt(Q:Qubit, 1) =/= a . |0> + b . |1> .
+search init =>! {(qstate: Q) (isEnd: true) R}
+  such that qubitAt(Q, 1) =/= a . |0> + b . |1> .
 *** with equality up to global phase: no counterexamples
-search init =>! {(qstate: Q:Qubit) (isEnd: true) R:Comps}
-  such that not eqUpToPhase(qubitAt(Q:Qubit, 1), a . |0> + b . |1>) .
+search init =>! {(qstate: Q) (isEnd: true) R}
+  such that not eqUpToPhase(qubitAt(Q, 1), a . |0> + b . |1>) .

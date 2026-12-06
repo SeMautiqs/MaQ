@@ -19,8 +19,18 @@ in ../common/as4qc/cpx.maude
 fmod MAQ-AMP is
   pr CPX .
 
-  vars X Y Z : Cpx . var C : NzCpx .
-  vars I1 I2 I3 I4 J1 J2 J3 J4 : Int .
+  var C : NzCpx .
+  var I1 : Int .
+  var I2 : Int .
+  var I3 : Int .
+  var I4 : Int .
+  var J1 : Int .
+  var J2 : Int .
+  var J3 : Int .
+  var J4 : Int .
+  var X : Cpx .
+  var Y : Cpx .
+  var Z : Cpx .
 
   *** named constants
   ops i w r2 : -> NzCpx .
@@ -55,8 +65,25 @@ fmod MAQ-PROB is
   op _+_*Sqrt2 : Rat NzRat -> Prob [ctor prec 33] .
   op untracked : -> Prob [ctor] .
 
-  vars R S R' S' : Rat . vars P Q : Prob .
-  vars I1 I2 I3 I4 : Int .
+  var D'' : Cpx .
+  var I : NzInt .
+  var J : NzNat .
+  var D' : Cpx .
+  var I1 : Int .
+  var I2 : Int .
+  var I3 : Int .
+  var I4 : Int .
+  var N' : Cpx .
+  var P : Prob .
+  var Q : Prob .
+  var R' : Rat .
+  var S' : Rat .
+  var D : Rat .
+  var K : Int .
+  var N : Cpx .
+  var R : Rat .
+  var S : Rat .
+  var X : Cpx .
 
   op q2 : Rat Rat -> Prob .
   eq q2(R, 0) = R .
@@ -75,7 +102,6 @@ fmod MAQ-PROB is
 
   *** quotient p / q, with q =/= 0
   op _./_ : Prob Prob -> Prob .
-  var D : Rat .
   ceq P ./ Q = P .* q2(re(Q) / D, (- sq(Q)) / D)
    if D := (re(Q) * re(Q)) - (2 * (sq(Q) * sq(Q))) .
 
@@ -84,13 +110,12 @@ fmod MAQ-PROB is
   ceq toQ2((I1,I2,0,I4)) = q2(I1, I2) if I2 == - I4 .
   op isReal : Cpx -> Bool .
   eq isReal((I1,I2,0,I4)) = I2 == - I4 .
-  eq isReal(X:Cpx) = false [owise] .
+  eq isReal(X) = false [owise] .
 
   *** symbolic probabilities: a quotient N / D of real elements of Z[w] that
   *** contain symbolic constants, e.g. b * b ^* when a qubit a|0> + b|1> is
   *** measured; it becomes an element of Q(Sqrt(2)) when N and D are concrete
   op ratio : Cpx Cpx -> Prob [ctor] .
-  vars N D' N' D'' : Cpx .
   ceq ratio(N, D') = toQ2(N) ./ toQ2(D') if isReal(N) /\ isReal(D') .
   eq ratio((0,0,0,0), D') = 0 .
   op isRatio : Prob -> Bool .
@@ -100,8 +125,8 @@ fmod MAQ-PROB is
   *** S = c/d: the numerator is ad + cb Sqrt(2) and the denominator bd
   op num : Rat -> Int .
   op den : Rat -> NzNat .
-  eq num(I:NzInt / J:NzNat) = I:NzInt .   eq num(K:Int) = K:Int .
-  eq den(I:NzInt / J:NzNat) = J:NzNat .   eq den(K:Int) = 1 .
+  eq num(I / J) = I .   eq num(K) = K .
+  eq den(I / J) = J .   eq den(K) = 1 .
   ops nQ dQ : Prob -> Cpx .
   eq nQ(P) = (num(re(P)) * den(sq(P)), num(sq(P)) * den(re(P)), 0,
               - (num(sq(P)) * den(re(P)))) .
@@ -132,12 +157,48 @@ fmod MAQ-STATE is
   op (q[_]:_) : NatList Vector -> Qubit [ctor] .
   op __ : Qubit Qubit -> Qubit [ctor assoc comm id: emp] .
 
-  vars X Y : Cpx . var C : NzCpx .
-  vars K K' K1 K2 : Ket . vars B B' : Bit .
-  vars V V' W W1 W2 : Vector . vars QS QS' : Qubit .
-  vars N N1 N2 M : Nat . vars NL NL' NL1 NL2 CsN : NatList .
-  vars I1 I2 I3 I4 J1 J2 J3 J4 : Int . var G : Int .
-  vars P P' : Prob .
+  var CsN : NatList .
+  var NL' : NatList .
+  var NL1 : NatList .
+  var NL2 : NatList .
+  var NL : NatList .
+  var QS' : Qubit .
+  var V' : Vector .
+  var W1 : Vector .
+  var W2 : Vector .
+  var QS : Qubit .
+  var V : Vector .
+  var W : Vector .
+  var A00 : Cpx .
+  var A01 : Cpx .
+  var A10 : Cpx .
+  var A11 : Cpx .
+  var C : NzCpx .
+  var Gt : Gate .
+  var P' : Prob .
+  var Pj : Proj .
+  var B' : Bit .
+  var I1 : Int .
+  var I2 : Int .
+  var I3 : Int .
+  var I4 : Int .
+  var J1 : Int .
+  var J2 : Int .
+  var J3 : Int .
+  var J4 : Int .
+  var K' : Ket .
+  var K1 : Ket .
+  var K2 : Ket .
+  var N1 : Nat .
+  var N2 : Nat .
+  var P : Prob .
+  var B : Bit .
+  var G : Int .
+  var K : Ket .
+  var M : Nat .
+  var N : Nat .
+  var X : Cpx .
+  var Y : Cpx .
 
   *** vectors: like terms are collected and zero terms removed
   eq (X . K) + (Y . K) = (X + Y) . K .
@@ -353,7 +414,6 @@ fmod MAQ-STATE is
   eq gSdg = g((1,0,0,0), (0,0,0,0), (0,0,0,0), (0,0,-1,0), 0) .
   eq gTdg = g((1,0,0,0), (0,0,0,0), (0,0,0,0), (0,0,0,-1), 0) .
 
-  vars A00 A01 A10 A11 : Cpx .
   op ent : Gate Bit Bit -> Cpx .
   eq ent(g(A00, A01, A10, A11, N), |0>, |0>) = A00 .
   eq ent(g(A00, A01, A10, A11, N), |0>, |1>) = A01 .
@@ -364,22 +424,22 @@ fmod MAQ-STATE is
   eq scl(g(A00, A01, A10, A11, 1)) = r2 .
 
   op gv : NatList NatList Nat Gate Vector -> Vector .
-  eq gv(NL, CsN, N, G:Gate, zeroV) = zeroV .
-  eq gv(NL, CsN, N, G:Gate, V + W) = gv(NL, CsN, N, G:Gate, V) + gv(NL, CsN, N, G:Gate, W) .
-  eq gv(NL, CsN, N, G:Gate, K) = gvT(NL, CsN, N, G:Gate, (1,0,0,0), K) .
-  eq gv(NL, CsN, N, G:Gate, X . K) = gvT(NL, CsN, N, G:Gate, X, K) .
+  eq gv(NL, CsN, N, Gt, zeroV) = zeroV .
+  eq gv(NL, CsN, N, Gt, V + W) = gv(NL, CsN, N, Gt, V) + gv(NL, CsN, N, Gt, W) .
+  eq gv(NL, CsN, N, Gt, K) = gvT(NL, CsN, N, Gt, (1,0,0,0), K) .
+  eq gv(NL, CsN, N, Gt, X . K) = gvT(NL, CsN, N, Gt, X, K) .
   op gvT : NatList NatList Nat Gate Cpx Ket -> Vector .
-  eq gvT(NL, CsN, N, G:Gate, X, K) =
+  eq gvT(NL, CsN, N, Gt, X, K) =
      if allOnes(NL, K, CsN)
-     then ((X * ent(G:Gate, |0>, bitAt(NL, K, N))) . setBit(NL, K, N, |0>))
-        + ((X * ent(G:Gate, |1>, bitAt(NL, K, N))) . setBit(NL, K, N, |1>))
-     else (X * scl(G:Gate)) . K fi .
+     then ((X * ent(Gt, |0>, bitAt(NL, K, N))) . setBit(NL, K, N, |0>))
+        + ((X * ent(Gt, |1>, bitAt(NL, K, N))) . setBit(NL, K, N, |1>))
+     else (X * scl(Gt)) . K fi .
 
   *** U on target N with controls CsN (all in |1>)
   op applyU : Qubit NatList Nat Gate -> Qubit .
-  eq applyU(QS, CsN, N, G:Gate) = $applyU(mergeQ(QS, CsN N), CsN, N, G:Gate) .
+  eq applyU(QS, CsN, N, Gt) = $applyU(mergeQ(QS, CsN N), CsN, N, Gt) .
   op $applyU : Qubit NatList Nat Gate -> Qubit .
-  ceq $applyU((q[NL]: V) QS, CsN, N, G:Gate) = canon(NL, gv(NL, CsN, N, G:Gate, expl(V))) QS
+  ceq $applyU((q[NL]: V) QS, CsN, N, Gt) = canon(NL, gv(NL, CsN, N, Gt, expl(V))) QS
    if occurs(N, NL) .
 
   *** the usual intrinsics
@@ -408,7 +468,6 @@ fmod MAQ-STATE is
   eq keep(NL, X . K, N, B) = if bitAt(NL, K, N) == B then X . K else zeroV fi .
   eq keep(NL, V + W, N, B) = keep(NL, V, N, B) + keep(NL, W, N, B) .
 
-  var Pj : Proj .
   op _.M(_,_) : Qubit Proj Nat -> StateProb .
   ceq ((q[NL]: V) QS).M(Pj, N) =
       if W == zeroV then {qstate: (q[NL]: V) QS, prob: 0}
@@ -432,8 +491,8 @@ fmod MAQ-STATE is
   eq keepPar(NL, V + W, CsN, B) = keepPar(NL, V, CsN, B) + keepPar(NL, W, CsN, B) .
 
   op gates : Qubit NatList Gate -> Qubit .    *** the gate on each qubit of the list
-  eq gates(QS, nil, G:Gate) = QS .
-  eq gates(QS, N NL, G:Gate) = gates(applyU(QS, nil, N, G:Gate), NL, G:Gate) .
+  eq gates(QS, nil, Gt) = QS .
+  eq gates(QS, N NL, Gt) = gates(applyU(QS, nil, N, Gt), NL, Gt) .
   op toZ : Qubit NatList NatList -> Qubit .
   eq toZ(QS, NL1, NL2) = gates(gates(gates(QS, NL1, gH), NL2, gSdg), NL2, gH) .
   op fromZ : Qubit NatList NatList -> Qubit .

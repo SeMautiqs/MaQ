@@ -18,11 +18,42 @@ fmod QSHARP-TRANSLATE is
   pr META-LEVEL .
   pr CONVERSION .
 
-  vars T T' A B C E X F Ty Blk Ss El Sp : Term .
-  vars P P1 P2 P3 E1 E2 E3 D : Term .
-  var TL : TermList . var NeTL : NeTermList .
-  vars N N1 N2 N3 N4 : Nat .
-  vars Q Q' : Qid .
+  var NeTL : NeTermList .
+  var Cn : Constant .
+  var TL : TermList .
+  var QL : QidList .
+  var Blk : Term .
+  var S : String .
+  var E1 : Term .
+  var E2 : Term .
+  var E3 : Term .
+  var El : Term .
+  var P1 : Term .
+  var P2 : Term .
+  var P3 : Term .
+  var R : [Rat] .
+  var Sp : Term .
+  var Ss : Term .
+  var T' : Term .
+  var Ty : Term .
+  var A : Term .
+  var B : Term .
+  var C : Term .
+  var D : Term .
+  var E : Term .
+  var F : Term .
+  var N1 : Nat .
+  var N2 : Nat .
+  var N3 : Nat .
+  var N4 : Nat .
+  var P : Term .
+  var Q' : Qid .
+  var R' : Rat .
+  var T : Term .
+  var X : Term .
+  var I : Nat .
+  var N : Nat .
+  var Q : Qid .
 
   op skipS : -> Term .
   eq skipS = 'skip.Stmts .
@@ -37,17 +68,17 @@ fmod QSHARP-TRANSLATE is
   ceq atom(T) = trAtom(Q, rat(string(Q), 10)) if Q := downTerm(T, 'err) .
   op trAtom : Qid [Rat] -> Term .
   eq trAtom(Q, N) = upTerm(N) .
-  eq trAtom('true, R:[Rat]) = 'true.QBool .
-  eq trAtom('false, R:[Rat]) = 'false.QBool .
-  eq trAtom('Zero, R:[Rat]) = 'Zero.Result .
-  eq trAtom('One, R:[Rat]) = 'One.Result .
-  ceq trAtom(Q, R:[Rat]) = 'dbl[upTerm(R':Rat), upTerm(0)]
-   if R':Rat := decRat(string(Q)) .   *** Double literals such as 4.0 or .5
+  eq trAtom('true, R) = 'true.QBool .
+  eq trAtom('false, R) = 'false.QBool .
+  eq trAtom('Zero, R) = 'Zero.Result .
+  eq trAtom('One, R) = 'One.Result .
+  ceq trAtom(Q, R) = 'dbl[upTerm(R'), upTerm(0)]
+   if R' := decRat(string(Q)) .   *** Double literals such as 4.0 or .5
   op decRat : String ~> Rat .
-  ceq decRat(S:String) = rat(substr(S:String, 0, I:Nat) + substr(S:String, s I:Nat, length(S:String)), 10)
-                         / (10 ^ sd(length(S:String), s I:Nat))
-   if I:Nat := find(S:String, ".", 0) .
-  eq trAtom(Q, R:[Rat]) = qcon(Q) [owise] .
+  ceq decRat(S) = rat(substr(S, 0, I) + substr(S, s I, length(S)), 10)
+                         / (10 ^ sd(length(S), s I))
+   if I := find(S, ".", 0) .
+  eq trAtom(Q, R) = qcon(Q) [owise] .
 
   *** metarepresentation of the QSHARP-SYNTAX Qid constant 'x: ''x.Qid
   *** (upTerm would give ''x.Sort, because in META-LEVEL Qids are also sorts)
@@ -184,7 +215,7 @@ fmod QSHARP-TRANSLATE is
                                'repeat_until_fixup_ 'within_apply_ '__)) .
   eq isExp(T) = true [owise] .
   op _in_ : Qid QidList -> Bool .
-  eq Q in (Q' QL:QidList) = Q == Q' or Q in QL:QidList .
+  eq Q in (Q' QL) = Q == Q' or Q in QL .
   eq Q in nil = false .
 
   op trS : Term Nat -> SRes .
@@ -283,7 +314,7 @@ fmod QSHARP-TRANSLATE is
   eq trTy('_=>_[A, B]) = 'OpType.Type .
   eq trTy('_->_[A, B]) = 'OpType.Type .
   eq trTy('_=>_is_[A, B, C]) = 'OpType.Type .
-  eq trTy(Cn:Constant) = qid(string(getName(Cn:Constant)) + ".Type") .
+  eq trTy(Cn) = qid(string(getName(Cn)) + ".Type") .
 
   op trPs : Term -> Term .
   eq trPs('_:_['token[X], Ty]) = '_:_[qc(X), trTy(Ty)] .

@@ -418,6 +418,13 @@ fmod MAQ-STATE is
       W =/= zeroV .
   eq split(N NL', NL, V) = split(NL', NL, V) [owise] .
 
+  *** canonical form of a whole state, block by block (e.g., an initial state
+  *** given by the user)
+  op canonQ : Qubit -> Qubit .
+  eq canonQ(emp) = emp .
+  eq canonQ((q[NL]: V) QS) =
+     canon(NL, V) canonQ(QS) .
+
   *** canonical form of a block
   op canon : NatList Vector -> Qubit .
   eq canon(NL, V) =

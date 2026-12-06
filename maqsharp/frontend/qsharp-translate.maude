@@ -52,8 +52,9 @@ fmod QSHARP-TRANSLATE is
    if R' := decRat(string(Q)) .   *** Double literals such as 4.0 or .5
 
   op decRat : String ~> Rat .
-  ceq decRat(S) = rat(substr(S, 0, I) + substr(S, s I, length(S)), 10)
-                         / (10 ^ sd(length(S), s I))
+  ceq decRat(S) =
+      rat(substr(S, 0, I) + substr(S, s I, length(S)), 10)
+             / (10 ^ sd(length(S), s I))
    if I := find(S, ".", 0) .
   eq trAtom(Q, R) = qcon(Q) [owise] .
 
@@ -70,19 +71,22 @@ fmod QSHARP-TRANSLATE is
   eq base(T) = baseQ(downTerm(T, 'err)) .
 
   op baseQ : Qid -> Qid .
-  eq baseQ(Q) = if rfind(string(Q), ".", length(string(Q))) == notFound then Q
-                else qid(substr(string(Q), s rfind(string(Q), ".", length(string(Q))),
-                                length(string(Q)))) fi .
+  eq baseQ(Q) =
+     if rfind(string(Q), ".", length(string(Q))) == notFound then Q
+     else qid(substr(string(Q), s rfind(string(Q), ".", length(string(Q))),
+                     length(string(Q)))) fi .
 
   *** calls that are ignored: diagnostics and messages
   op ignored : Qid -> Bool .
-  eq ignored(Q) = Q == 'Message or Q == 'DumpMachine or Q == 'DumpRegister
-                  or Q == 'DumpOperation or Q == 'DumpRelabelledMachine .
+  eq ignored(Q) =
+     Q == 'Message or Q == 'DumpMachine or Q == 'DumpRegister
+     or Q == 'DumpOperation or Q == 'DumpRelabelledMachine .
 
   *** ApplyToEach and its variants
   op applyEach : Qid -> Bool .
-  eq applyEach(Q) = Q == 'ApplyToEach or Q == 'ApplyToEachA or Q == 'ApplyToEachC
-                    or Q == 'ApplyToEachCA .
+  eq applyEach(Q) =
+     Q == 'ApplyToEach or Q == 'ApplyToEachA or Q == 'ApplyToEachC
+     or Q == 'ApplyToEachCA .
 
   op tmp : Nat -> Term .
   eq tmp(N) = qcon(qid("$t" + string(N, 10))) .
@@ -141,7 +145,8 @@ fmod QSHARP-TRANSLATE is
   ceq hx('_`(`)['token[F]], N) = h(skipS, 'dbl[upTerm(0), upTerm(1)], N)
    if base(F) == 'PI .
   *** array slices
-  ceq hx('_`[_`][A, '_.._.._[B, C, D]], N) = h(seq(P1, seq(P2, seq(P3, P))), 'sliceStep[E1, E2, E3, E], N4)
+  ceq hx('_`[_`][A, '_.._.._[B, C, D]], N) =
+      h(seq(P1, seq(P2, seq(P3, P))), 'sliceStep[E1, E2, E3, E], N4)
    if h(P1, E1, N1) := hx(A, N) /\
       h(P2, E2, N2) := hx(B, N1) /\
       h(P3, E3, N3) := hx(C, N2) /\
@@ -219,10 +224,11 @@ fmod QSHARP-TRANSLATE is
       sr(P2, N2) := trS('return_;[A], N1) .
 
   op isExp : Term -> Bool .
-  eq isExp(Q[TL]) = not (Q in ('use_=_; 'let_=_; 'mutable_=_; 'set_=_; 'set_+=_; 'set_-=_;
-                               'set_*=_; '_=_; '_+=_; '_-=_; '_*=_; 'fail_;
-                               '_; 'return_; 'if__ 'if___ 'for_in__ 'while__ 'repeat_until_;
-                               'repeat_until_fixup_ 'within_apply_ '__)) .
+  eq isExp(Q[TL]) =
+     not (Q in ('use_=_; 'let_=_; 'mutable_=_; 'set_=_; 'set_+=_; 'set_-=_;
+                'set_*=_; '_=_; '_+=_; '_-=_; '_*=_; 'fail_;
+                '_; 'return_; 'if__ 'if___ 'for_in__ 'while__ 'repeat_until_;
+                'repeat_until_fixup_ 'within_apply_ '__)) .
   eq isExp(T) = true [owise] .
 
   op _in_ : Qid QidList -> Bool .

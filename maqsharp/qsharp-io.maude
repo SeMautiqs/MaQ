@@ -145,8 +145,9 @@ fmod QSHARP-PROCESSING is
 
   *** final state pattern
   op finalPat : -> Term .
-  eq finalPat = '`{_`}['__['qstate:_['QS:Qubit], 'result:_['RES:Value],
-                           'prob:_['PR:Prob], 'isEnd:_['true.Bool], 'R:Comps]] .
+  eq finalPat =
+     '`{_`}['__['qstate:_['QS:Qubit], 'result:_['RES:Value],
+                'prob:_['PR:Prob], 'isEnd:_['true.Bool], 'R:Comps]] .
 
   *** enumerate final solutions
   op solutions : Module Term Bool Nat Nat -> String .
@@ -208,7 +209,8 @@ fmod QSHARP-PROCESSING is
   eq exec(T, maybe, M) = err("no program loaded (use open)") .
   eq exec('show.@Command@, P, M) = ok(showOps(M, P)) .
   eq exec('run_['token[T]], P, M) = ok(solutions(M, initRun(P, downTerm(T, 'err)), true, 0, 10)) .
-  eq exec('runnp_['token[T]], P, M) = ok(solutions(M, initRunNP(P, downTerm(T, 'err)), false, 0, 10)) .
+  eq exec('runnp_['token[T]], P, M) =
+     ok(solutions(M, initRunNP(P, downTerm(T, 'err)), false, 0, 10)) .
   ceq exec('run_`(_`)in_['token[T], Ar, Qs], P, M) =
       ok(solutions(M, initWith('runWith, P, downTerm(T, 'err), A1, Q1), true, 0, 10))
    if A1 := bubble(M, Ar, 'ExpList) /\
@@ -386,7 +388,8 @@ fmod QSHARP-PROCESSING is
 
   op showD : Module Dist -> String .
   eq showD(M, noDist) = "" .
-  ceq showD(M, d(V, Pr) && D) = "  result: " + pp(M, V) + "   prob: " + pp(M, Pr) + "\n" + showD(M, D)
+  ceq showD(M, d(V, Pr) && D) =
+      "  result: " + pp(M, V) + "   prob: " + pp(M, Pr) + "\n" + showD(M, D)
    if not smaller(M, D, V) .
 
   *** results in increasing order: numbers by value, the rest by their text
@@ -530,9 +533,10 @@ fmod QSHARP-PROCESSING is
   *** The working module is joined at the metalevel with QSHARP-MC (stutter and
   *** propositions) and modelCheck is reduced in the mode without probabilities.
   op mcModule : Module -> Module .
-  eq mcModule(M) = (mod 'QSHARP-LTL-TMP is
-                      (including getName(M) .) (including 'QSHARP-MC .)
-                      sorts none . none none none none none endm) .
+  eq mcModule(M) =
+     (mod 'QSHARP-LTL-TMP is
+        (including getName(M) .) (including 'QSHARP-MC .)
+        sorts none . none none none none none endm) .
 
   *** bounded LTL model checking with the standard model checker: the state is
   *** wrapped as < C, F >, where F is the number of steps left (fuel), frozen so
@@ -611,13 +615,16 @@ fmod QSHARP-PROCESSING is
 
   *** lines of scripts: blank lines and comments (starting with --- or #) are skipped
   op firstLine : String -> String .
-  eq firstLine(LN) = if find(LN, "\n", 0) == notFound then LN else substr(LN, 0, find(LN, "\n", 0)) fi .
+  eq firstLine(LN) =
+     if find(LN, "\n", 0) == notFound then LN else substr(LN, 0, find(LN, "\n", 0)) fi .
 
   op restLines : String -> String .
-  eq restLines(LN) = if find(LN, "\n", 0) == notFound then "" else substr(LN, s find(LN, "\n", 0), length(LN)) fi .
+  eq restLines(LN) =
+     if find(LN, "\n", 0) == notFound then "" else substr(LN, s find(LN, "\n", 0), length(LN)) fi .
 
   op skipLines : String -> String .
-  eq skipLines(LN) = if LN =/= "" and-then skipLine(tokenize(firstLine(LN))) then skipLines(restLines(LN)) else LN fi .
+  eq skipLines(LN) =
+     if LN =/= "" and-then skipLine(tokenize(firstLine(LN))) then skipLines(restLines(LN)) else LN fi .
 
   op skipLine : QidList -> Bool .
   eq skipLine(nil) = true .
@@ -805,9 +812,10 @@ omod QSHARP-IO is
   =>         < qsharp : QSharp | state : finished > .
 
   op run : -> Configuration .
-  eq run = <> < qsharp : QSharp | input : maybe, state : write&wait, data : "",
-                                  prog : maybe, mod : 'QSHARP-PROPS, script : "" >
-           write(stdout, qsharp, banner) .
+  eq run =
+     <> < qsharp : QSharp | input : maybe, state : write&wait, data : "",
+                            prog : maybe, mod : 'QSHARP-PROPS, script : "" >
+     write(stdout, qsharp, banner) .
 endom
 
 set print attribute off .

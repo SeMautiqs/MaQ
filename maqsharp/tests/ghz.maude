@@ -23,11 +23,10 @@ endm
 mod GHZ is
   pr QSHARP-PROPS .
   pr GHZ-PROG .
-  var N : Value .
+  vars N V : Value .
   var Q : Qubit .
   var R : Comps .
   var S : Stmts .
-  var V : Value .
   var P : Prob .
 endm
 

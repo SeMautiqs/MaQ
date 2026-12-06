@@ -18,42 +18,16 @@ fmod QSHARP-TRANSLATE is
   pr META-LEVEL .
   pr CONVERSION .
 
+  vars A B Blk C D E E1 E2 E3 El F P P1 P2 P3 Sp Ss T T' Ty X : Term .
+  vars I N N1 N2 N3 N4 : Nat .
   var NeTL : NeTermList .
   var Cn : Constant .
   var TL : TermList .
   var QL : QidList .
-  var Blk : Term .
+  vars Q Q' : Qid .
   var S : String .
-  var E1 : Term .
-  var E2 : Term .
-  var E3 : Term .
-  var El : Term .
-  var P1 : Term .
-  var P2 : Term .
-  var P3 : Term .
   var R : [Rat] .
-  var Sp : Term .
-  var Ss : Term .
-  var T' : Term .
-  var Ty : Term .
-  var A : Term .
-  var B : Term .
-  var C : Term .
-  var D : Term .
-  var E : Term .
-  var F : Term .
-  var N1 : Nat .
-  var N2 : Nat .
-  var N3 : Nat .
-  var N4 : Nat .
-  var P : Term .
-  var Q' : Qid .
   var R' : Rat .
-  var T : Term .
-  var X : Term .
-  var I : Nat .
-  var N : Nat .
-  var Q : Qid .
 
   op skipS : -> Term .
   eq skipS = 'skip.Stmts .

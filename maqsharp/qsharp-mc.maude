@@ -24,17 +24,14 @@ mod QSHARP-MC is
 
   subsort Config < State .
 
+  vars Vc W : Vector .
+  vars V V' : Value .
   var NL : NatList .
-  var Vc : Vector .
   var C : Config .
   var QS : Qubit .
-  var V' : Value .
-  var W : Vector .
+  vars K N : Nat .
   var Pp : Prop .
   var R : Comps .
-  var V : Value .
-  var K : Nat .
-  var N : Nat .
 
   ops ended failed : -> Prop [ctor] .
   op returns : Value -> Prop [ctor] .

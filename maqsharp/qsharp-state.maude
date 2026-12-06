@@ -19,18 +19,9 @@ in ../common/as4qc/cpx.maude
 fmod MAQ-AMP is
   pr CPX .
 
+  vars I1 I2 I3 I4 J1 J2 J3 J4 : Int .
+  vars X Y Z : Cpx .
   var C : NzCpx .
-  var I1 : Int .
-  var I2 : Int .
-  var I3 : Int .
-  var I4 : Int .
-  var J1 : Int .
-  var J2 : Int .
-  var J3 : Int .
-  var J4 : Int .
-  var X : Cpx .
-  var Y : Cpx .
-  var Z : Cpx .
 
   *** named constants
   ops i w r2 : -> NzCpx .
@@ -65,25 +56,12 @@ fmod MAQ-PROB is
   op _+_*Sqrt2 : Rat NzRat -> Prob [ctor prec 33] .
   op untracked : -> Prob [ctor] .
 
-  var D'' : Cpx .
+  vars D' D'' N N' X : Cpx .
+  vars I1 I2 I3 I4 K : Int .
+  vars D R R' S S' : Rat .
+  vars P Q : Prob .
   var I : NzInt .
   var J : NzNat .
-  var D' : Cpx .
-  var I1 : Int .
-  var I2 : Int .
-  var I3 : Int .
-  var I4 : Int .
-  var N' : Cpx .
-  var P : Prob .
-  var Q : Prob .
-  var R' : Rat .
-  var S' : Rat .
-  var D : Rat .
-  var K : Int .
-  var N : Cpx .
-  var R : Rat .
-  var S : Rat .
-  var X : Cpx .
 
   op q2 : Rat Rat -> Prob .
   eq q2(R, 0) = R .
@@ -157,48 +135,18 @@ fmod MAQ-STATE is
   op (q[_]:_) : NatList Vector -> Qubit [ctor] .
   op __ : Qubit Qubit -> Qubit [ctor assoc comm id: emp] .
 
-  var CsN : NatList .
-  var NL' : NatList .
-  var NL1 : NatList .
-  var NL2 : NatList .
-  var NL : NatList .
-  var QS' : Qubit .
-  var V' : Vector .
-  var W1 : Vector .
-  var W2 : Vector .
-  var QS : Qubit .
-  var V : Vector .
-  var W : Vector .
-  var A00 : Cpx .
-  var A01 : Cpx .
-  var A10 : Cpx .
-  var A11 : Cpx .
+  vars G I1 I2 I3 I4 J1 J2 J3 J4 : Int .
+  vars CsN NL NL1 NL2 NL' : NatList .
+  vars A00 A01 A10 A11 X Y : Cpx .
+  vars V V' W W1 W2 : Vector .
+  vars K K1 K2 K' : Ket .
+  vars M N N1 N2 : Nat .
+  vars QS QS' : Qubit .
+  vars P P' : Prob .
+  vars B B' : Bit .
   var C : NzCpx .
   var Gt : Gate .
-  var P' : Prob .
   var Pj : Proj .
-  var B' : Bit .
-  var I1 : Int .
-  var I2 : Int .
-  var I3 : Int .
-  var I4 : Int .
-  var J1 : Int .
-  var J2 : Int .
-  var J3 : Int .
-  var J4 : Int .
-  var K' : Ket .
-  var K1 : Ket .
-  var K2 : Ket .
-  var N1 : Nat .
-  var N2 : Nat .
-  var P : Prob .
-  var B : Bit .
-  var G : Int .
-  var K : Ket .
-  var M : Nat .
-  var N : Nat .
-  var X : Cpx .
-  var Y : Cpx .
 
   *** vectors: like terms are collected and zero terms removed
   eq (X . K) + (Y . K) = (X + Y) . K .

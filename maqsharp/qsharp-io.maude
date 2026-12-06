@@ -53,53 +53,28 @@ fmod QSHARP-PROCESSING is
   pr QSHARP-LEXER .
   pr LEXICAL .
 
+  vars A1 Ar C C1 DT P Pr Q1 Qs Rs St Stk T T' V : Term .
+  vars R R3 : ResultTriple .
+  vars TL TL' : TermList .
   var NeTL : NeTermList .
-  var R3 : ResultTriple .
+  vars QIL QL : QidList .
   var MP : Maybe{Term} .
-  var R : ResultTriple .
   var S : Substitution .
+  vars LN Src : String .
+  vars F L Q QQ : Qid .
   var Cd : Condition .
-  var TL' : TermList .
+  vars I MAX N : Nat .
+  vars M MC : Module .
+  vars Ty Ty' : Type .
   var AtS : AttrSet .
   var Cn : Constant .
-  var QIL : QidList .
-  var TL : TermList .
   var V' : Variable .
-  var QL : QidList .
   var RS : RuleSet .
-  var Src : String .
-  var LN : String .
-  var MC : Module .
   var Gr : Graph .
-  var M : Module .
-  var Stk : Term .
-  var Ty' : Type .
-  var A1 : Term .
-  var Ar : Term .
-  var C1 : Term .
-  var DT : Term .
-  var MAX : Nat .
-  var Pr : Term .
-  var Q1 : Term .
-  var Qs : Term .
-  var Rs : Term .
-  var St : Term .
-  var T' : Term .
-  var Ty : Type .
   var W : WList .
   var B : Bool .
-  var C : Term .
   var D : Dist .
   var G : TSet .
-  var P : Term .
-  var QQ : Qid .
-  var T : Term .
-  var V : Term .
-  var F : Qid .
-  var I : Nat .
-  var L : Qid .
-  var N : Nat .
-  var Q : Qid .
 
   op popts : -> PrintOptionSet .
   eq popts = mixfix number rat .
@@ -617,24 +592,14 @@ mod QSHARP-IO is
   inc STD-STREAM .
   inc FILE .
 
+  vars D Reason S St TXT : String .
+  vars Ar C P Qs T T' : Term .
   var AtS : AttributeSet .
   var MP : Maybe{Term} .
-  var Reason : String .
-  var TXT : String .
-  var St : String .
-  var D : String .
+  vars MOD Q : Qid .
   var FHIn : Oid .
   var M : Module .
-  var S : String .
-  var Ar : Term .
-  var MOD : Qid .
-  var Qs : Term .
-  var T' : Term .
   var Ty : Type .
-  var C : Term .
-  var P : Term .
-  var T : Term .
-  var Q : Qid .
 
   op input:_ : Maybe{Term} -> Attribute [ctor] .
   op state:_ : State -> Attribute [ctor] .

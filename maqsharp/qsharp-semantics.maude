@@ -34,60 +34,29 @@ mod QSHARP-SEMANTICS is
   *** a stack: the innermost binding comes first
   op _&_ : Env Env -> Env [ctor assoc id: noEnv prec 45] .
 
-  var Args : ExpList .
+  vars Args Cs Cs' EL EL' : ExpList .
+  vars S Ss Ss1 Ss2 Ss3 : Stmts .
+  vars V V' Wa Wb Wc : Value .
+  vars N N1 N2 N3 NN : Nat .
+  vars Env Env' Old : Env .
+  vars R1 R2 S1 S2 : Rat .
+  vars E E1 E2 E3 : Exp .
+  vars Ps Ps' : Params .
+  vars QS QS' : Qubit .
+  vars Pr Pr' : Prob .
+  vars Q Q' Qc : Qid .
   var Cl : Callable .
-  var Cs' : ExpList .
-  var EL' : ExpList .
-  var Cs : ExpList .
-  var EL : ExpList .
   var NL : NatList .
-  var Ps' : Params .
-  var Ps : Params .
-  var QS' : Qubit .
-  var Ss1 : Stmts .
-  var Ss2 : Stmts .
-  var Ss3 : Stmts .
+  vars I1 I2 : Int .
+  vars St W : Stmt .
   var Vc : Vector .
-  var Env' : Env .
-  var Pr' : Prob .
-  var QS : Qubit .
-  var Ss : Stmts .
-  var V' : Value .
-  var Wa : Value .
-  var Wb : Value .
-  var Wc : Value .
   var A : Alloc .
   var D : Decls .
-  var Env : Env .
-  var Old : Env .
-  var Pr : Prob .
   var R : Comps .
-  var S : Stmts .
-  var St : Stmt .
-  var V : Value .
   var B : Bool .
   var C : Call .
-  var E1 : Exp .
-  var E2 : Exp .
-  var E3 : Exp .
-  var I1 : Int .
-  var I2 : Int .
-  var N1 : Nat .
-  var N2 : Nat .
-  var N3 : Nat .
-  var NN : Nat .
-  var Q' : Qid .
-  var Qc : Qid .
-  var R1 : Rat .
-  var R2 : Rat .
-  var S1 : Rat .
-  var S2 : Rat .
   var T : Type .
   var U : Gate .
-  var W : Stmt .
-  var E : Exp .
-  var N : Nat .
-  var Q : Qid .
 
   *** innermost binding of a variable; an unbound name denotes an operation
   op look : Qid Env -> Exp .

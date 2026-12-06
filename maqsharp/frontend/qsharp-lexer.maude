@@ -10,12 +10,8 @@
 fmod QSHARP-LEXER is
   pr STRING .
 
-  var Acc : String .
-  var C1 : String .
-  var C2 : String .
-  var S : String .
-  var I : Nat .
-  var J : Nat .
+  vars Acc C1 C2 S : String .
+  vars I J : Nat .
 
   op lex : String -> String .
   eq lex(S) = $lex(S, 0, "") .

@@ -157,9 +157,8 @@ fmod QSHARP-META-GRAMMARS is
   pr META-LEVEL .
 
   var SSDS : SubsortDeclSet .
+  vars IL IL' : ImportList .
   var EqS : EquationSet .
-  var IL' : ImportList .
-  var IL : ImportList .
   var MAS : MembAxSet .
   var ODS : OpDeclSet .
   var SS : SortSet .

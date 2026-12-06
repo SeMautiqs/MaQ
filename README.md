@@ -114,9 +114,9 @@ rotations of `validation/rotations.qs` (with a three-qubit QFT), the explicit sp
 `validation/specializations.qs`, Shor's nine-qubit code on all
 single-qubit errors (`examples/shor.qs`) and the constructs of `validation/extensions.qs`. On the official Q# repository
 ([microsoft/qsharp](https://github.com/microsoft/qsharp), commit `0e58afc`), 32 of the 72 samples
-run (28 of them can be compared with the simulator, and agree), and the reference solutions of 69 of the 79 automatically testable exercises of 17 Quantum Katas
-agree with the simulator on all their inputs and none disagrees; of the other 10, nine use
-rotations by other angles or other unsupported operations, and one exceeds the time limit.
+run (28 of them can be compared with the simulator, and agree), and the reference solutions of 92 of the 108 automatically testable exercises of 17 Quantum Katas
+agree with the simulator on all their inputs and none disagrees; of the other 16, 15 use
+rotations by other angles, arithmetic such as `Increment`, or library functions such as `DrawRandomInt`, and one exceeds the time limit.
 
 `examples/shor-checks.txt` proves with `check`, for a symbolic input state and for the basis states
 (the symbolic constants are nonzero), that Shor's code corrects

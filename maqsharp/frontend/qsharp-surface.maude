@@ -29,7 +29,7 @@ fmod QSHARP-SURFACE-SIGN is
   ops _*_ _/_ _%_ : @Exp@ @Exp@ -> @Exp@ [prec 31 gather (E e)] .
   ops _+_ _-_ : @Exp@ @Exp@ -> @Exp@ [prec 33 gather (E e)] .
   ops _<_ _<=_ _>_ _>=_ : @Exp@ @Exp@ -> @Exp@ [prec 37] .
-  ops _==_ _!=_ : @Exp@ @Exp@ -> @Exp@ [prec 51] .
+  ops _==_ _!=_ : @Exp@ @Exp@ -> @Exp@ [prec 51 gather (E e)] .
   op not_ : @Exp@ -> @Exp@ [prec 53] .
   op _and_ : @Exp@ @Exp@ -> @Exp@ [prec 55 gather (E e)] .
   op _or_ : @Exp@ @Exp@ -> @Exp@ [prec 59 gather (E e)] .

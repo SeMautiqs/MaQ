@@ -50,6 +50,7 @@ fmod QSHARP-SYNTAX is
   op `[_`] : ExpList -> Exp [ctor] .
   op _`[_`] : Exp Exp -> Exp [prec 1] .
   op Length : Exp -> Exp .
+  op BitSizeI : Exp -> Exp .   *** number of bits of a natural number
 
   *** tuples and their components
   op tuple : ExpList -> Exp [ctor] .

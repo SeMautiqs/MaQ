@@ -67,7 +67,7 @@ or each part separately:
 |---|---|---|
 | Agreement with the simulator: the exact distributions computed by MaQ# agree with the QDK simulator on all 56 operations (Table 5, App. A) | `python3 validation/validate.py 4000` | ~15 min |
 | Coverage of existing code: 32 of the 72 official Q# samples run; 28 of them are compared with the simulator and agree | `python3 validation/samples.py /opt/qsharp` | ~5 min |
-| Coverage of existing code: 96 of the 108 testable Quantum Katas exercises agree with the simulator, and none disagrees (Table 6, App. B) | `python3 validation/katas.py /opt/qsharp/katas/content 1000` | ~2 h |
+| Coverage of existing code: 100 of the 108 testable Quantum Katas exercises agree with the simulator, and none disagrees (Table 6, App. B) | `python3 validation/katas.py /opt/qsharp/katas/content 1000` | ~2 h |
 | Verification: the five seeded faults of Table 3 are detected | `maude -no-banner -allow-files examples/symbolic.maude qsharp-io.maude < validation/faults.txt` | < 1 min |
 | Verification: on the QDK simulator, the seeded faults show only for some inputs | `python3 validation/faults_qdk.py` | < 1 min |
 | Case study: Shor's code corrects every single-qubit error (84 checks) | `maude -no-banner -allow-files examples/symbolic.maude qsharp-io.maude < examples/shor-checks.txt` | < 1 min |

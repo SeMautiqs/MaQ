@@ -21,7 +21,9 @@ from qdk import qsharp
 # Fixed seed, so that runs are reproducible (MAQ_SEED overrides it). The QDK
 # simulator restarts its generator from the seed in every call, so a seeded
 # run of N shots would repeat one outcome N times: each shot is run on its own,
-# with the seed SEED * 10^6 + i.
+# with the seed SEED * 10^6 + i. The classical generator (DrawRandomInt...) gets
+# a different seed, since with the same seed its draws would be correlated
+# with the measurement outcomes.
 SEED = int(os.environ.get("MAQ_SEED", "2027"))
 
 
@@ -30,7 +32,7 @@ def seeded_run(expr, shots):
     res = []
     for i in range(shots):
         qsharp.set_quantum_seed(SEED * 10**6 + i)
-        qsharp.set_classical_seed(SEED * 10**6 + i)
+        qsharp.set_classical_seed((SEED * 10**6 + i) * 7919 + 104729)
         res.extend(qsharp.run(expr, shots=1))
     return res
 

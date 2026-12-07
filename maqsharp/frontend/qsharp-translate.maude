@@ -139,6 +139,9 @@ fmod QSHARP-TRANSLATE is
   ceq hx('_`(_`)['token[F], A], N) = h(P, 'Length[E], N1)
    if base(F) == 'Length /\
       h(P, E, N1) := hx(A, N) .
+  ceq hx('_`(_`)['token[F], A], N) = h(P, 'BitSizeI[E], N1)
+   if base(F) == 'BitSizeI /\
+      h(P, E, N1) := hx(A, N) .
   ceq hx('_`(_`)['token[F], A], N) = h(P, 'toD[E], N1)
    if base(F) == 'IntAsDouble /\
       h(P, E, N1) := hx(A, N) .

@@ -170,6 +170,9 @@ mod QSHARP-SEMANTICS is
   eq ev([EL], Env) = arr(evL(EL, Env)) .
   eq ev(_`[_`](E1, E2), Env) = _`[_`](ev(E1, Env), ev(E2, Env)) .
   eq ev(Length(E), Env) = Length(ev(E, Env)) .
+  eq ev(BitSizeI(E), Env) = BitSizeI(ev(E, Env)) .
+  eq BitSizeI(0) = 0 .
+  eq BitSizeI(s N) = s BitSizeI(s N quo 2) .
 
 
   *** tuples: the value is tup(list of values)
@@ -436,6 +439,8 @@ mod QSHARP-SEMANTICS is
   eq {(code: (invoke('ResetAll(arr((V, EL)))) S)) R} =
      {(code: (('Reset(V) ;) invoke('ResetAll(arr(EL))) S)) R} .
   eq {(code: (invoke('ResetAll(arr(noE))) S)) R} = {(code: (val(unit) S)) R} .
+  eq {(code: (invoke('BitSizeI(N)) S)) R} =
+     {(code: (val(BitSizeI(N)) S)) R} .
 
   *** ---------------- functors and within/apply ----------------
 
@@ -695,6 +700,24 @@ mod QSHARP-SEMANTICS is
   =>          {(qstate: ((QS).SWAP(N1, N2))) (code: (val(unit) S)) R} .
   rl [CCNOT] : {(qstate: QS) (code: (invoke('CCNOT(qb(N1), qb(N2), qb(N3))) S)) R}
   =>           {(qstate: ((QS).CCX(N1, N2, N3))) (code: (val(unit) S)) R} .
+
+  *** DrawRandomInt(a, b): one branch per value, each with probability
+  *** 1/(b - a + 1); the matching condition gives one solution per value
+  sort IntSeq .
+  subsort Int < IntSeq .
+  op nilI : -> IntSeq [ctor] .
+  op _;;_ : IntSeq IntSeq -> IntSeq [ctor assoc id: nilI] .
+  op upto : Int Int -> IntSeq .
+  vars IS1 IS2 : IntSeq .
+  var I3 : Int .
+
+  eq upto(I1, I2) =
+     if I1 > I2 then nilI else I1 ;; upto(I1 + 1, I2) fi .
+
+  crl [Random] : {(code: (invoke('DrawRandomInt(I1, I2)) S)) (prob: Pr) R}
+   =>            {(code: (val(I3) S)) (prob: (Pr .* (1 / (_-_(I2, I1) + 1)))) R}
+   if I1 <= I2 /\
+      IS1 ;; I3 ;; IS2 := upto(I1, I2) .
 
   *** measurement in the computational basis
   crl [M-Zero] : {(qstate: QS) (code: (invoke('M(qb(N))) S)) (prob: Pr) R}

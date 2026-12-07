@@ -26,6 +26,16 @@ fmod QSHARP-SURFACE-SIGN is
   op `[`] : -> @Exp@ .                 *** empty array
   op _`,_ : @Args@ @Args@ -> @Args@ [assoc prec 61] .
   op -_ : @Exp@ -> @Exp@ [prec 15] .
+  op ~~~_ : @Exp@ -> @Exp@ [prec 15] .
+  op _^_ : @Exp@ @Exp@ -> @Exp@ [prec 20 gather (e E)] .
+  ops _<<<_ _>>>_ : @Exp@ @Exp@ -> @Exp@ [prec 35 gather (E e)] .
+  op _&&&_ : @Exp@ @Exp@ -> @Exp@ [prec 45 gather (E e)] .
+  op _^^^_ : @Exp@ @Exp@ -> @Exp@ [prec 46 gather (E e)] .
+  op _|||_ : @Exp@ @Exp@ -> @Exp@ [prec 47 gather (E e)] .
+  *** the unit value and lambdas, x => e for operations and x -> e for functions;
+  *** a lambda can be an argument, so its body cannot contain a top-level comma
+  op `(`) : -> @Exp@ .
+  ops _=>_ _->_ : @Exp@ @Exp@ -> @Exp@ [prec 60 gather (e E)] .
   ops _*_ _/_ _%_ : @Exp@ @Exp@ -> @Exp@ [prec 31 gather (E e)] .
   ops _+_ _-_ : @Exp@ @Exp@ -> @Exp@ [prec 33 gather (E e)] .
   ops _<_ _<=_ _>_ _>=_ : @Exp@ @Exp@ -> @Exp@ [prec 37] .
@@ -39,6 +49,7 @@ fmod QSHARP-SURFACE-SIGN is
   op _... : @Exp@ -> @Exp@ [prec 65 gather (e)] .   *** open ranges, used in array slices
   op ..._ : @Exp@ -> @Exp@ [prec 65 gather (e)] .
   op ..._... : @Exp@ -> @Exp@ [prec 65 gather (e)] .   *** a[...s...]: whole array with step s
+  op ... : -> @Exp@ .   *** a[...]: the whole array
   op _?_|_ : @Exp@ @Exp@ @Exp@ -> @Exp@ [prec 60 gather (e e E)] .
 
   *** blocks and statements
@@ -58,12 +69,20 @@ fmod QSHARP-SURFACE-SIGN is
   op tuple`(_`) : @Allocs@ -> @AllocT@ .
   op use_=_; : @Exp@ @AllocT@ -> @Stmt@ .
   ops let_=_; mutable_=_; set_=_; set_+=_; set_-=_; set_*=_; : @Token@ @Exp@ -> @Stmt@ .
+  *** declarations with a type, and conditional expressions after =
+  ops let_:_=_; mutable_:_=_; : @Token@ @Type@ @Exp@ -> @Stmt@ .
+  op use_:_=_; : @Token@ @Type@ @Alloc@ -> @Stmt@ .
+  *** if as an expression, after = (the lexer writes it ifexp)
+  op ifexp___ : @Exp@ @Block@ @Else@ -> @Exp@ [prec 60] .
   *** assignments without set
-  ops _=_; _+=_; _-=_; _*=_; : @Token@ @Exp@ -> @Stmt@ .
+  ops _=_; _+=_; _-=_; _*=_; _/=_; set_/=_; : @Token@ @Exp@ -> @Stmt@ .
   *** tuple patterns in let, mutable and for
   ops let_=_; mutable_=_; : @Exp@ @Exp@ -> @Stmt@ .
   op for_in__ : @Exp@ @Exp@ @Block@ -> @Stmt@ [prec 75] .
   op fail_; : @Exp@ -> @Stmt@ .
+  *** fail without ; as the last item of a block
+  op `{fail_`} : @Exp@ -> @Block@ .
+  op `{_fail_`} : @Stmts@ @Exp@ -> @Block@ .
   op _; : @Exp@ -> @Stmt@ [prec 70] .
   op return_; : @Exp@ -> @Stmt@ .
   op if__ : @Exp@ @Block@ -> @Stmt@ [prec 75] .
@@ -111,12 +130,12 @@ fmod QSHARP-SURFACE-SIGN is
   op controlled__; : @AdjKw@ @Gen@ -> @Spec@ .
 
   *** declarations
-  op operation_`(_`):__ : @Token@ @Params@ @Type@ @Body@ -> @Decl@ [prec 0] .
-  op operation_`(`):__ : @Token@ @Type@ @Body@ -> @Decl@ [prec 0] .
-  op operation_`(_`):_is__ : @Token@ @Params@ @Type@ @Chars@ @Body@ -> @Decl@ [prec 0] .
-  op operation_`(`):_is__ : @Token@ @Type@ @Chars@ @Body@ -> @Decl@ [prec 0] .
-  op function_`(_`):__ : @Token@ @Params@ @Type@ @Block@ -> @Decl@ [prec 0] .
-  op function_`(`):__ : @Token@ @Type@ @Block@ -> @Decl@ [prec 0] .
+  op operation_`(_`):__ : @Token@ @Params@ @Type@ @Body@ -> @Decl@ [prec 0 gather (& & & &)] .
+  op operation_`(`):__ : @Token@ @Type@ @Body@ -> @Decl@ [prec 0 gather (& & &)] .
+  op operation_`(_`):_is__ : @Token@ @Params@ @Type@ @Chars@ @Body@ -> @Decl@ [prec 0 gather (& & & & &)] .
+  op operation_`(`):_is__ : @Token@ @Type@ @Chars@ @Body@ -> @Decl@ [prec 0 gather (& & & &)] .
+  op function_`(_`):__ : @Token@ @Params@ @Type@ @Block@ -> @Decl@ [prec 0 gather (& & & &)] .
+  op function_`(`):__ : @Token@ @Type@ @Block@ -> @Decl@ [prec 0 gather (& & &)] .
   sort @Attr@ .
   op @EntryPoint`(`) : -> @Attr@ .
   op __ : @Attr@ @Decl@ -> @Decl@ [prec 40] .
@@ -176,7 +195,8 @@ fmod QSHARP-META-GRAMMARS is
      'while 'repeat 'until 'fixup 'return 'namespace 'open 'import 'is
      'Adj 'Ctl 'Adjoint 'Controlled 'body 'adjoint 'controlled 'self 'auto 'invert 'distribute 'intrinsic 'within 'apply 'and 'or 'not 'Qubit 'Unit 'Int 'Bool 'Result 'Double 'Pauli 'String
      '== '!= '< '<= '> '>= '+ '- '* '+= '-= '= '; '`, ': '.. '`( '`)
-     '`[ '`] '`{ '`} '@EntryPoint 'tuple 'fail '... '? '| '/ '% '*= '=> '-> .
+     '`[ '`] '`{ '`} '@EntryPoint 'tuple 'fail '... '? '| '/ '% '*= '=> '->
+     '^ '&&& '||| '^^^ '<<< '>>> '~~~ 'ifexp '/= .
 
   op QSHARP-GRAMMAR : -> FModule [memo] .
   eq QSHARP-GRAMMAR =

@@ -40,15 +40,16 @@ mod QSHARP-SEMANTICS is
   vars V V' Wa Wb Wc : Value .
   vars N N1 N2 N3 NN : Nat .
   vars Env Env' Old : Env .
-  vars R1 R2 S1 S2 : Rat .
+  vars R1 R2 Rs S1 S2 : Rat .
   vars E E1 E2 E3 : Exp .
   vars Ps Ps' : Params .
+  vars Str Str' : String .
   vars QS QS' : Qubit .
   vars Pr Pr' : Prob .
   vars Q Q' Qc : Qid .
   var Cl : Callable .
   var NL : NatList .
-  vars I1 I2 : Int .
+  vars I1 I2 I3 : Int .
   vars St W : Stmt .
   var Vc : Vector .
   var A : Alloc .
@@ -135,11 +136,80 @@ mod QSHARP-SEMANTICS is
   op plus : Exp Exp -> Exp .
   eq plus(I1, I2) = I1 + I2 .
   eq plus(arr(EL), arr(EL')) = arr(EL, EL') .
+  eq plus(str(Str), str(Str')) = str(Str + Str') .
   eq ev(_-_(E1, E2), Env) = _-_(ev(E1, Env), ev(E2, Env)) .
   eq ev(E1 * E2, Env) = ev(E1, Env) * ev(E2, Env) .
   eq ev(- E, Env) = -_(ev(E, Env)) .
   eq ev(E1 quo E2, Env) = ev(E1, Env) quo ev(E2, Env) .
   eq ev(E1 rem E2, Env) = ev(E1, Env) rem ev(E2, Env) .
+  eq ev(E1 pow E2, Env) = pw(ev(E1, Env), ev(E2, Env)) .
+  eq ev(E1 band E2, Env) = ev(E1, Env) band ev(E2, Env) .
+  eq ev(E1 bor E2, Env) = ev(E1, Env) bor ev(E2, Env) .
+  eq ev(E1 bxor E2, Env) = ev(E1, Env) bxor ev(E2, Env) .
+  eq ev(E1 shl E2, Env) = ev(E1, Env) shl ev(E2, Env) .
+  eq ev(E1 shr E2, Env) = ev(E1, Env) shr ev(E2, Env) .
+  eq ev(bnot(E), Env) = bnot(ev(E, Env)) .
+  eq ev(toStr(E), Env) = str(tostr(ev(E, Env))) .
+  eq ev(lam(Ps, Ss), Env) = clo(Ps, Ss, Env) .
+
+  *** power, on integers and on Double values with an integer exponent
+  op pw : Exp Exp -> Exp .
+  eq pw(I1, N) = I1 ^ N .
+  eq pw(dbl(R1, 0), dbl(N, 0)) = dbl(R1 ^ N, 0) .
+  ceq pw(dbl(R1, 0), dbl(I1, 0)) = dbl(1 / (R1 ^ abs(I1)), 0)
+   if I1 < 0 /\
+      R1 =/= 0 .
+  *** exponents k/2, when the square root is rational
+  ceq pw(dbl(R1, 0), dbl(R2, 0)) = pw(dbl(Rs, 0), dbl(2 * R2, 0))
+   if not (R2 :: Int) /\
+      (2 * R2) :: Int /\
+      Rs := sqrtQ(R1) .
+
+  op sqrtQ : Rat ~> Rat .
+  ceq sqrtQ(N) = isqrt(N)
+   if isqrt(N) * isqrt(N) == N .
+  ceq sqrtQ(N1 / N2) = isqrt(N1) / isqrt(N2)
+   if isqrt(N1) * isqrt(N1) == N1 /\
+      isqrt(N2) * isqrt(N2) == N2 .
+
+  *** integer square root, by Newton's method
+  op isqrt : Nat -> Nat .
+  op $isqrt : Nat Nat -> Nat .
+  eq isqrt(0) = 0 .
+  eq isqrt(s N) = $isqrt(s N, s N) .
+  eq $isqrt(N1, N) =
+     if (N1 + N quo N1) quo 2 < N1 then $isqrt((N1 + N quo N1) quo 2, N) else N1 fi .
+
+  *** bitwise operators on integers
+  eq I1 band I2 = I1 & I2 .
+  eq I1 bor I2 = I1 | I2 .
+  eq I1 bxor I2 = I1 xor I2 .
+  eq I1 shl N = I1 << N .
+  eq I1 shr N = I1 >> N .
+  *** a negative shift goes in the other direction
+  ceq I1 shl I2 = I1 >> abs(I2)
+   if I2 < 0 .
+  ceq I1 shr I2 = I1 << abs(I2)
+   if I2 < 0 .
+  eq bnot(I1) = ~ I1 .
+
+  *** decimal digits of a natural number (string of CONVERSION is ambiguous
+  *** here, because AS4QC declares another one)
+  op ntos : Nat -> String .
+  eq ntos(N) =
+     if N < 10 then char(48 + N) else ntos(N quo 10) + char(48 + (N rem 10)) fi .
+
+  *** text of a value in an interpolated string
+  op tostr : Exp -> String .
+  eq tostr(I1) =
+     if I1 < 0 then "-" + ntos(abs(I1)) else ntos(abs(I1)) fi .
+  eq tostr(true) = "true" .
+  eq tostr(false) = "false" .
+  eq tostr(Zero) = "Zero" .
+  eq tostr(One) = "One" .
+  eq tostr(unit) = "()" .
+  eq tostr(str(Str)) = Str .
+  eq tostr(E) = "?" [owise] .
   eq ev(cond(E, E1, E2), Env) =
      if ev(E, Env) == (true).QBool then ev(E1, Env) else ev(E2, Env) fi .
   eq ev(E1 lt E2, Env) = ev(E1, Env) lt ev(E2, Env) .
@@ -190,10 +260,27 @@ mod QSHARP-SEMANTICS is
   eq ev(sliceStep(E, E1, E2, E3), Env) =
      slcStep(ev(E, Env), ev(E1, Env), ev(E2, Env), ev(E3, Env)) .
   eq ev(rep(E1, E2), Env) = arr(repl(ev(E1, Env), ev(E2, Env))) .
+  eq ev(rng(E1, E2, E3), Env) = arr(rngL(ev(E1, Env), ev(E2, Env), ev(E3, Env))) .
+
+  op rngL : Exp Exp Exp -> ExpList .
+  ceq rngL(I1, I2, I3) =
+      if I1 > I3 then noE else (I1, rngL(I1 + I2, I2, I3)) fi
+   if I2 > 0 .
+  ceq rngL(I1, I2, I3) =
+      if I1 < I3 then noE else (I1, rngL(I1 + I2, I2, I3)) fi
+   if I2 < 0 .
 
   op slcStep : Exp Exp Exp Exp -> Exp .
   ceq slcStep(arr(EL), N1, s N, N2) = arr(stepL(drop(EL, N1), s N, sd(N2 + 1, N1)))
    if N1 <= N2 .
+
+  *** a negative step goes from the first index down to the last one
+  ceq slcStep(arr(EL), N1, I1, N2) = arr(stepD(EL, N1, abs(I1), N2))
+   if I1 < 0 .
+
+  op stepD : ExpList Int Nat Int -> ExpList .
+  eq stepD(EL, I1, s N, I2) =
+     if I1 < I2 then noE else (nth(EL, abs(I1)), stepD(EL, _-_(I1, s N), s N, I2)) fi .
 
   op stepL : ExpList Nat Nat -> ExpList .   *** every k-th element of the first m
   eq stepL(EL, s N, 0) = noE .
@@ -228,6 +315,11 @@ mod QSHARP-SEMANTICS is
   *** operations as values: an identifier that is not a variable denotes an operation
   op opv : Callable -> Value [ctor] .
 
+  *** lambdas: closures with the environment in which they are created,
+  *** called through the callable cv
+  op clo : Params Stmts Env -> Value [ctor] .
+  op cv : Value -> Callable [ctor] .
+
   op evC : Call Env -> Call .
   eq evC(Cl(EL), Env) = rc(Cl, Env)(evL(EL, Env)) .
 
@@ -235,6 +327,8 @@ mod QSHARP-SEMANTICS is
   op rc : Callable Env -> Callable .
   ceq rc(Q, Env) = Cl
    if opv(Cl) := look(Q, Env) .
+  ceq rc(Q, Env) = cv(clo(Ps, Ss, Env'))
+   if clo(Ps, Ss, Env') := look(Q, Env) .
   eq rc(Adjoint Cl, Env) = Adjoint rc(Cl, Env) .
   eq rc(Controlled Cl, Env) = Controlled rc(Cl, Env) .
   eq rc(Cl, Env) = Cl [owise] .
@@ -434,6 +528,62 @@ mod QSHARP-SEMANTICS is
   eq {(code: (invoke(Q(EL)) S)) (env: Env) (decls: ((operation Q(Ps) : T { Ss }) D)) R} =
      {(code: (Ss frame(Env) S)) (env: bindP(Ps, EL))
       (decls: ((operation Q(Ps) : T { Ss }) D)) R} .
+
+  *** calls to closures: the body runs with the parameters on top of the
+  *** environment of the closure
+  eq {(code: (invoke(cv(clo(Ps, Ss, Env'))(EL)) S)) (env: Env) R} =
+     {(code: (Ss frame(Env) S)) (env: (bindP(Ps, EL) & Env')) R} .
+
+  *** library functions of Std.Arrays, Std.Convert, and Std.Math
+  eq {(code: (invoke('AbsI(I1)) S)) R} = {(code: (val(abs(I1)) S)) R} .
+  eq {(code: (invoke('MaxI(I1, I2)) S)) R} = {(code: (val(max(I1, I2)) S)) R} .
+  eq {(code: (invoke('MinI(I1, I2)) S)) R} = {(code: (val(min(I1, I2)) S)) R} .
+  eq {(code: (invoke('IsEmpty(arr(EL))) S)) R} = {(code: (val(tb(EL == noE)) S)) R} .
+  eq {(code: (invoke('Reversed(arr(EL))) S)) R} = {(code: (val(arr(revL(EL))) S)) R} .
+  eq {(code: (invoke('Enumerated(arr(EL))) S)) R} = {(code: (val(arr(enumL(EL, 0))) S)) R} .
+  eq {(code: (invoke('BoolArrayAsInt(arr(EL))) S)) R} = {(code: (val(bitsInt(EL, true)) S)) R} .
+  eq {(code: (invoke('ResultArrayAsInt(arr(EL))) S)) R} = {(code: (val(bitsInt(EL, One)) S)) R} .
+  eq {(code: (invoke('IntAsBoolArray(I1, N)) S)) R} = {(code: (val(arr(intBits(I1, N))) S)) R} .
+  *** ApplyXorInPlace(n, qs): X on the qubits of qs whose bit of n is 1
+  eq {(code: (invoke('ApplyXorInPlace(I1, arr(Cs))) S)) R} =
+     {(code: (xorS(I1, Cs) val(unit) S)) R} .
+  eq invoke(Adjoint 'ApplyXorInPlace(EL)) = invoke('ApplyXorInPlace(EL)) .
+  *** Mapped(f, a) and Fold(f, s, a), with f an operation or a closure
+  eq {(code: (invoke('Mapped(V, arr(EL))) S)) (env: Env) R} =
+     {(code: ((let '$mf = V ;) (mutable '$mr = [noE] ;)
+              (for '$mx in arr(EL) {
+                 (let '$my = _`(_`)('$mf, '$mx) ;)
+                 (set '$mr = '$mr plus ['$my] ;) })
+              (return '$mr ;) frame(Env) S))
+      (env: Env) R} .
+  eq {(code: (invoke('Fold(V, V', arr(EL))) S)) (env: Env) R} =
+     {(code: ((let '$ff = V ;) (mutable '$fs = V' ;)
+              (for '$fx in arr(EL) {
+                 set '$fs = _`(_`)('$ff, ('$fs, '$fx)) ; })
+              (return '$fs ;) frame(Env) S))
+      (env: Env) R} .
+
+  op revL : ExpList -> ExpList .
+  eq revL(noE) = noE .
+  eq revL((E, EL)) = revL(EL), E .
+
+  op enumL : ExpList Nat -> ExpList .
+  eq enumL(noE, N) = noE .
+  eq enumL((E, EL), N) = tup((N, E)), enumL(EL, s N) .
+
+  *** little-endian integer of an array of bits, with V as the bit 1
+  op bitsInt : ExpList Value -> Int .
+  eq bitsInt(noE, V) = 0 .
+  eq bitsInt((E, EL), V) = (if E == V then 1 else 0 fi) + 2 * bitsInt(EL, V) .
+
+  op intBits : Int Nat -> ExpList .
+  eq intBits(I1, 0) = noE .
+  eq intBits(I1, s N) = tb(I1 rem 2 == 1), intBits(I1 quo 2, N) .
+
+  op xorS : Int ExpList -> Stmts .
+  eq xorS(I1, noE) = skip .
+  eq xorS(I1, (V, Cs)) =
+     (if I1 rem 2 == 1 then ('X(V) ;) else skip fi) xorS(I1 quo 2, Cs) .
 
   *** intrinsics that reduce to other statements
   eq {(code: (invoke('ResetAll(arr((V, EL)))) S)) R} =
@@ -709,7 +859,6 @@ mod QSHARP-SEMANTICS is
   op _;;_ : IntSeq IntSeq -> IntSeq [ctor assoc id: nilI] .
   op upto : Int Int -> IntSeq .
   vars IS1 IS2 : IntSeq .
-  var I3 : Int .
 
   eq upto(I1, I2) =
      if I1 > I2 then nilI else I1 ;; upto(I1 + 1, I2) fi .

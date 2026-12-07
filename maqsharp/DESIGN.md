@@ -109,7 +109,8 @@ or `return 'F(...) ;`. Hence conditions are pure, and the grammar guarantees it.
      is commutative and cannot be used for arrays).
 6. **Lexer details.** Grouping parentheses with a comma at the top level are tuples: the lexer
    writes the keyword `tuple` in front of them, which avoids ambiguities with Maude's own
-   parentheses. It also removes attributes (`@Test()`) and the `$` of interpolated strings.
+   parentheses. It also removes attributes (`@Test()`) and rewrites interpolated strings `$"a{e}b"` as
+   `("a" + $str(e) + "b")`; `$str` becomes `tostr`, and `+` on strings concatenates.
 7. **Library operations.** `Measure` (joint measurement in a product of Pauli bases) is given by
    two rules, `Measure-Zero` and `Measure-One`, in `QSHARP-SEMANTICS`: `_.MP` in `MAQ-STATE`
    rotates the measured qubits to the Z basis (H for X; Sdg and H for Y), joins their blocks,
@@ -259,8 +260,8 @@ would cause parsing ambiguities.
    LTL without fairness: termination properties of RUS loops fail because of paths with
    probability 0. Fairness or a probabilistic logic is still missing.
 3. Missing from the subset: rotations by angles other than multiples of pi/4 (pi/2 for Rx, Ry,
-   and controlled Rz), lambdas and partial
-   application, user-defined types. Inside a `Controlled`
+   and controlled Rz), `BigInt`, user-defined types and generics. Lambdas and partial application
+   are closures (`lam`, `clo`, `cv`); the front end turns `F(_, e)` into a lambda. Inside a `Controlled`
    it is not checked that the body does not measure, which Q# forbids. Calls inside
    expressions are only supported through the front end, which extracts them into temporaries,
    and not in the condition of a `while`.

@@ -3,6 +3,8 @@
 namespace Extensions {
     import Std.Diagnostics.*;
     import Std.Arrays.*;
+    import Std.Convert.*;
+    import Std.Math.*;
 
     // tuples as values and types, use of a tuple of qubits, implicit return
     operation BellTuple() : (Result, Result) {
@@ -145,5 +147,61 @@ namespace Extensions {
         let r = MResetZ(b);
         ResetAll([a, m]);
         (r, Digits(((1, 2), 3), 4))
+    }
+
+    // lambdas and partial application, of functions and of operations
+    function AddPair(x : Int, y : Int) : Int { x + y }
+
+    operation Lambdas() : (Int, Int, Result, Result) {
+        let inc = x -> x + 1;
+        let add10 = AddPair(_, 10);
+        let flip = q => X(q);
+        let rot = R1(PI() / 2.0, _);
+        use (a, b) = (Qubit(), Qubit());
+        H(a);
+        rot(a);
+        rot(a);
+        H(a);
+        flip(a);
+        H(b);
+        (inc(1), add10(5), MResetZ(a), MResetZ(b))
+    }
+
+    // bitwise operators, powers, hexadecimal and binary literals, typed
+    // declarations, division assignment, and ranges with a negative step
+    operation BitsAndRanges() : (Int, Int, Int, Result) {
+        let a : Int = 0x0F &&& 0b1010;
+        let b = (a ||| (1 <<< 4)) ^^^ (~~~(-4));
+        mutable s = 0;
+        for i in 10..-3..0 {
+            s += i;
+        }
+        mutable d = 100;
+        d /= 7;
+        use q = Qubit();
+        if (b >>> 1) % 2 == 1 {
+            H(q);
+        }
+        (b, 2 ^ 10 + s, d, MResetZ(q))
+    }
+
+    // if as an expression, interpolated strings, and higher-order functions
+    // and conversions of the library
+    operation HigherOrder() : (String, Int, Int, Int) {
+        use qs = Qubit[3];
+        ApplyToEach(H, qs);
+        let rs = MResetEachZ(qs);
+        let n = ResultArrayAsInt(rs);
+        let parity = if n % 2 == 0 { "even" } else { "odd" };
+        let bits = Mapped(r -> r == One, rs);
+        let ones = Fold((acc, x) -> acc + (x ? 1 | 0), 0, bits);
+        let rev = BoolArrayAsInt(Reversed(bits));
+        mutable w = 0;
+        for (i, x) in Enumerated(bits) {
+            if x {
+                w += i;
+            }
+        }
+        ($"{parity}-{ones}", rev, w, MaxI(n, 3))
     }
 }

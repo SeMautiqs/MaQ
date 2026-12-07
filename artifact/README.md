@@ -1,4 +1,4 @@
-# Artifact for "MaQ#: Executing and Verifying Q# Programs in Maude" (SPIN 2027)
+# Artifact for "MaQ#: Exact Execution and Model Checking of Q# Programs in Maude" (SPIN 2027)
 
 DOI: [10.5281/zenodo.24466579](https://doi.org/10.5281/zenodo.24466579)
 

@@ -48,7 +48,7 @@ def classify(path):
         if "Error:" in out:
             return "error: " + out.split("Error:")[1].split("\n")[0].strip()
         return "other"
-    if "Main" not in out.split("Operations:")[1].split("\n")[0].split():
+    if "Main" not in out.split("Operations:")[1].split("Q#>")[0].split():
         return "loaded (no Main)"
     out = maude(f"open {path}\nrun Main\nq\n")
     if out == "TIMEOUT":

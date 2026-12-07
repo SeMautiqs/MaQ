@@ -28,6 +28,10 @@ fmod QSHARP-SYNTAX is
   *** values of type Double, kept exact as r + s pi with r, s rational
   op dbl : Rat Rat -> Value [ctor] .
   op toD : Exp -> Exp [ctor] .     *** IntAsDouble
+  *** strings, only to be passed around, compared, and concatenated, and
+  *** the conversion used by interpolated strings
+  op str : String -> Value [ctor] .
+  op toStr : Exp -> Exp [ctor] .
 
   *** pure expressions
   op _+_ : Exp Exp -> Exp [ditto] .
@@ -36,6 +40,9 @@ fmod QSHARP-SYNTAX is
   op -_ : Exp -> Exp [ditto] .
   op _quo_ : Exp Exp -> Exp [ditto] .
   op _rem_ : Exp Exp -> Exp [ditto] .
+  *** power (^) and bitwise operators (&&&, |||, ^^^, <<<, >>>, ~~~)
+  ops _pow_ _band_ _bor_ _bxor_ _shl_ _shr_ : Exp Exp -> Exp [ctor] .
+  op bnot : Exp -> Exp [ctor] .
   op cond : Exp Exp Exp -> Exp [ctor] .   *** c ? a | b
   *** + of Q# as written in source files: integer addition or array
   *** concatenation; unlike INT's +, it is not commutative
@@ -62,6 +69,8 @@ fmod QSHARP-SYNTAX is
   *** slices with a step a[i..s..j], and repeated arrays [v, size = n]
   op sliceStep : Exp Exp Exp Exp -> Exp [ctor] .
   op rep : Exp Exp -> Exp [ctor] .
+  *** the integers of the range a..s..b, as an array
+  op rng : Exp Exp Exp -> Exp [ctor] .
 
   *** argument lists
   op noE : -> ExpList [ctor] .
@@ -134,6 +143,8 @@ fmod QSHARP-SYNTAX is
   op noP : -> Params [ctor] .
   op ptup : Params -> Param [ctor] .   *** tuple pattern in the parameters
   op _,_ : Params Params -> Params [ctor assoc id: noP] .
+  *** lambdas and partial applications: parameters and body
+  op lam : Params Stmts -> Exp [ctor] .
 
   *** declarations
   sorts Decl Decls .

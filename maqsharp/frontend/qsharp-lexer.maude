@@ -4,7 +4,10 @@
 ***   - turns newlines and tabs into spaces
 ***   - surrounds Q# operators with spaces, trying the two-character ones
 ***     first: == != <= >= .. += -= *= =>
-***   - leaves string literals "..." untouched
+***   - leaves string literals "..." untouched, and turns an interpolated
+***     string $"a{e}b" into ( "a" + $str ( e ) + "b" )
+***   - keeps the sign of an exponent together with its number (1.5e-3) and
+***     drops the comma before a closing parenthesis, as in (0, )
 *** A lone dot separates nothing, so Std.Math and 1.0 are preserved.
 
 fmod QSHARP-LEXER is
@@ -14,15 +17,26 @@ fmod QSHARP-LEXER is
   vars I J : Nat .
 
   op lex : String -> String .
-  eq lex(S) = $lex(S, 0, "") .
+  eq lex(S) = ifexp($lex(S, 0, "")) .
+
+  *** an if right after = is an expression: it is written ifexp
+  op ifexp : String -> String .
+  ceq ifexp(S) = ifexp(substr(S, 0, I) + " = ifexp " + substr(S, I + 7, length(S)))
+   if I := find(S, " =  if ", 0) .
+  eq ifexp(S) = S [owise] .
+
+  op ops3 : String -> Bool .
+  eq ops3(S) =
+     S == "&&&" or S == "|||" or S == "^^^" or S == "<<<" or S == ">>>" or S == "~~~" .
 
   op ops2 : String -> Bool .
   eq ops2(C2) =
      C2 == "==" or C2 == "!=" or C2 == "<=" or C2 == ">=" or C2 == ".."
-     or C2 == "+=" or C2 == "-=" or C2 == "*=" or C2 == "=>" .
+     or C2 == "+=" or C2 == "-=" or C2 == "*=" or C2 == "=>" or C2 == "->"
+     or C2 == "/=" .
 
   op ops1 : String -> Bool .
-  eq ops1(C1) = find("+-*/%<>=!;,:()[]{}?|", C1, 0) =/= notFound .
+  eq ops1(C1) = find("+-*/%<>=!;,:()[]{}?|^", C1, 0) =/= notFound .
 
   op blank : String -> Bool .
   eq blank(C1) = C1 == "\n" or C1 == "\t" or C1 == "\r" .
@@ -39,8 +53,12 @@ fmod QSHARP-LEXER is
       if J :: Nat then $lex(S, J, Acc + " ") else Acc fi
    if J := find(S, "\n", I) .
   eq $lexAt(S, I, Acc, C1, "//") = Acc [owise] .
-  *** strings; the $ of interpolated strings is dropped
-  eq $lexAt(S, I, Acc, "$", "$\"") = $lex(S, I + 1, Acc) .
+  *** interpolated strings: $"a{e}b" is rewritten in the input as the
+  *** expression "a" + $str(e) + "b" in parentheses, which is then lexed as usual
+  ceq $lexAt(S, I, Acc, "$", "$\"") =
+      $lex(substr(S, 0, I) + "(" + interp(substr(S, I + 2, sd(J, I + 2))) + ")"
+           + substr(S, J + 1, length(S)), I, Acc)
+   if J := endq(S, I + 2, 0) .
   ceq $lexAt(S, I, Acc, "\"", C2) = $lex(S, J + 1, Acc + " " + substr(S, I, sd(J + 1, I)) + " ")
    if J := find(S, "\"", I + 1) .
   *** a grouping parenthesis (not the one of a call) with a comma at the top level
@@ -54,12 +72,59 @@ fmod QSHARP-LEXER is
   *** open ranges: ...
   ceq $lexAt(S, I, Acc, ".", "..") = $lex(S, I + 3, Acc + " ... ")
    if substr(S, I, 3) == "..." .
+  *** the sign of an exponent: 1.5e-3
+  ceq $lexAt(S, I, Acc, C1, C2) = $lex(S, I + 1, Acc + C1)
+   if C1 == "-" or C1 == "+" /\
+      expo(Acc) .
+  *** a comma before a closing parenthesis, as in the one-element tuple (0, )
+  ceq $lexAt(S, I, Acc, ",", C2) = $lex(S, I + 1, Acc + " ")
+   if nextChar(S, I + 1) == ")" .
+  *** three-character operators
+  ceq $lexAt(S, I, Acc, C1, C2) = $lex(S, I + 3, Acc + " " + substr(S, I, 3) + " ")
+   if ops3(substr(S, I, 3)) .
   *** two- and one-character operators, spaces and everything else
   eq $lexAt(S, I, Acc, C1, C2) =
       if ops2(C2) then $lex(S, I + 2, Acc + " " + C2 + " ")
       else if ops1(C1) then $lex(S, I + 1, Acc + " " + C1 + " ")
       else if blank(C1) then $lex(S, I + 1, Acc + " ")
       else $lex(S, I + 1, Acc + C1) fi fi fi [owise] .
+
+  *** the closing quote of an interpolated string, skipping the quotes of the
+  *** strings inside braces
+  op endq : String Nat Nat ~> Nat .
+  ceq endq(S, I, J) = $endq(S, I, J, substr(S, I, 1))
+   if I < length(S) .
+
+  op $endq : String Nat Nat String ~> Nat .
+  eq $endq(S, I, 0, "\"") = I .
+  eq $endq(S, I, J, "{") = endq(S, I + 1, s J) .
+  eq $endq(S, I, s J, "}") = endq(S, I + 1, J) .
+  eq $endq(S, I, J, C1) = endq(S, I + 1, J) [owise] .
+
+  *** contents of an interpolated string: "a" + $str(e) + "b"
+  op interp : String -> String .
+  ceq interp(S) = "\"" + substr(S, 0, I) + "\" + $str(" + substr(S, I + 1, sd(J, I + 1))
+                  + ") + " + interp(substr(S, J + 1, length(S)))
+   if I := find(S, "{", 0) /\
+      J := find(S, "}", I) .
+  eq interp(S) = "\"" + S + "\"" [owise] .
+
+  *** the text Acc ends in a number with an exponent mark, as 1.5e
+  op expo : String -> Bool .
+  eq expo(Acc) =
+     (lastChar(Acc, length(Acc)) == "e" or lastChar(Acc, length(Acc)) == "E")
+     and substr(Acc, sd(length(Acc), 1), 1) =/= " "
+     and digit(substr(lastWord(Acc, length(Acc)), 0, 1)) .
+
+  op digit : String -> Bool .
+  eq digit(C1) = C1 >= "0" and C1 <= "9" .
+
+  *** next non-blank character from position I
+  op nextChar : String Nat -> String .
+  eq nextChar(S, I) =
+     if I >= length(S) then ""
+     else if substr(S, I, 1) == " " or blank(substr(S, I, 1)) then nextChar(S, I + 1)
+     else substr(S, I, 1) fi fi .
 
   *** the parenthesis after the text Acc opens the arguments of a call
   op callParen : String -> Bool .

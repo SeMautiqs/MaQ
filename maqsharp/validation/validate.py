@@ -76,6 +76,11 @@ def norm(v):
     s = s.replace("Result.", "").replace("tup", "").replace("arr", "")
     s = s.replace("[", "(").replace("]", ")").replace(" ", "").replace("noE", "")
     s = re.sub(r"\btrue\b", "True", re.sub(r"\bfalse\b", "False", s))
+    # strings: str("x") in Maude, 'x' in Python
+    s = re.sub(r'str\("([^"]*)"\)', r"\1", s).replace("'", "")
+    # Double values: dbl(r,0) in Maude, a float in Python
+    s = re.sub(r"dbl\((-?\d+)(?:/(\d+))?,0\)",
+               lambda m: repr(int(m.group(1)) / int(m.group(2) or 1)), s)
     return {"unit": "()", "None": "()"}.get(s, s)
 
 

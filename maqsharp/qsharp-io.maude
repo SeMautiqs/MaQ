@@ -67,6 +67,7 @@ fmod QSHARP-PROCESSING is
   vars M MC : Module .
   vars Ty Ty' : Type .
   var AtS : AttrSet .
+  var Ctx : Context .
   var Cn : Constant .
   var V' : Variable .
   var RS : RuleSet .
@@ -302,7 +303,7 @@ fmod QSHARP-PROCESSING is
   eq ok(Src) = "\n" + Src + "\n" .
 
   *** ---------- exact distribution of results ----------
-  *** The execution TREE is traversed, not the graph: with metaApply rule by
+  *** The execution TREE is traversed, not the graph: with metaXapply rule by
   *** rule, two branches reaching the same configuration are not merged.
   *** The mode with probabilities must be used, and each leaf adds its prob: to
   *** the result it returns. Exploration stops after MAX rewrite steps and the
@@ -318,11 +319,12 @@ fmod QSHARP-PROCESSING is
   eq succs(M, L QIL, T) = succsL(M, L, T, 0), succs(M, QIL, T) .
 
   op succsL : Module Qid Term Nat -> TermList .
-  eq succsL(M, L, T, I) = $succsL(M, L, T, I, metaApply(M, T, L, none, I)) .
+  *** the rules apply inside the braces of the configuration, hence metaXapply
+  eq succsL(M, L, T, I) = $succsL(M, L, T, I, metaXapply(M, T, L, none, 0, unbounded, I)) .
 
-  op $succsL : Module Qid Term Nat ResultTriple? -> TermList .
+  op $succsL : Module Qid Term Nat Result4Tuple? -> TermList .
   eq $succsL(M, L, T, I, failure) = empty .
-  eq $succsL(M, L, T, I, {T', Ty, S}) = T', succsL(M, L, T, s I) .
+  eq $succsL(M, L, T, I, {T', Ty, S, Ctx}) = T', succsL(M, L, T, s I) .
 
   *** component of a configuration {(c1) (c2) ...}
   op comp : Qid Term ~> Term .
@@ -570,10 +572,14 @@ fmod QSHARP-PROCESSING is
 
   op wrapRls : RuleSet -> RuleSet .
   eq wrapRls(none) = none .
+  *** the rules of the semantics only mention the fields they use; here they
+  *** are completed with the braces and a variable for the other fields
   eq wrapRls((rl T => T' [AtS] .) RS) =
-     (rl '<_`,_>[T, 's_['$fuel:Nat]] => '<_`,_>[T', '$fuel:Nat] [AtS] .) wrapRls(RS) .
+     (rl '<_`,_>['`{_`}['__[T, '$rest:Comps]], 's_['$fuel:Nat]]
+      => '<_`,_>['`{_`}['__[T', '$rest:Comps]], '$fuel:Nat] [AtS] .) wrapRls(RS) .
   eq wrapRls((crl T => T' if Cd [AtS] .) RS) =
-     (crl '<_`,_>[T, 's_['$fuel:Nat]] => '<_`,_>[T', '$fuel:Nat] if Cd [AtS] .) wrapRls(RS) .
+     (crl '<_`,_>['`{_`}['__[T, '$rest:Comps]], 's_['$fuel:Nat]]
+      => '<_`,_>['`{_`}['__[T', '$rest:Comps]], '$fuel:Nat] if Cd [AtS] .) wrapRls(RS) .
 
   op $bltl : Nat Term -> String .
   eq $bltl(MAX, 'true.Bool) =

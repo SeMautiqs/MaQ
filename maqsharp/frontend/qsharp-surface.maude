@@ -36,8 +36,9 @@ fmod QSHARP-SURFACE-SIGN is
   op _.._ : @Exp@ @Exp@ -> @Exp@ [prec 65 gather (e e)] .
   op _.._.._ : @Exp@ @Exp@ @Exp@ -> @Exp@ [prec 65 gather (e e e)] .   *** ranges with a step
   op `[_`, size = _`] : @Exp@ @Exp@ -> @Exp@ .   *** repeated arrays [v, size = n]
-  op _... : @Exp@ -> @Exp@ [prec 65] .   *** open ranges, used in array slices
-  op ..._ : @Exp@ -> @Exp@ [prec 65] .
+  op _... : @Exp@ -> @Exp@ [prec 65 gather (e)] .   *** open ranges, used in array slices
+  op ..._ : @Exp@ -> @Exp@ [prec 65 gather (e)] .
+  op ..._... : @Exp@ -> @Exp@ [prec 65 gather (e)] .   *** a[...s...]: whole array with step s
   op _?_|_ : @Exp@ @Exp@ @Exp@ -> @Exp@ [prec 60 gather (e e E)] .
 
   *** blocks and statements

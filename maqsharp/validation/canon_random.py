@@ -4,7 +4,8 @@ For random vectors v of 1 to 3 qubits with coefficients in Z[w], checks that
 canonQ gives the same block for v and for c v, where c is a random nonzero
 element of Z[w] times a random unit w^j (1+sqrt 2)^k, and that a scaled
 product of a one-qubit vector and a vector of 1 or 2 qubits is split into the
-canonical forms of its factors.
+canonical forms of its factors. Only one-qubit factors are split: a product of
+two entangled groups of qubits stays in one block.
 
 Usage: python3 validation/canon_random.py [seed] [pairs]   (default 1 250)
 """

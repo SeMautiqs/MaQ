@@ -164,6 +164,11 @@ fmod QSHARP-TRANSLATE is
   ceq hx('_`[_`][A, '..._[B]], N) = h(seq(P1, P2), 'sliceTo[E1, E2], N2)
    if h(P1, E1, N1) := hx(A, N) /\
       h(P2, E2, N2) := hx(B, N1) .
+
+  ceq hx('_`[_`][A, '..._...[B]], N) =
+      h(seq(P1, P2), 'sliceStep[E1, '0.Zero, E2, '_-_['Length[E1], 's_['0.Zero]]], N2)
+   if h(P1, E1, N1) := hx(A, N) /\
+      h(P2, E2, N2) := hx(B, N1) .
   *** conditional expression
   ceq hx('_?_|_[A, B, C], N) = h(seq(P1, seq(P2, P)), 'cond[E1, E2, E], N3)
    if h(P1, E1, N1) := hx(A, N) /\

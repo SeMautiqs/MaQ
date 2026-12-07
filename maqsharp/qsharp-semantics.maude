@@ -161,6 +161,11 @@ mod QSHARP-SEMANTICS is
   eq len(noE) = 0 .
   eq len((E, EL)) = s len(EL) .
   eq _`[_`](arr(EL), N) = nth(EL, N) .
+
+  *** negative indices count from the end, as in the QDK
+  ceq _`[_`](arr(EL), I1) = nth(EL, sd(len(EL), abs(I1)))
+   if I1 < 0 /\
+      abs(I1) <= len(EL) .
   eq Length(arr(EL)) = len(EL) .
   eq ev([EL], Env) = arr(evL(EL, Env)) .
   eq ev(_`[_`](E1, E2), Env) = _`[_`](ev(E1, Env), ev(E2, Env)) .
@@ -199,6 +204,10 @@ mod QSHARP-SEMANTICS is
   op slc : Exp Exp Exp -> Exp .
   op slcFrom : Exp Exp -> Exp .
   eq slc(arr(EL), N1, N2) = arr(take(drop(EL, N1), sd(N2 + 1, N1))) .
+
+  *** a[...-1], e.g., a[...k - 1] with k = 0, is empty
+  ceq slc(arr(EL), N1, I1) = arr(noE)
+   if I1 < 0 .
   eq slcFrom(arr(EL), N1) = arr(drop(EL, N1)) .
 
   ops take drop : ExpList Nat -> ExpList .

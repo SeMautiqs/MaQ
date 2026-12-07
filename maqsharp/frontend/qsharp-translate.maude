@@ -307,6 +307,12 @@ fmod QSHARP-TRANSLATE is
    if h(P1, E1, N1) := hx(A, N) /\
       h(P2, E2, N2) := hx(B, N1) /\
       sr(Ss, N3) := trB(Blk, N2) .
+  *** IndexRange(a) is the range 0 .. Length(a) - 1
+  ceq trS('for_in__['token[X], '_`(_`)['token[F], A], Blk], N) =
+      sr(seq(P, 'for_in_.._`{_`}[qc(X), '0.Zero, '_-_['Length[E], 's_['0.Zero]], Ss]), N2)
+   if base(F) == 'IndexRange /\
+      h(P, E, N1) := hx(A, N) /\
+      sr(Ss, N2) := trB(Blk, N1) .
   ceq trS('for_in__['token[X], A, Blk], N) =
       sr(seq(P, 'for_in_`{_`}[qc(X), E, Ss]), N2)
    if h(P, E, N1) := hx(A, N) /\

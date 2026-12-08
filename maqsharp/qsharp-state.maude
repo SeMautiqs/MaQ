@@ -182,10 +182,12 @@ fmod MAQ-STATE is
 
   *** ---------- bits of a ket, by qubit index ----------
   op bitAt : NatList Ket Nat ~> Bit .
-  eq bitAt(N1 NL, B K, N) = if N1 == N then B else bitAt(NL, K, N) fi .
+  eq bitAt(N NL, B K, N) = B .
+  eq bitAt(N1 NL, B K, N) = bitAt(NL, K, N) [owise] .
 
   op setBit : NatList Ket Nat Bit -> Ket .
-  eq setBit(N1 NL, B' K, N, B) = if N1 == N then B K else B' setBit(NL, K, N, B) fi .
+  eq setBit(N NL, B' K, N, B) = B K .
+  eq setBit(N1 NL, B' K, N, B) = B' setBit(NL, K, N, B) [owise] .
   eq setBit(nil, eps, N, B) = eps .
 
   op dropBit : NatList Ket Nat -> Ket .
@@ -264,14 +266,12 @@ fmod MAQ-STATE is
   eq dr2C(X + Y) = dr2C(X) + dr2C(Y) .
 
   op scale : Vector -> Vector .
-  ceq scale(V) = scale(divV(V, G))
+  *** the Boolean condition and the gcd are computed once
+  ceq scale(V) =
+      if G > 1 then scale(divV(V, G))
+      else (if r2V(V) then scale(dr2V(V)) else zscale(V) fi) fi
    if tuplesOk(V) /\
-      G := gcdV(V) /\
-      G > 1 .
-  ceq scale(V) = scale(dr2V(V))
-   if tuplesOk(V) /\
-      gcdV(V) == 1 /\
-      r2V(V) .
+      G := gcdV(V) .
   eq scale(V) = zscale(V) [owise] .
 
   *** ---------- gcd in Z[w] ----------
@@ -298,6 +298,7 @@ fmod MAQ-STATE is
      tmul(tmul((I1, I4, - I3, I2), (I1, - I2, I3, - I4)), (I1, - I4, - I3, - I2)) .
 
   op nrm : Cpx -> Int .
+  eq nrm((I1,0,0,0)) = _*_(_*_(I1, I1), _*_(I1, I1)) .
   ceq nrm(X) = Z1
    if (Z1,Z2,Z3,Z4) := tmul(X, cofac(X)) .
 
@@ -447,34 +448,40 @@ fmod MAQ-STATE is
   eq gcdN(K, N) = 1 .
   eq gcdN(K + V, N) = 1 .
   eq gcdN(X . K, N) = gcdNC(X, N) .
-  eq gcdN((X . K) + V, N) =
-     if gcdNC(X, N) == 1 then 1 else gcdN(V, gcdNC(X, N)) fi .
+  ceq gcdN((X . K) + V, N) =
+      if M == 1 then 1 else gcdN(V, M) fi
+   if M := gcdNC(X, N) .
   eq gcdNC((I1,I2,I3,I4), N) = gcd(nrm((I1,I2,I3,I4)), N) .
   eq gcdNC((I1,I2,I3,I4) * C, N) = gcd(nrm((I1,I2,I3,I4)), N) .
-  eq gcdNC(X + A00, N) =
-     if gcdNC(X, N) == 1 then 1 else gcdNC(A00, gcdNC(X, N)) fi .
+  ceq gcdNC(X + A00, N) =
+      if M == 1 then 1 else gcdNC(A00, M) fi
+   if M := gcdNC(X, N) .
   eq gcdNC(X, N) = 1 [owise] .
 
   op zscale : Vector -> Vector .
+  *** the Boolean condition and the gcd of the norms are computed once
   ceq zscale(V) =
-      if nrm(Y) > 1 then (if divsZ(V, Y) then unitN(divZ(V, Y)) else unitN(V) fi)
-      else unitN(V) fi
-   if tuplesOk(V) /\
-      V =/= zeroV /\
-      gcdN(V, 0) > 1 /\
-      Y := gcdT(V, (0,0,0,0)) .
-  ceq zscale(V) =
-      unitN(V)
-   if tuplesOk(V) /\
-      V =/= zeroV /\
-      gcdN(V, 0) == 1 .
+      if M == 1 then unitN(V)
+      else zscale2(V, gcdT(V, (0,0,0,0))) fi
+   if V =/= zeroV /\
+      tuplesOk(V) /\
+      M := gcdN(V, 0) .
   eq zscale(V) = V [owise] .
+
+  op zscale2 : Vector Cpx -> Vector .
+  eq zscale2(V, Y) =
+     if nrm(Y) > 1 then (if divsZ(V, Y) then unitN(divZ(V, Y)) else unitN(V) fi)
+     else unitN(V) fi .
 
   *** global phase: the coefficient of the smallest ket, if concrete, is
   *** rotated by the power of w that makes it lexicographically largest
   op _<k_ : Ket Ket -> Bool .
+  *** lexicographic order on kets of the same length, by matching: no Boolean
+  *** connectives, since this is the comparison of every sort of a vector
   eq eps <k K = K =/= eps .
-  eq (B K1) <k (B' K2) = (B == |0> and B' == |1>) or (B == B' and K1 <k K2) .
+  eq (|0> K1) <k (|1> K2) = true .
+  eq (|1> K1) <k (|0> K2) = false .
+  eq (B K1) <k (B K2) = K1 <k K2 .
   eq K <k eps = false .
 
   op minKet : Vector -> Ket .
@@ -747,9 +754,30 @@ fmod MAQ-STATE is
   op gvT : NatList NatList Nat Gate Cpx Ket -> Vector .
   eq gvT(NL, CsN, N, Gt, X, K) =
      if allOnes(NL, K, CsN)
-     then ((X * ent(Gt, |0>, bitAt(NL, K, N))) . setBit(NL, K, N, |0>))
-        + ((X * ent(Gt, |1>, bitAt(NL, K, N))) . setBit(NL, K, N, |1>))
-     else (X * scl(Gt)) . K fi .
+     then gvB(NL, N, Gt, X, K, bitAt(NL, K, N))
+     else mulE(X, scl(Gt)) . K fi .
+
+  op gvB : NatList Nat Gate Cpx Ket Bit -> Vector .   *** the bit of the target
+  eq gvB(NL, N, Gt, X, K, B) =
+     (mulE(X, ent(Gt, |0>, B)) . setBit(NL, K, N, |0>))
+   + (mulE(X, ent(Gt, |1>, B)) . setBit(NL, K, N, |1>)) .
+
+  *** product by an entry of a gate: for 0, 1, Sqrt(2), and the powers of w
+  *** up to sign (all the entries of the gates up to their scale), it is a
+  *** permutation of the integers with signs, without the 16 products of the
+  *** general product of tuples
+  op mulE : Cpx Cpx -> Cpx .
+  eq mulE((I1,I2,I3,I4), (0,0,0,0)) = (0,0,0,0) .
+  eq mulE((I1,I2,I3,I4), (1,0,0,0)) = (I1,I2,I3,I4) .
+  eq mulE((I1,I2,I3,I4), (-1,0,0,0)) = (- I1, - I2, - I3, - I4) .
+  eq mulE((I1,I2,I3,I4), (0,1,0,0)) = (- I4, I1, I2, I3) .
+  eq mulE((I1,I2,I3,I4), (0,-1,0,0)) = (I4, - I1, - I2, - I3) .
+  eq mulE((I1,I2,I3,I4), (0,0,1,0)) = (- I3, - I4, I1, I2) .
+  eq mulE((I1,I2,I3,I4), (0,0,-1,0)) = (I3, I4, - I1, - I2) .
+  eq mulE((I1,I2,I3,I4), (0,0,0,1)) = (- I2, - I3, - I4, I1) .
+  eq mulE((I1,I2,I3,I4), (0,0,0,-1)) = (I2, I3, I4, - I1) .
+  eq mulE((I1,I2,I3,I4), (0,1,0,-1)) = (_-_(I2, I4), _+_(I1, I3), _+_(I2, I4), _-_(I3, I1)) .
+  eq mulE(X, Y) = X * Y [owise] .
 
   *** U on target N with controls CsN (all in |1>)
   op applyU : Qubit NatList Nat Gate -> Qubit .

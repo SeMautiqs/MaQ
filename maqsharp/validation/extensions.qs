@@ -204,4 +204,27 @@ namespace Extensions {
         }
         ($"{parity}-{ones}", rev, w, MaxI(n, 3))
     }
+
+    // partial applications passed as operations, with Adjoint and Controlled
+    // on the resulting closures (as in Grover's search of the Katas)
+    operation ReflectAbout(prep : Qubit[] => Unit is Adj + Ctl, qs : Qubit[]) : Unit is Adj + Ctl {
+        within {
+            Adjoint prep(qs);
+            ApplyToEachA(X, qs);
+        } apply {
+            Controlled Z(qs[1...], qs[0]);
+        }
+    }
+
+    operation PartialFunctors() : Bool[] {
+        use (c, qs) = (Qubit(), Qubit[2]);
+        let prep = ApplyToEachCA(H, _);
+        prep(qs);
+        ReflectAbout(prep, qs);
+        H(c);
+        Controlled prep([c], qs);
+        let rs = MResetEachZ(qs);
+        Reset(c);
+        ResultArrayAsBoolArray(rs)
+    }
 }

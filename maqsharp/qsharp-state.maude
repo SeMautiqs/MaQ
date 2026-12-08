@@ -166,10 +166,9 @@ fmod MAQ-STATE is
   var Gt : Gate .
   var Pj : Proj .
 
-  *** vectors: like terms are collected and zero terms removed
-  eq (X . K) + (Y . K) = (X + Y) . K .
-  eq K + (Y . K) = ((1,0,0,0) + Y) . K .
-  eq K + K = (2,0,0,0) . K .
+  *** vectors: zero terms are removed; like terms are collected by norm,
+  *** after the only operation that creates them (a gate), since an
+  *** equation that collects them makes every sum of many terms expensive
   eq (0,0,0,0) . K = zeroV .
   eq (1,0,0,0) . K = K .     *** a coefficient 1 is not written
   eq V + zeroV = V .
@@ -645,6 +644,54 @@ fmod MAQ-STATE is
   *** a single term is a product of basis states
   eq split(NL', NL, X . K) = split(NL', NL, K) .
 
+  *** ---------- collecting like terms ----------
+  *** the terms are put in a list, sorted by ket, and adjacent terms with the
+  *** same ket are added
+  sorts TEntry TEntries .
+  op te : Ket Cpx -> TEntry [ctor] .
+  op tnil : -> TEntries [ctor] .
+  op tcons : TEntry TEntries -> TEntries [ctor] .
+
+  vars TL1 TL2 : TEntries .
+  vars E1 E2 : TEntry .
+
+  op norm : Vector -> Vector .
+  op toT : Vector TEntries -> TEntries .
+  op fromT : TEntries -> Vector .
+  op collect : TEntries -> TEntries .
+  op lenT : TEntries -> Nat .
+  op dropT : Nat TEntries -> TEntries .
+  op msortT : Nat TEntries -> TEntries .   *** sorts the first N entries
+  op mergeT : TEntries TEntries -> TEntries .
+
+  eq norm(V) = fromT(collect(msortT(lenT(toT(V, tnil)), toT(V, tnil)))) .
+  eq toT(zeroV, TL1) = TL1 .
+  eq toT(K, TL1) = tcons(te(K, (1,0,0,0)), TL1) .
+  eq toT(X . K, TL1) = tcons(te(K, X), TL1) .
+  eq toT(K + V, TL1) = toT(V, tcons(te(K, (1,0,0,0)), TL1)) .
+  eq toT((X . K) + V, TL1) = toT(V, tcons(te(K, X), TL1)) .
+  eq fromT(tnil) = zeroV .
+  eq fromT(tcons(te(K, X), TL1)) = (X . K) + fromT(TL1) .
+  eq collect(tcons(te(K, X), tcons(te(K, Y), TL1))) = collect(tcons(te(K, X + Y), TL1)) .
+  eq collect(tcons(E1, TL1)) = tcons(E1, collect(TL1)) [owise] .
+  eq collect(tnil) = tnil .
+  eq lenT(tnil) = 0 .
+  eq lenT(tcons(E1, TL1)) = s lenT(TL1) .
+  eq dropT(0, TL1) = TL1 .
+  eq dropT(s N, tcons(E1, TL1)) = dropT(N, TL1) .
+  eq dropT(N, tnil) = tnil .
+  eq msortT(0, TL1) = tnil .
+  eq msortT(1, tcons(E1, TL1)) = tcons(E1, tnil) .
+  ceq msortT(N, TL1) = mergeT(msortT(N quo 2, TL1), msortT(sd(N, N quo 2), dropT(N quo 2, TL1)))
+   if N > 1 .
+  eq mergeT(tnil, TL2) = TL2 .
+  eq mergeT(TL1, tnil) = TL1 .
+  eq mergeT(tcons(te(K1, X), TL1), tcons(te(K2, Y), TL2)) =
+     if K2 <k K1
+     then tcons(te(K2, Y), mergeT(tcons(te(K1, X), TL1), TL2))
+     else tcons(te(K1, X), mergeT(TL1, tcons(te(K2, Y), TL2)))
+     fi .
+
   *** ---------- joining blocks ----------
   op tensor : Vector Vector -> Vector .
   eq tensor(zeroV, W) = zeroV .
@@ -710,7 +757,7 @@ fmod MAQ-STATE is
 
   op $applyU : Qubit NatList Nat Gate -> Qubit .
   ceq $applyU((q[NL]: V) QS, CsN, N, Gt) =
-      canonOn(CsN N, NL, gv(NL, CsN, N, Gt, expl(V))) QS
+      canonOn(CsN N, NL, norm(gv(NL, CsN, N, Gt, expl(V)))) QS
    if occurs(N, NL) .
 
   *** the usual intrinsics

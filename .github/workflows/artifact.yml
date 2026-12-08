@@ -1,0 +1,28 @@
+# Builds the artifact of the SPIN 2027 paper (Docker image and sources) with
+# artifact/make-artifact.sh, runs its smoke test without network, and keeps the
+# archive and its SHA256 checksum as a downloadable workflow artifact.
+name: SPIN 2027 artifact
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: true
+      - name: Build the image, run the smoke test, and assemble the archive
+        run: artifact/make-artifact.sh dist
+      - name: Checksum
+        run: cat dist/maqsharp-artifact.zip.sha256 >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: maqsharp-artifact
+          path: |
+            dist/maqsharp-artifact.zip
+            dist/maqsharp-artifact.zip.sha256
+          compression-level: 0
+          retention-days: 30

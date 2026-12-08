@@ -1,6 +1,6 @@
 """Differential testing of MaQ# against the Q# simulator on the Quantum Katas.
 
-For each exercise of the selected katas, the reference solution (Solution.qs) is
+For each exercise of the given katas (by default, all of them), the reference solution (Solution.qs) is
 called by generated test operations: one for each computational basis state of
 its input qubits, plus the same inputs in the Hadamard basis (H on every qubit
 before and after the call) and in the Y basis (H and S before the call, their
@@ -33,11 +33,14 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ARRAY_LEN = 2      # length of qubit-array parameters
 MAX_QUBITS = 4     # inputs are enumerated exhaustively up to this many qubits
 
-SELECTED = ["single_qubit_gates", "multi_qubit_gates", "multi_qubit_systems",
-            "preparing_states", "single_qubit_measurements", "multi_qubit_measurements",
-            "teleportation", "superdense_coding", "random_numbers", "deutsch_algo",
-            "deutsch_jozsa", "oracles", "marking_oracles", "grovers_search", "qec_shor",
-            "nonlocal_games", "distinguishing_states"]
+def all_katas(kdir):
+    """All the katas of the repository: those of index.json, in its order, then
+    the other folders with exercises (e.g., nonlocal_games, which is not listed)."""
+    import json
+    listed = json.load(open(os.path.join(kdir, "index.json")))
+    rest = sorted(d for d in os.listdir(kdir)
+                  if d not in listed and os.path.isdir(os.path.join(kdir, d)))
+    return listed + rest
 
 MAX_CLASSICAL = 4  # combinations of values of the classical parameters
 # values of the classical parameters; Bool[] arrays have the length of qubit arrays
@@ -256,7 +259,7 @@ def check_len(solution, name, ptypes, rtype, alen, shots):
 def main():
     kdir = sys.argv[1]
     shots = int(sys.argv[2]) if len(sys.argv) > 2 else 500
-    katas = sys.argv[3:] or SELECTED
+    katas = sys.argv[3:] or all_katas(kdir)
     agreeing = testable = total = 0
     for k in katas:
         for ex in sorted(os.listdir(os.path.join(kdir, k))):

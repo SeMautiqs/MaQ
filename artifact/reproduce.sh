@@ -2,14 +2,14 @@
 # Full reproduction of the results in the paper (about 1.5 hours).
 #   agreement with the simulator: about 15 minutes (each shot is a seeded run)
 #   coverage on the Q# samples: about 5 minutes
-#   seeded faults, AutoQ programs, and Shor's code: about 1 minute
-#   Quantum Katas: about 2 hours
+#   canonical form, verification, seeded faults, AutoQ programs, and Shor's code: about 2 minutes
+#   Quantum Katas: about 1 hour
 #   performance: about 10 minutes with the default limit of 120 s per run
 # Usage: artifact/reproduce.sh [shots] [time_limit_in_seconds] [max_n]
 set -e
 SHOTS=${1:-4000}
 LIMIT=${2:-120}
-NMAX=${3:-16}
+NMAX=${3:-10}
 cd "$(cd "$(dirname "$0")" && pwd)/../maqsharp"
 
 echo "== Agreement with the simulator ($SHOTS shots per operation)"
@@ -20,7 +20,15 @@ echo "== Coverage of the official Q# samples"
 python3 validation/samples.py "${QSHARP_REPO:-/opt/qsharp}" | tee /tmp/maq-samples.txt
 
 echo
-echo "== Seeded faults (all the checks must fail, except the third one)"
+echo "== Canonical form on 1800 random pairs"
+python3 validation/canon_random.py 1 900 | tee /tmp/maq-canon.txt
+
+echo
+echo "== Verification of the programs of the validation (all the checks must hold)"
+maude -no-banner -no-advise -allow-files qsharp-io.maude < validation/verification.txt | tee /tmp/maq-verification.txt
+
+echo
+echo "== Seeded faults (all the checks must fail)"
 maude -no-banner -no-advise -allow-files examples/symbolic.maude qsharp-io.maude < validation/faults.txt | tee /tmp/maq-faults.txt
 echo "== Seeded faults on the QDK simulator"
 python3 validation/faults_qdk.py | tee /tmp/maq-faults-qdk.txt

@@ -534,6 +534,20 @@ mod QSHARP-SEMANTICS is
   eq {(code: (invoke(cv(clo(Ps, Ss, Env'))(EL)) S)) (env: Env) R} =
      {(code: (Ss frame(Env) S)) (env: (bindP(Ps, EL) & Env')) R} .
 
+  *** Adjoint and Controlled of a closure (e.g., a partial application
+  *** passed as an operation): the body, whose returned call becomes a call
+  *** statement, is transformed as for a user-defined operation
+  op unret : Stmts -> Stmts .
+  eq unret(skip) = skip .
+  eq unret((return C ;) Ss) = (C ;) unret(Ss) .
+  eq unret(St Ss) = St unret(Ss) [owise] .
+  eq {(code: (invoke((Adjoint cv(clo(Ps, Ss, Env')))(EL)) S)) (env: Env) R} =
+     {(code: (adj(unret(Ss)) frame(Env) S)) (env: (bindP(Ps, EL) & Env')) R} .
+  eq {(code: (invoke((Controlled cv(clo(Ps, Ss, Env')))(arr(Cs), EL)) S)) (env: Env) R} =
+     {(code: (ctl(unret(Ss), Cs) frame(Env) S)) (env: (bindP(Ps, EL) & Env')) R} .
+  eq {(code: (invoke((Controlled Adjoint cv(clo(Ps, Ss, Env')))(arr(Cs), EL)) S)) (env: Env) R} =
+     {(code: (ctl(adj(unret(Ss)), Cs) frame(Env) S)) (env: (bindP(Ps, EL) & Env')) R} .
+
   *** library functions of Std.Arrays, Std.Convert, and Std.Math
   eq {(code: (invoke('AbsI(I1)) S)) R} = {(code: (val(abs(I1)) S)) R} .
   eq {(code: (invoke('MaxI(I1, I2)) S)) R} = {(code: (val(max(I1, I2)) S)) R} .
@@ -544,6 +558,13 @@ mod QSHARP-SEMANTICS is
   eq {(code: (invoke('BoolArrayAsInt(arr(EL))) S)) R} = {(code: (val(bitsInt(EL, true)) S)) R} .
   eq {(code: (invoke('ResultArrayAsInt(arr(EL))) S)) R} = {(code: (val(bitsInt(EL, One)) S)) R} .
   eq {(code: (invoke('IntAsBoolArray(I1, N)) S)) R} = {(code: (val(arr(intBits(I1, N))) S)) R} .
+  eq {(code: (invoke('ResultArrayAsBoolArray(arr(EL))) S)) R} = {(code: (val(arr(resBools(EL))) S)) R} .
+  eq {(code: (invoke('BoolArrayAsResultArray(arr(EL))) S)) R} = {(code: (val(arr(boolRess(EL))) S)) R} .
+  ops resBools boolRess : ExpList -> ExpList .
+  eq resBools(noE) = noE .
+  eq resBools((V, EL)) = tb(V == One), resBools(EL) .
+  eq boolRess(noE) = noE .
+  eq boolRess((V, EL)) = (if V == (true).QBool then One else Zero fi), boolRess(EL) .
   *** ApplyXorInPlace(n, qs): X on the qubits of qs whose bit of n is 1
   eq {(code: (invoke('ApplyXorInPlace(I1, arr(Cs))) S)) R} =
      {(code: (xorS(I1, Cs) val(unit) S)) R} .
@@ -944,6 +965,30 @@ mod QSHARP-SEMANTICS is
   eq {(code: (invoke((Controlled 'ApplyControlledOnBitString)(arr(Cs'), arr(EL), opv(Cl), arr(Cs), Wa)) S)) R} =
      {(code: (flipsBits(EL, Cs) ((Controlled Cl)(arr((Cs', take(Cs, len(EL)))), Wa) ;)
               flipsBits(EL, Cs) val(unit) S)) R} .
+
+  *** ApplyToEach and its variants as values, e.g., ApplyToEachCA(H, _): one
+  *** call per element (direct calls are already unfolded by the front end)
+  op eachS : Callable ExpList -> Stmts .
+  eq eachS(Cl, noE) = skip .
+  eq eachS(Cl, (V, EL)) = (Cl(V) ;) eachS(Cl, EL) .
+  op ctlEachS : ExpList Callable ExpList -> Stmts .   *** controls, op, targets
+  eq ctlEachS(Cs', Cl, noE) = skip .
+  eq ctlEachS(Cs', Cl, (V, EL)) = ((Controlled Cl)(arr(Cs'), V) ;) ctlEachS(Cs', Cl, EL) .
+  op eachQ : Qid -> Bool .
+  eq eachQ(Q) = Q == 'ApplyToEach or Q == 'ApplyToEachA or Q == 'ApplyToEachC
+                or Q == 'ApplyToEachCA .
+  ceq {(code: (invoke(Q(opv(Cl), arr(EL))) S)) R} =
+      {(code: (eachS(Cl, EL) val(unit) S)) R}
+   if eachQ(Q) .
+  ceq {(code: (invoke((Adjoint Q)(opv(Cl), arr(EL))) S)) R} =
+      {(code: (eachS(Adjoint Cl, revL(EL)) val(unit) S)) R}
+   if eachQ(Q) .
+  ceq {(code: (invoke((Controlled Q)(arr(Cs'), opv(Cl), arr(EL))) S)) R} =
+      {(code: (ctlEachS(Cs', Cl, EL) val(unit) S)) R}
+   if eachQ(Q) .
+  ceq {(code: (invoke((Controlled Adjoint Q)(arr(Cs'), opv(Cl), arr(EL))) S)) R} =
+      {(code: (ctlEachS(Cs', Adjoint Cl, revL(EL)) val(unit) S)) R}
+   if eachQ(Q) .
 
   *** Head, Tail, Rest, Most: parts of an array
   eq invoke('Head(arr((V, EL)))) = val(V) .

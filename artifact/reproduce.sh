@@ -3,7 +3,7 @@
 #   agreement with the simulator: about 15 minutes (each shot is a seeded run)
 #   coverage on the Q# samples: about 5 minutes
 #   canonical form, verification, seeded faults, AutoQ programs, and Shor's code: about 2 minutes
-#   Quantum Katas: about 1 hour
+#   Quantum Katas: about 1.5 hours
 #   performance: about 10 minutes with the default limit of 120 s per run
 # Usage: artifact/reproduce.sh [shots] [time_limit_in_seconds] [max_n]
 set -e

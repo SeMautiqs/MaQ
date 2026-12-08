@@ -67,12 +67,14 @@ or each part separately:
 |---|---|---|
 | Agreement with the simulator: the exact distributions computed by MaQ# agree with the QDK simulator on all 60 operations (Table 5, App. A) | `python3 validation/validate.py 4000` | ~15 min |
 | Coverage of existing code: 53 of the 72 official Q# samples run; 49 of them are compared with the simulator and agree | `python3 validation/samples.py /opt/qsharp` | ~5 min |
-| Coverage of existing code: 100 of the 108 testable Quantum Katas exercises agree with the simulator, and none disagrees (Table 6, App. B) | `python3 validation/katas.py /opt/qsharp/katas/content 1000` | ~2 h |
+| Coverage of existing code: 100 of the 108 testable Quantum Katas exercises agree with the simulator, and none disagrees (Table 6, App. B) | `python3 validation/katas.py /opt/qsharp/katas/content 1000` | ~1 h |
+| Canonical form: equal numeric blocks are syntactically equal (1,800 random pairs, Sect. 4) | `python3 validation/canon_random.py 1 900` | < 1 min |
+| Verification: superdense coding, entanglement swapping, Deutsch–Jozsa, Bernstein–Vazirani, and the exact success probability of Grover's search | `maude -no-banner -allow-files qsharp-io.maude < validation/verification.txt` | < 1 min |
 | Verification: the five seeded faults of Table 3 are detected | `maude -no-banner -allow-files examples/symbolic.maude qsharp-io.maude < validation/faults.txt` | < 1 min |
 | Verification: on the QDK simulator, the seeded faults show only for some inputs | `python3 validation/faults_qdk.py` | < 1 min |
 | Case study: Shor's code corrects every single-qubit error (84 checks) | `maude -no-banner -allow-files examples/symbolic.maude qsharp-io.maude < examples/shor-checks.txt` | < 1 min |
 | Scalability: the RUS programs of AutoQ 2.0, checked from a symbolic input (see `validation/autoq/README.md`) | `maude -no-banner -allow-files examples/symbolic.maude qsharp-io.maude < validation/autoq/checks.txt` | < 1 min |
-| Scalability on GHZ(n) and Grover(n) (Table 4) | `python3 perf/run_perf.py 120 16` | ~1 h |
+| Scalability on GHZ(n) and Grover(n) (Table 4) | `python3 perf/run_perf.py 120 10` | ~10 min |
 | Examples of the tool (Bell, teleportation with symbolic amplitudes, RUS, functors) | `./tests/run-tool.sh` | < 1 min |
 
 `validate.py` prints, for each operation, the largest |z| statistic, the total variation
@@ -104,7 +106,7 @@ limit per run in seconds, the largest n, and, optionally, a comma-separated list
 sizes of GHZ (by default 32, 64, and 128, the last row of GHZ in Table 4). Absolute times depend on the machine; the number
 of rewrites, the number of reachable states, the number of results and the success
 probability of Grover are deterministic and must coincide with the paper. To obtain a quick
-partial reproduction (about 5 minutes), use `python3 perf/run_perf.py 20 8`.
+partial reproduction (about 2 minutes), use `python3 perf/run_perf.py 20 8`.
 
 ## Using the tool on other programs
 

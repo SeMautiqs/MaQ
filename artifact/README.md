@@ -53,7 +53,7 @@ It runs the object-level tests (`tests/run-all.sh`) and a session of the interac
 SMOKE TEST PASSED
 ```
 
-## Full reproduction (about 1.5 hours)
+## Full reproduction (about 2 hours)
 
 Inside the container:
 

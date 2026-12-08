@@ -3,3 +3,9 @@
 dist
 **/__pycache__
 maqsharp/tmp*.qs
+results
+maqsharp/perf/results.csv
+maqsharp/perf/results.md
+maqsharp/perf/qrat-results.md
+maqsharp/perf/autoq-results.md
+**/.DS_Store

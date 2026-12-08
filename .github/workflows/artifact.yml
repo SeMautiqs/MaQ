@@ -26,3 +26,33 @@ jobs:
             dist/maqsharp-artifact.zip.sha256
           compression-level: 0
           retention-days: 30
+
+  # Tests the archive as it will be downloaded from Zenodo, on a fresh runner:
+  # checksum, docker load, and smoke test without network.
+  test:
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: maqsharp-artifact
+      - name: Checksum
+        run: sha256sum -c maqsharp-artifact.zip.sha256
+      - name: Unpack and load the image
+        run: |
+          unzip -q maqsharp-artifact.zip
+          ls -l maqsharp-artifact
+          docker load -i maqsharp-artifact/maqsharp-image.tar.gz
+      - name: Smoke test without network
+        run: docker run --rm --network none maqsharp:spin27 ../artifact/smoke-test.sh
+      - name: Quick checks without network
+        run: |
+          docker run --rm --network none maqsharp:spin27 sh -c '
+            python3 validation/canon_random.py 1 900 &&
+            test "$(maude -no-banner -no-advise -allow-files examples/symbolic.maude qsharp-io.maude < examples/shor-checks.txt | grep -c "holds in all")" = 84 &&
+            echo "Shor: 84 checks hold" &&
+            python3 perf/run_perf.py 20 6 none | grep "Grover(6) mc" | grep -q " 1906291 rewrites" &&
+            echo "Grover(6) mc: 1906291 rewrites, as in Table 4" &&
+            python3 validation/validate.py 100 | tail -1 | grep -q "ALL CASES PASS" &&
+            echo "validate.py (100 shots): ALL CASES PASS"'

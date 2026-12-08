@@ -128,7 +128,7 @@ New Q# files can be written to a directory mounted in the container, e.g.
 - `Warning: ... file not found`: Maude must be started from `/MaQ/maqsharp`, and `MAUDE_LIB`
   must point to the directory of its prelude (set to `/opt/maude` in the image).
 - `Error: syntax error at token ...` after `open`: the program uses a construct outside the
-  supported subset (e.g. strings, lambdas or user-defined types).
+  supported subset (e.g. user-defined types, generics, or `BigInt`).
 - A performance run reported as `timeout` exceeded the time limit; larger sizes of that
   analysis are then skipped. Increase the limit (first argument) to explore further.
 - Running without Docker: install Maude 3.5.1 (https://github.com/maude-lang/Maude/releases),

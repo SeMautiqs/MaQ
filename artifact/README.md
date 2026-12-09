@@ -5,7 +5,7 @@ DOI: [10.5281/zenodo.24466579](https://doi.org/10.5281/zenodo.24466579)
 This artifact contains MaQ#, an executable semantics of a subset of Q# in Maude, together
 with an interactive tool that reads Q# files and supports execution, exact outcome
 distributions, assertion checking on final states and LTL model checking.
-It reproduces the results of the evaluation of the paper (Sect. 7): the agreement with the
+It reproduces the results of the evaluation of the paper (Sect. 6): the agreement with the
 Microsoft Q# simulator, the coverage of existing Q# code, the verification examples, the seeded
 faults, the case study on Shor's code, and the performance measurements.
 
@@ -87,7 +87,7 @@ but every case must still pass (|z| ≤ 4).
 
 ### Claims not reproduced inside the container
 
-The comparisons with QRAT and AutoQ 2.0 in Sect. 7 (the running times of both tools on
+The comparisons with QRAT and AutoQ 2.0 in Sect. 6 (the running times of both tools on
 their examples) need those tools, which are not in the image: they must be downloaded
 and built, and the container has no network access. AutoQ does not build out of the box
 on macOS; `MaQ/artifact/autoq-macos.md` gives the steps we followed. The script

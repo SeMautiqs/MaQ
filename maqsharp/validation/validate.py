@@ -65,7 +65,8 @@ CASES = [
     ("validation/specializations.qs", "Specializations.",
      ["SelfAdjoint", "ExplicitAdjoint", "ExplicitControlled", "InvertControlled",
       "DistributeAdjoint", "ExplicitControlledAdjoint", "ControlledAdjointSelf",
-      "ControlledAdjointDistribute", "TwoControls", "GenerationDirectives"]),
+      "ControlledAdjointDistribute", "TwoControls", "GenerationDirectives",
+      "ControlledWithFunctions"]),
     ("examples/shor.qs", "Kata.", ["ShorAllErrors depth 100000"]),
 ]
 

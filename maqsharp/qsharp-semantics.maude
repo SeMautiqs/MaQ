@@ -652,15 +652,16 @@ mod QSHARP-SEMANTICS is
   eq revL(noE) = noE .
   eq revL((E, EL)) = revL(EL), E .
 
-  *** controlled version of a body: each call receives the controls
+  *** controlled version of a body: each call statement receives the controls.
+  *** Calls whose value is bound (let, mutable, set) are kept as they are: the
+  *** controlled version of an operation returns Unit, so they are calls to
+  *** functions (e.g., let length = Length(qs) in a body that is Adj + Ctl),
+  *** which Q# does not control
   op ctl : Stmts ExpList -> Stmts .
   op ctlS : Stmt ExpList -> Stmt .
   eq ctl(skip, Cs) = skip .
   eq ctl(St Ss, Cs) = ctlS(St, Cs) ctl(Ss, Cs) .
   eq ctlS(Cl(EL) ;, Cs) = (Controlled Cl)(arr(Cs), EL) ; .
-  eq ctlS(let Q = _`(_`)(Cl, EL) ;, Cs) = let Q = _`(_`)(Controlled Cl, (arr(Cs), EL)) ; .
-  eq ctlS(mutable Q = _`(_`)(Cl, EL) ;, Cs) = mutable Q = _`(_`)(Controlled Cl, (arr(Cs), EL)) ; .
-  eq ctlS(set Q = _`(_`)(Cl, EL) ;, Cs) = set Q = _`(_`)(Controlled Cl, (arr(Cs), EL)) ; .
   eq ctlS(if E { Ss1 } else { Ss2 }, Cs) = if E { ctl(Ss1, Cs) } else { ctl(Ss2, Cs) } .
   eq ctlS(for Q in E1 .. E2 { Ss }, Cs) = for Q in E1 .. E2 { ctl(Ss, Cs) } .
   eq ctlS(for Q in E { Ss }, Cs) = for Q in E { ctl(Ss, Cs) } .

@@ -116,7 +116,7 @@ python3 validation/katas.py QSHARP_REPO/katas/content      # differential testin
 ```
 
 The validation runs each operation on the QDK simulator and compares the observed frequencies with the exact
-distribution computed by MaQ#. All 60 operations currently agree, including Deutsch–Jozsa,
+distribution computed by MaQ#. All 61 operations currently agree, including Deutsch–Jozsa,
 Bernstein–Vazirani, Grover (2 and 3 qubits), superdense coding, entanglement swapping, the
 rotations of `validation/rotations.qs` (with a three-qubit QFT), the explicit specializations of
 `validation/specializations.qs`, Shor's nine-qubit code on all

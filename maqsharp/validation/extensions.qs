@@ -227,4 +227,21 @@ namespace Extensions {
         Reset(c);
         ResultArrayAsBoolArray(rs)
     }
+
+    // CheckZero and CheckAllZero do not measure: after the check on |+>, the
+    // second H brings the qubit back to |0> -> [true, false, true, false, false]
+    operation CheckZeroDiagnostics() : Bool[] {
+        use (q, qs) = (Qubit(), Qubit[2]);
+        let z0 = CheckZero(q);
+        H(q);
+        let zPlus = CheckZero(q);
+        H(q);
+        let zBack = CheckZero(q);
+        X(qs[1]);
+        let allZ = CheckAllZero(qs);
+        H(qs[0]);
+        let allZ2 = CheckAllZero([q, qs[0]]);
+        ResetAll([q] + qs);
+        [z0, zPlus, zBack, allZ, allZ2]
+    }
 }

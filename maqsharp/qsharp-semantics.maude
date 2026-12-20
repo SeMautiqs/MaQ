@@ -900,6 +900,21 @@ mod QSHARP-SEMANTICS is
    if {qstate: QS', prob: Pr'} := (QS).M(P1, N) /\
       Pr' =/= 0 .
 
+  *** CheckZero(q) and CheckAllZero(qs): diagnostics of Std.Diagnostics that
+  *** return true if the qubits are |0> with certainty. They do not measure and
+  *** do not change the state (the QDK simulator inspects its internal state);
+  *** the Quantum Katas use them to compare operations
+  op allZero : Qubit ExpList -> Bool .
+
+  eq {(qstate: QS) (code: (invoke('CheckZero(qb(N))) S)) R} =
+     {(qstate: QS) (code: (val(tb(allZero(QS, qb(N)))) S)) R} .
+  eq {(qstate: QS) (code: (invoke('CheckAllZero(arr(EL))) S)) R} =
+     {(qstate: QS) (code: (val(tb(allZero(QS, EL))) S)) R} .
+  eq allZero(QS, noE) = true .
+  ceq allZero(QS, (qb(N), EL)) =
+      Pr' == 0 and allZero(QS, EL)
+   if {qstate: QS', prob: Pr'} := (QS).M(P1, N) .
+
   *** Reset: measure and, if the result is One, apply X
   crl [Reset-Zero] : (qstate: QS) (code: (invoke('Reset(qb(N))) S)) (prob: Pr)
    =>                (qstate: QS') (code: (val(unit) S)) (prob: (Pr .* Pr'))

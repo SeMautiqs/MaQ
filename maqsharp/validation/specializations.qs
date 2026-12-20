@@ -1,4 +1,5 @@
 namespace Specializations {
+  import Std.Arrays.*;
   // explicit specializations whose bodies differ from the generated ones,
   // so that the result tells which one is used
   operation A(q : Qubit) : Unit is Adj + Ctl {
@@ -57,4 +58,21 @@ namespace Specializations {
   operation TwoControls() : Result { use cs = Qubit[2]; use q = Qubit(); X(cs[0]); Controlled CA(cs, q); Controlled Adjoint CA(cs, q); ResetAll(cs); return MResetZ(q); }
   // generation directives only -> One
   operation GenerationDirectives() : Result { use (c, q) = (Qubit(), Qubit()); X(c); Controlled Adjoint AutoAll([c], q); Reset(c); return MResetZ(q); }
+  // generated controlled specialization of a body that calls functions
+  // (Rest, Length): only the operation calls are controlled
+  operation GhzRest(qs : Qubit[]) : Unit is Adj + Ctl {
+    let n = Length(qs);
+    H(qs[0]);
+    for q in Rest(qs) { CNOT(qs[0], q); }
+  }
+  // control in |+>: 0 with probability 1/2, 4 and 7 with probability 1/4 each
+  operation ControlledWithFunctions() : Int {
+    use c = Qubit();
+    use qs = Qubit[2];
+    H(c);
+    Controlled GhzRest([c], qs);
+    let r = (M(c) == One ? 4 | 0) + (M(qs[0]) == One ? 2 | 0) + (M(qs[1]) == One ? 1 | 0);
+    ResetAll([c] + qs);
+    return r;
+  }
 }

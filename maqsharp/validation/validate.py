@@ -58,7 +58,7 @@ CASES = [
      ["BellTuple", "TuplePatterns", "Arrays", "EachQubit", "OperationArgument",
       "PauliParities", "ControlledOnInt", "FailNotReached", "Shadowing",
       "TupleParameters", "Lambdas", "BitsAndRanges", "HigherOrder",
-      "PartialFunctors"]),
+      "PartialFunctors", "CheckZeroDiagnostics"]),
     ("validation/rotations.qs", "Rotations.",
      ["RzInterference", "RxRyEntangled", "ControlledRz", "ControlledR1",
       "ControlledRxRy", "AdjointAndR", "AngleLoop", "QFT3", "QFT3Inverse"]),

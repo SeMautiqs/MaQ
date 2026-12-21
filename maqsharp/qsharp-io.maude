@@ -136,15 +136,15 @@ fmod QSHARP-PROCESSING is
 
   *** initial terms
   op initRun : Term Qid -> Term .
-  eq initRun(P, F) = 'run[P, qcon(F)] .
+  eq initRun(P, F) = 'run[P, qcon(entry(F, opNamesL(P)))] .
 
   op initRunNP : Term Qid -> Term .
-  eq initRunNP(P, F) = 'runNP[P, qcon(F)] .
+  eq initRunNP(P, F) = 'runNP[P, qcon(entry(F, opNamesL(P)))] .
 
   op initWith : Qid Term Qid Term Term -> Term .
   *** the initial state given by the user is put in canonical form
   eq initWith(Q, P, F, Ar, Qs) =
-     Q[P, qcon(F), Ar, 'canonQ[Qs], 'nextFree['canonQ[Qs]]] .
+     Q[P, qcon(entry(F, opNamesL(P))), Ar, 'canonQ[Qs], 'nextFree['canonQ[Qs]]] .
 
   *** final state pattern
   op finalPat : -> Term .

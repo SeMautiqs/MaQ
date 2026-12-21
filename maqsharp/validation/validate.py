@@ -67,6 +67,7 @@ CASES = [
       "DistributeAdjoint", "ExplicitControlledAdjoint", "ControlledAdjointSelf",
       "ControlledAdjointDistribute", "TwoControls", "GenerationDirectives",
       "ControlledWithFunctions"]),
+    ("validation/namespaces.qs", "Namespaces.", ["SameNames", "QualifiedValues"]),
     ("examples/shor.qs", "Kata.", ["ShorAllErrors depth 100000"]),
 ]
 

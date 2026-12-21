@@ -139,7 +139,8 @@ fmod QSHARP-SURFACE-SIGN is
   sort @Attr@ .
   op @EntryPoint`(`) : -> @Attr@ .
   op __ : @Attr@ @Decl@ -> @Decl@ [prec 40] .
-  ops import_; open_; : @TokenList@ -> @Decl@ .
+  ops import_; open_; export_; : @TokenList@ -> @Decl@ .
+  op internal_ : @Decl@ -> @Decl@ .
   op __ : @Decls@ @Decls@ -> @Decls@ [assoc] .
   op namespace_`{_`} : @Token@ @Decls@ -> @Decl@ .
 endfm
@@ -192,7 +193,7 @@ fmod QSHARP-META-GRAMMARS is
   op keywords : -> QidList .
   eq keywords =
      'operation 'function 'let 'mutable 'set 'use 'if 'elif 'else 'for 'in
-     'while 'repeat 'until 'fixup 'return 'namespace 'open 'import 'is
+     'while 'repeat 'until 'fixup 'return 'namespace 'open 'import 'export 'internal 'is
      'Adj 'Ctl 'Adjoint 'Controlled 'body 'adjoint 'controlled 'self 'auto 'invert 'distribute 'intrinsic 'within 'apply 'and 'or 'not 'Qubit 'Unit 'Int 'Bool 'Result 'Double 'Pauli 'String
      '== '!= '< '<= '> '>= '+ '- '* '+= '-= '= '; '`, ': '.. '`( '`)
      '`[ '`] '`{ '`} '@EntryPoint 'tuple 'fail '... '? '| '/ '% '*= '=> '->

@@ -92,7 +92,11 @@ holds in such a state unless it is final.
   `releaseFailed`, which is reported in the same way.
 - The diagnostics `CheckZero` and `CheckAllZero`, which say whether qubits are in |0⟩ with certainty
   without measuring them (the Quantum Katas use them to compare operations).
-- Other diagnostics (`Message`, `DumpMachine`), attributes, `namespace` and `import` are ignored.
+- Namespaces: names are resolved as in Q#, with qualified names (also as values), `open` and
+  `import` (of namespaces and of items, also with `as`) and the current namespace. A callable
+  keeps its name unless another namespace declares one with the same name; then it is called
+  `N::X` (`run N.X` also finds it). `internal` and `export` are accepted and ignored.
+- Other diagnostics (`Message`, `DumpMachine`) and attributes are ignored.
 
 - Strings and interpolated strings (`$"a{e}b"`), lambdas (`x -> e`, `q => H(q)`), partial application
   (`F(_, 1)`), bitwise operators (`&&& ||| ^^^ ~~~ <<< >>>`), `^`, hexadecimal, octal and binary
@@ -118,7 +122,7 @@ python3 validation/katas.py QSHARP_REPO/katas/content      # differential testin
 ```
 
 The validation runs each operation on the QDK simulator and compares the observed frequencies with the exact
-distribution computed by MaQ#. All 62 operations currently agree, including Deutsch–Jozsa,
+distribution computed by MaQ#. All 64 operations currently agree, including Deutsch–Jozsa,
 Bernstein–Vazirani, Grover (2 and 3 qubits), superdense coding, entanglement swapping, the
 rotations of `validation/rotations.qs` (with a three-qubit QFT), the explicit specializations of
 `validation/specializations.qs`, Shor's nine-qubit code on all

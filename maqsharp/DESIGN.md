@@ -95,7 +95,12 @@ or `return 'F(...) ;`. Hence conditions are pure, and the grammar guarantees it.
      In `repeat-until`, the prologue of the condition is placed at the end of the body.
    - A call in the condition of a `while` is rejected, because the condition is re-evaluated in each iteration.
    - `elif` becomes `else { if }` and `set x -= e` becomes `set x = x - e`.
-   - `function` becomes `operation`; `namespace`, `import`, `@EntryPoint()` and characteristics (`is Adj + Ctl`) are ignored.
+   - Names are resolved first (`resolve`): qualified names, with namespace aliases, then the
+     current namespace, the items imported in it and the namespaces opened or imported in it.
+     A callable keeps its name X unless another namespace declares a callable X too; then it
+     is called `N::X`. Other names (library callables, variables) do not change, and the
+     semantics never sees a namespace.
+   - `function` becomes `operation`; `@EntryPoint()`, `internal`, `export` and characteristics (`is Adj + Ctl`) are ignored.
    - `Fact(c, msg)` becomes `assert c ;`, which ends the execution with `assertionFailed` if c
      is false. Calls to `Message`, `DumpMachine` and `DumpRegister` are dropped; qualified names
      (`Std.Diagnostics.DumpMachine`) keep only their last component.

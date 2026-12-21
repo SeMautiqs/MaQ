@@ -9,7 +9,8 @@
 ***     It is not supported in while, since the condition is re-evaluated: left untranslated.
 ***   - elif  ->  else { if ... }
 ***   - set x -= e  ->  set x = x - e
-***   - function  ->  operation;  is Adj + Ctl, @EntryPoint, import and namespace are ignored
+***   - function  ->  operation;  is Adj + Ctl, @EntryPoint, internal and export are ignored
+***   - namespaces: names are resolved first (see namespaces below)
 ***
 *** This module imports only META-LEVEL: QSHARP-SYNTAX cannot coexist with
 *** META-LEVEL because Qid < Exp makes _,_ and _[_] clash with those of META-TERM.
@@ -110,9 +111,10 @@ fmod QSHARP-TRANSLATE is
 
   op baseQ : Qid -> Qid .
   eq baseQ(Q) =
-     if rfind(string(Q), ".", length(string(Q))) == notFound then Q
+     if find(string(Q), "::", 0) =/= notFound then Q     *** resolved name, see namespaces
+     else if rfind(string(Q), ".", length(string(Q))) == notFound then Q
      else qid(substr(string(Q), s rfind(string(Q), ".", length(string(Q))),
-                     length(string(Q)))) fi .
+                     length(string(Q)))) fi fi .
 
   *** calls that are ignored: diagnostics and messages
   op ignored : Qid -> Bool .
@@ -582,7 +584,158 @@ fmod QSHARP-TRANSLATE is
   eq trD('namespace_`{_`}[X, T]) = trD(T) .
   eq trD('__[A, NeTL]) = '__[trD(A), trD(tail('__, A, NeTL))] .
 
+  eq trD('internal_[T]) = trD(T) .
+  eq trD('export_;[T]) = 'noD.Decls .
+
+  *** ---------- namespaces ----------
+  *** Names are resolved before the translation, as in Q#: qualified names (also
+  *** with namespace aliases), then the current namespace, the items imported in it
+  *** and the namespaces opened or imported in it. A callable X declared in a
+  *** namespace N keeps the name X, unless another namespace declares a callable X
+  *** too: then it is called N::X. Other names, such as library callables and
+  *** variables, do not change.
+
+  vars DL OL AL IL QL' : QidList .
+  var Q'' : Qid .
+  var Sc : Scope .
+  vars Ns Ns' : String .
+
+  *** current namespace, opened namespaces, namespace aliases (alias namespace ...)
+  *** and imported items (name callable ...)
+  sort Scope .
+  op sc : String QidList QidList QidList -> Scope [ctor] .
+
+  op declOps : -> QidList .
+  eq declOps =
+     'operation_`(_`):__ 'operation_`(`):__ 'operation_`(_`):_is__ 'operation_`(`):_is__
+     'function_`(_`):__ 'function_`(`):__ .
+
+  op qual : String Qid -> Qid .
+  eq qual(Ns, Q) = if Ns == "" then Q else qid(Ns + "." + string(Q)) fi .
+
+  *** namespace of a qualified name
+  op nsOf : Qid -> String .
+  eq nsOf(Q) =
+     if rfind(string(Q), ".", length(string(Q))) == notFound then ""
+     else substr(string(Q), 0, rfind(string(Q), ".", length(string(Q)))) fi .
+
+  *** full names of the declared callables
+  op decls : Term String -> QidList .
+  eq decls('namespace_`{_`}['token[X], T], Ns) = decls(T, string(downTerm(X, 'err))) .
+  eq decls('__[A, NeTL], Ns) = decls(A, Ns) decls(tail('__, A, NeTL), Ns) .
+  eq decls('internal_[A], Ns) = decls(A, Ns) .
+  ceq decls(Q['token[F], TL], Ns) = qual(Ns, downTerm(F, 'err))
+   if Q in declOps .
+  eq decls(T, Ns) = nil [owise] .
+
+  *** names declared in more than one namespace
+  op clash : Qid QidList -> Bool .
+  eq clash(Q, DL) = count(Q, DL) > 1 .
+
+  op count : Qid QidList -> Nat .
+  eq count(Q, Q' QL) = if baseQ(Q') == Q then s count(Q, QL) else count(Q, QL) fi .
+  eq count(Q, nil) = 0 .
+
+  *** final name of a declared callable
+  op fin : Qid QidList -> Qid .
+  eq fin(Q, DL) =
+     if clash(baseQ(Q), DL) and nsOf(Q) =/= ""
+     then qid(nsOf(Q) + "::" + string(baseQ(Q)))
+     else baseQ(Q) fi .
+
+  *** open and import declarations of a namespace (not of the nested ones)
+  op imps : Term QidList Scope -> Scope .
+  eq imps('__[A, NeTL], DL, Sc) = imps(tail('__, A, NeTL), DL, imps(A, DL, Sc)) .
+  eq imps('open_;['tokenList[T]], DL, Sc) = impL(downTerm(T, (nil).QidList), DL, Sc) .
+  eq imps('import_;['tokenList[T]], DL, Sc) = impL(downTerm(T, (nil).QidList), DL, Sc) .
+  eq imps(T, DL, Sc) = Sc [owise] .
+
+  *** clauses separated by commas: tokens of the current clause, then the rest
+  op impL : QidList QidList Scope -> Scope .
+  eq impL(QL, DL, Sc) = impS(QL, nil, DL, Sc) .
+
+  op impS : QidList QidList QidList Scope -> Scope .
+  eq impS(Q QL, QL', DL, Sc) =
+     if Q == qid(",") then impS(QL, nil, DL, imp(QL', DL, Sc))
+     else impS(QL, QL' Q, DL, Sc) fi .
+  eq impS(nil, QL', DL, Sc) = imp(QL', DL, Sc) .
+
+  op imp : QidList QidList Scope -> Scope .
+  eq imp(Q 'as Q', DL, sc(Ns, OL, AL, IL)) =
+     if Q in DL then sc(Ns, OL, AL, IL Q' Q) else sc(Ns, OL, AL Q' Q, IL) fi .
+  eq imp(Q '*, DL, sc(Ns, OL, AL, IL)) = sc(Ns, OL nsName(Q), AL, IL) .
+  eq imp(Q, DL, sc(Ns, OL, AL, IL)) =
+     if Q in DL then sc(Ns, OL, AL, IL baseQ(Q) Q) else sc(Ns, OL nsName(Q), AL, IL) fi .
+  eq imp(QL, DL, Sc) = Sc [owise] .
+
+  *** Std.Arrays. (followed by *) or Std.Arrays.* -> Std.Arrays
+  op nsName : Qid -> Qid .
+  eq nsName(Q) =
+     if substr(string(Q), sd(length(string(Q)), 2), 2) == ".*"
+     then qid(substr(string(Q), 0, sd(length(string(Q)), 2)))
+     else if substr(string(Q), sd(length(string(Q)), 1), 1) == "."
+     then qid(substr(string(Q), 0, sd(length(string(Q)), 1)))
+     else Q fi fi .
+
+  *** value of a key in a list of pairs (key value ...)
+  op look : Qid QidList ~> Qid .
+  eq look(Q, Q Q' QL) = Q' .
+  eq look(Q, Q'' Q' QL) = look(Q, QL) [owise] .
+
+  op hasKey : Qid QidList -> Bool .
+  eq hasKey(Q, Q Q' QL) = true .
+  eq hasKey(Q, Q'' Q' QL) = hasKey(Q, QL) [owise] .
+  eq hasKey(Q, QL) = false [owise] .
+
+  *** resolution of a name
+  op res : Qid QidList Scope -> Qid .
+  ceq res(Q, DL, sc(Ns, OL, AL, IL)) = fin(qual(unalias(nsOf(Q), AL), baseQ(Q)), DL)
+   if nsOf(Q) =/= "" /\
+      qual(unalias(nsOf(Q), AL), baseQ(Q)) in DL .
+
+  op unalias : String QidList -> String .
+  eq unalias(Ns, AL) =
+     if hasKey(qid(Ns), AL) then string(look(qid(Ns), AL)) else Ns fi .
+
+  ceq res(Q, DL, sc(Ns, OL, AL, IL)) = fin(qual(Ns, Q), DL)
+   if nsOf(Q) == "" /\ qual(Ns, Q) in DL .
+  ceq res(Q, DL, sc(Ns, OL, AL, IL)) = fin(look(Q, IL), DL)
+   if nsOf(Q) == "" /\ hasKey(Q, IL) .
+  ceq res(Q, DL, sc(Ns, OL, AL, IL)) = fin(qual(Ns', Q), DL)
+   if nsOf(Q) == "" /\ clash(Q, DL) /\ Ns' := opened(Q, OL, DL) .
+  eq res(Q, DL, Sc) = Q [owise] .
+
+  *** first opened namespace that declares Q
+  op opened : Qid QidList QidList ~> String .
+  eq opened(Q, Q' QL, DL) =
+     if qual(string(Q'), Q) in DL then string(Q') else opened(Q, QL, DL) fi .
+
+  op rn : Term QidList Scope -> Term .
+  op rnL : TermList QidList Scope -> TermList .
+  eq rn('namespace_`{_`}['token[X], T], DL, sc(Ns, OL, AL, IL)) =
+     'namespace_`{_`}['token[X],
+        rn(T, DL, imps(T, DL, sc(string(downTerm(X, 'err)), OL, AL, IL)))] .
+  ceq rn('token[X], DL, Sc) = 'token[qcon(Q')]
+   if Q := downTerm(X, 'err) /\ Q' := res(Q, DL, Sc) /\ Q' =/= Q .
+  eq rn('tokenList[X], DL, Sc) = 'tokenList[X] .
+  eq rn(Q[TL], DL, Sc) = Q[rnL(TL, DL, Sc)] [owise] .
+  eq rn(T, DL, Sc) = T [owise] .
+  eq rnL((T, TL), DL, Sc) = rn(T, DL, Sc), rnL(TL, DL, Sc) .
+  eq rnL(empty, DL, Sc) = empty .
+
+  op resolve : Term -> Term .
+  eq resolve(T) = rn(T, decls(T, ""), imps(T, decls(T, ""), sc("", nil, nil, nil))) .
+
+  *** name of an operation given by the user in a command: Kata.X is Kata::X if
+  *** that operation exists, and X otherwise
+  op entry : Qid QidList -> Qid .
+  eq entry(Q, QL) =
+     if Q in QL then Q
+     else if qid(nsOf(Q) + "::" + string(baseQ(Q))) in QL
+     then qid(nsOf(Q) + "::" + string(baseQ(Q)))
+     else baseQ(Q) fi fi .
+
   *** whole program: term of sort Decls in QSHARP-SYNTAX
   op trProgram : Term -> Term .
-  eq trProgram(T) = trD(T) .
+  eq trProgram(T) = trD(resolve(T)) .
 endfm

@@ -265,10 +265,14 @@ would cause parsing ambiguities.
    LTL without fairness: termination properties of RUS loops fail because of paths with
    probability 0. Fairness or a probabilistic logic is still missing.
 3. Missing from the subset: rotations by angles other than multiples of pi/4 (pi/2 for Rx, Ry,
-   and controlled Rz), `BigInt`, user-defined types and generics. Lambdas and partial application
+   and controlled Rz), `BigInt`, user-defined types, generics, `break`/`continue`, copy-and-update
+   expressions (`w/=`) and blocks `{ ... }` used as statements. Lambdas and partial application
    are closures (`lam`, `clo`, `cv`); the front end turns `F(_, e)` into a lambda. Inside a `Controlled`
    it is not checked that the body does not measure, which Q# forbids. Calls inside
    expressions are only supported through the front end, which extracts them into temporaries,
    and not in the condition of a `while`.
+   The generated controlled specialization does not control calls whose value is bound (`let`,
+   `mutable`, `set`), which are function calls; but since `function` becomes `operation`, a
+   user-defined function called as a statement is controlled, unlike in Q#.
 4. More informative LTL counterexamples: currently only the applied rules are shown.
 5. More precise front-end error messages: currently the token is reported, not the rule.

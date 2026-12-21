@@ -106,8 +106,11 @@ holds in such a state unless it is final.
   BoolArrayAsResultArray ApplyXorInPlace`; `ApplyToEach` and its variants as values (e.g.,
   `ApplyToEachCA(H, _)`), and `Adjoint` and `Controlled` on closures.
 
-Not supported: rotations by other angles, `BigInt`, user-defined types, generics, `break`/`continue`
-and copy-and-update expressions.
+Not supported: rotations by other angles, `BigInt`, user-defined types, generics, `break`/`continue`,
+copy-and-update expressions (`w/=`) and blocks `{ ... }` used as statements. A user-defined
+function called as a statement inside an operation with a generated controlled specialization is
+controlled like an operation, since the front end turns functions into operations (Q# does not
+control function calls).
 
 ## Tests and validation
 

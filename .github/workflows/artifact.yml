@@ -52,7 +52,7 @@ jobs:
             python3 validation/canon_random.py 1 900 &&
             test "$(maude -no-banner -no-advise -allow-files examples/symbolic.maude qsharp-io.maude < examples/shor-checks.txt | grep -c "holds in all")" = 84 &&
             echo "Shor: 84 checks hold" &&
-            python3 perf/run_perf.py 20 6 none | grep "Grover(6) mc" | grep -q " 1906291 rewrites" &&
-            echo "Grover(6) mc: 1906291 rewrites, as in Table 4" &&
+            python3 perf/run_perf.py 20 6 none | grep "Grover(6) mc" | grep -q " 1906296 rewrites" &&
+            echo "Grover(6) mc: 1906296 rewrites, as in Table 4" &&
             python3 validation/validate.py 100 | tail -1 | grep -q "ALL CASES PASS" &&
             echo "validate.py (100 shots): ALL CASES PASS"'

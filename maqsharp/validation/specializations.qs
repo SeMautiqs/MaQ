@@ -75,4 +75,40 @@ namespace Specializations {
     ResetAll([c] + qs);
     return r;
   }
+
+  // the generated adjoint keeps the binding of Rest(qs) in front: GhzRest then its
+  // adjoint gives back |000>, and H on the first qubit then gives 0 or 4
+  operation AdjointWithFunctions() : Int {
+    use qs = Qubit[3];
+    GhzRest(qs);
+    Adjoint GhzRest(qs);
+    H(qs[0]);
+    let r = (M(qs[0]) == One ? 4 | 0) + (M(qs[1]) == One ? 2 | 0) + (M(qs[2]) == One ? 1 | 0);
+    ResetAll(qs);
+    return r;
+  }
+
+  operation LoopsAdjCtl(qs : Qubit[]) : Unit is Adj + Ctl {
+    for q in qs {
+      H(q);
+    }
+    for i in 0..Length(qs) - 2 {
+      CNOT(qs[i], qs[i + 1]);
+    }
+    S(qs[0]);
+  }
+
+  // Controlled Adjoint is generated as the controlled version of the adjoint, whose
+  // loops run downwards: the control in |+> must come back to |+>, so the result is 0
+  operation ControlledAdjointLoops() : Int {
+    use c = Qubit();
+    use qs = Qubit[3];
+    H(c);
+    Controlled LoopsAdjCtl([c], qs);
+    Controlled Adjoint LoopsAdjCtl([c], qs);
+    H(c);
+    let r = (M(c) == One ? 8 | 0) + (M(qs[0]) == One ? 4 | 0) + (M(qs[1]) == One ? 2 | 0) + (M(qs[2]) == One ? 1 | 0);
+    ResetAll([c] + qs);
+    return r;
+  }
 }

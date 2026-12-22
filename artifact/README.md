@@ -65,7 +65,7 @@ or each part separately:
 
 | Claim in the paper | Command | Time |
 |---|---|---|
-| Agreement with the simulator: the exact distributions computed by MaQ# agree with the QDK simulator on all 66 operations (Table 5, App. A) | `python3 validation/validate.py 4000` | ~15 min |
+| Agreement with the simulator: the exact distributions computed by MaQ# agree with the QDK simulator on all 70 operations (Table 5, App. A) | `python3 validation/validate.py 4000` | ~15 min |
 | Coverage of existing code: 53 of the 72 official Q# samples run; 49 of them are compared with the simulator and agree | `python3 validation/samples.py /opt/qsharp` | ~5 min |
 | Coverage of existing code: 110 of the 128 testable exercises of the 27 Quantum Katas agree with the simulator, and none disagrees (Table 6, App. B) | `python3 validation/katas.py /opt/qsharp/katas/content 1000` | ~1.5 h |
 | Canonical form: equal numeric blocks are syntactically equal (1,800 random pairs, Sect. 4) | `python3 validation/canon_random.py 1 900` | < 1 min |

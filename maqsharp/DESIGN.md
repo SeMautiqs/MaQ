@@ -104,8 +104,9 @@ or `return 'F(...) ;`. Hence conditions are pure, and the grammar guarantees it.
    - `Fact(c, msg)` becomes `assert c ;`, which ends the execution with `assertionFailed` if c
      is false. Calls to `Message`, `DumpMachine` and `DumpRegister` are dropped; qualified names
      (`Std.Diagnostics.DumpMachine`) keep only their last component.
-   - Assignments without `set` (`x = e;`, `x += e;`) become `set` statements, and a block that
-     ends in an expression returns it.
+   - Assignments without `set` (`x = e;`, `x += e;`) become `set` statements, and the
+     expression at the end of the body of an operation or a function with a result (or of the
+     branches of a final `if`) is returned. At the end of any other block it is a statement.
    - `ApplyToEach(Op, qs)` becomes a `for` loop; tuple patterns in `let` and `for` become a
      temporary and projections; `use (a, b) = (Qubit(), Qubit());` becomes two `use`s.
    - Slices `a[i..j]`, `a[i...]` and `a[...j]` become `slice`, `sliceFrom` and `sliceTo`; `/` and
@@ -165,8 +166,8 @@ Grover (2 and 3 qubits), superdense coding and entanglement swapping.
 - **Functors**:
   - `Adjoint Op` runs `adj(body)`: reverse order, each call with `Adjoint`, and `for` loops
     traversed backwards. Classical bindings and initial `use`s are kept in front.
-  - `Controlled Op(ctrls, args)` runs `ctl(body, ctrls)`: each call of the body receives
-    the controls. Nested `Controlled`s join their control lists.
+  - `Controlled Op(ctrls, args)` runs `ctl(body, ctrls)`: each call used as a statement in the body
+    (also inside loops, and in `return C ;`) receives the controls. Nested `Controlled`s join their control lists.
   - Explicit specializations are translated into extra declarations (`adjBody`, `adjSelf`,
     `ctlBody`, `ctlAdjBody`, `ctlAdjSelf`, `ctlAdjInvert`, `ctlAdjDistribute`); `adjOf`,
     `ctlOf` and `ctlAdjOf` use them when present and otherwise generate the specialization,

@@ -326,19 +326,47 @@ fmod QSHARP-TRANSLATE is
 
   op trSs : Term Nat -> SRes .
   ceq trSs('__[A, NeTL], N) = sr(seq(P1, P2), N2)
-   if sr(P1, N1) := trS(A, N) /\
+   if sr(P1, N1) := trSs(A, N) /\
       sr(P2, N2) := trSs(tail('__, A, NeTL), N1) .
-  eq trSs(T, N) = trS(T, N) [owise] .
+  ceq trSs(T, N) = trS(T, N)
+   if not isSeq(T) .
+
+  op isSeq : Term -> Bool .
+  eq isSeq('__[TL]) = true .
+  eq isSeq(T) = false [owise] .
 
   op trB : Term Nat -> SRes .
   eq trB('`{`}.@Block@, N) = sr(skipS, N) .
-  *** a block ending in an expression returns it (implicit return)
-  ceq trB('`{_`}[A], N) = trS('return_;[A], N)
+  *** an expression at the end of a block, without ;, is a statement: a call, or an
+  *** expression whose value is dropped, such as (). When it is the value of an
+  *** operation or a function, retB has already turned it into a return
+  ceq trB('`{_`}[A], N) = trLast(A, N)
    if isExp(A) .
   eq trB('`{_`}[Ss], N) = trSs(Ss, N) [owise] .
   ceq trB('`{__`}[Ss, A], N) = sr(seq(P1, P2), N2)
    if sr(P1, N1) := trSs(Ss, N) /\
-      sr(P2, N2) := trS('return_;[A], N1) .
+      sr(P2, N2) := trLast(A, N1) .
+
+  op trLast : Term Nat -> SRes .
+  ceq trLast(A, N) = trS('_;[A], N)
+   if isCall(A) .
+  ceq trLast(A, N) = sr(P, N1)
+   if h(P, E, N1) := hx(A, N) [owise] .
+
+  *** implicit return: the value of the body of an operation or a function is the
+  *** expression at its end, also in the branches of a final if
+  op retB : Term -> Term .
+  op retS : Term -> Term .
+  op retE : Term -> Term .
+  eq retB('`{_`}[A]) = '`{_`}[if isExp(A) then 'return_;[A] else retS(A) fi] .
+  eq retB('`{__`}[Ss, A]) = '`{_`}['__[Ss, 'return_;[A]]] .
+  eq retB(T) = T [owise] .
+  eq retS('__[NeTL, A]) = '__[NeTL, retS(A)] .
+  eq retS('if___[A, Blk, El]) = 'if___[A, retB(Blk), retE(El)] .
+  eq retS(T) = T [owise] .
+  eq retE('else_[Blk]) = 'else_[retB(Blk)] .
+  eq retE('elif___[A, Blk, El]) = 'elif___[A, retB(Blk), retE(El)] .
+  eq retE(T) = T [owise] .
 
   *** fail without ; at the end of a block
   eq trB('`{fail_`}[A], N) = trS('fail_;[A], N) .
@@ -531,6 +559,10 @@ fmod QSHARP-TRANSLATE is
   ceq body(Blk) = Ss
    if sr(Ss, N) := trB(Blk, 0) .
 
+  *** body of an operation or a function with result type Ty
+  op bodyT : Term Term -> Term .
+  eq bodyT(Ty, Blk) = body(if trTy(Ty) == 'Unit.Type then Blk else retB(Blk) fi) .
+
   *** operation bodies given as a list of specializations
   op isSp : Term -> Bool .
   eq isSp('body`(...`)_[T]) = true .
@@ -571,9 +603,9 @@ fmod QSHARP-TRANSLATE is
      '__[trD('operation_`(`):__['token[F], Ty, spBody(Sp)]), trSp(qc(F), Sp)]
    if isSp(Sp) .
   eq trD('operation_`(_`):__['token[F], A, Ty, Blk]) =
-     'operation_`(_`):_`{_`}[qc(F), trPs(A), trTy(Ty), body(Blk)] .
+     'operation_`(_`):_`{_`}[qc(F), trPs(A), trTy(Ty), bodyT(Ty, Blk)] .
   eq trD('operation_`(`):__['token[F], Ty, Blk]) =
-     'operation_`(_`):_`{_`}[qc(F), 'noP.Params, trTy(Ty), body(Blk)] .
+     'operation_`(_`):_`{_`}[qc(F), 'noP.Params, trTy(Ty), bodyT(Ty, Blk)] .
   eq trD('operation_`(_`):_is__[F, A, Ty, C, Blk]) = trD('operation_`(_`):__[F, A, Ty, Blk]) .
   eq trD('operation_`(`):_is__[F, Ty, C, Blk]) = trD('operation_`(`):__[F, Ty, Blk]) .
   eq trD('function_`(_`):__[F, A, Ty, Blk]) = trD('operation_`(_`):__[F, A, Ty, Blk]) .

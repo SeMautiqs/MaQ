@@ -672,7 +672,14 @@ mod QSHARP-SEMANTICS is
   eq ctlS(forDown(Q, E1, E2, Ss), Cs) = forDown(Q, E1, E2, ctl(Ss, Cs)) .
   eq ctlS(forArrDown(Q, E, Ss), Cs) = forArrDown(Q, E, ctl(Ss, Cs)) .
   eq ctlS(within { Ss1 } apply { Ss2 }, Cs) = within { Ss1 } apply { ctl(Ss2, Cs) } .
+  eq ctlS(while E { Ss }, Cs) = while E { ctl(Ss, Cs) } .
+  eq ctlS(repeat { Ss1 } until E fixup { Ss2 }, Cs) =
+     repeat { ctl(Ss1, Cs) } until E fixup { ctl(Ss2, Cs) } .
+  eq ctlS((return C ;), Cs) = (return ctlC(C, Cs) ;) .
   eq ctlS(St, Cs) = St [owise] .
+
+  op ctlC : Call ExpList -> Call .
+  eq ctlC(Cl(EL), Cs) = (Controlled Cl)(arr(Cs), EL) .
 
   *** specializations: an explicit one is used when declared; otherwise it is
   *** generated from the body (adjoint) or from the other ones (controlled

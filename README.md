@@ -107,10 +107,7 @@ holds in such a state unless it is final.
   `ApplyToEachCA(H, _)`), and `Adjoint` and `Controlled` on closures.
 
 Not supported: rotations by other angles, `BigInt`, user-defined types, generics, `break`/`continue`,
-copy-and-update expressions (`w/=`) and blocks `{ ... }` used as statements. A user-defined
-function called as a statement inside an operation with a generated controlled specialization is
-controlled like an operation, since the front end turns functions into operations (Q# does not
-control function calls).
+copy-and-update expressions (`w/=`) and blocks `{ ... }` used as statements.
 
 ## Tests and validation
 
@@ -125,7 +122,7 @@ python3 validation/katas.py QSHARP_REPO/katas/content      # differential testin
 ```
 
 The validation runs each operation on the QDK simulator and compares the observed frequencies with the exact
-distribution computed by MaQ#. All 70 operations currently agree, including Deutsch–Jozsa,
+distribution computed by MaQ#. All 71 operations currently agree, including Deutsch–Jozsa,
 Bernstein–Vazirani, Grover (2 and 3 qubits), superdense coding, entanglement swapping, the
 rotations of `validation/rotations.qs` (with a three-qubit QFT), the explicit specializations of
 `validation/specializations.qs`, Shor's nine-qubit code on all

@@ -608,8 +608,10 @@ fmod QSHARP-TRANSLATE is
      'operation_`(_`):_`{_`}[qc(F), 'noP.Params, trTy(Ty), bodyT(Ty, Blk)] .
   eq trD('operation_`(_`):_is__[F, A, Ty, C, Blk]) = trD('operation_`(_`):__[F, A, Ty, Blk]) .
   eq trD('operation_`(`):_is__[F, Ty, C, Blk]) = trD('operation_`(`):__[F, Ty, Blk]) .
-  eq trD('function_`(_`):__[F, A, Ty, Blk]) = trD('operation_`(_`):__[F, A, Ty, Blk]) .
-  eq trD('function_`(`):__[F, Ty, Blk]) = trD('operation_`(`):__[F, Ty, Blk]) .
+  eq trD('function_`(_`):__['token[F], A, Ty, Blk]) =
+     '__[trD('operation_`(_`):__['token[F], A, Ty, Blk]), 'isFunction[qc(F)]] .
+  eq trD('function_`(`):__['token[F], Ty, Blk]) =
+     '__[trD('operation_`(`):__['token[F], Ty, Blk]), 'isFunction[qc(F)]] .
   eq trD('__['@EntryPoint`(`).@Attr@, T]) = trD(T) .
   eq trD('import_;[T]) = 'noD.Decls .
   eq trD('open_;[T]) = 'noD.Decls .

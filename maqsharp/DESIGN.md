@@ -100,7 +100,7 @@ or `return 'F(...) ;`. Hence conditions are pure, and the grammar guarantees it.
      A callable keeps its name X unless another namespace declares a callable X too; then it
      is called `N::X`. Other names (library callables, variables) do not change, and the
      semantics never sees a namespace.
-   - `function` becomes `operation`; `@EntryPoint()`, `internal`, `export` and characteristics (`is Adj + Ctl`) are ignored.
+   - `function F` becomes `operation F` plus the declaration `isFunction(F)`; `@EntryPoint()`, `internal`, `export` and characteristics (`is Adj + Ctl`) are ignored.
    - `Fact(c, msg)` becomes `assert c ;`, which ends the execution with `assertionFailed` if c
      is false. Calls to `Message`, `DumpMachine` and `DumpRegister` are dropped; qualified names
      (`Std.Diagnostics.DumpMachine`) keep only their last component.
@@ -166,8 +166,10 @@ Grover (2 and 3 qubits), superdense coding and entanglement swapping.
 - **Functors**:
   - `Adjoint Op` runs `adj(body)`: reverse order, each call with `Adjoint`, and `for` loops
     traversed backwards. Classical bindings and initial `use`s are kept in front.
-  - `Controlled Op(ctrls, args)` runs `ctl(body, ctrls)`: each call used as a statement in the body
-    (also inside loops, and in `return C ;`) receives the controls. Nested `Controlled`s join their control lists.
+  - `Controlled Op(ctrls, args)` runs `ctl(body, ctrls)`: each call to an operation in the body
+    (also inside loops, in `return C ;`, and when its value is bound) receives the controls. Calls to
+    functions do not: `ctl` marks each call with `CtlCall`, which is resolved with `isFun` once the
+    callable is known. Nested `Controlled`s join their control lists.
   - Explicit specializations are translated into extra declarations (`adjBody`, `adjSelf`,
     `ctlBody`, `ctlAdjBody`, `ctlAdjSelf`, `ctlAdjInvert`, `ctlAdjDistribute`); `adjOf`,
     `ctlOf` and `ctlAdjOf` use them when present and otherwise generate the specialization,
@@ -272,8 +274,5 @@ would cause parsing ambiguities.
    it is not checked that the body does not measure, which Q# forbids. Calls inside
    expressions are only supported through the front end, which extracts them into temporaries,
    and not in the condition of a `while`.
-   The generated controlled specialization does not control calls whose value is bound (`let`,
-   `mutable`, `set`), which are function calls; but since `function` becomes `operation`, a
-   user-defined function called as a statement is controlled, unlike in Q#.
 4. More informative LTL counterexamples: currently only the applied rules are shown.
 5. More precise front-end error messages: currently the token is reported, not the rule.

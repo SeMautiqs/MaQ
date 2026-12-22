@@ -331,6 +331,7 @@ mod QSHARP-SEMANTICS is
    if clo(Ps, Ss, Env') := look(Q, Env) .
   eq rc(Adjoint Cl, Env) = Adjoint rc(Cl, Env) .
   eq rc(Controlled Cl, Env) = Controlled rc(Cl, Env) .
+  eq rc(CtlCall Cl, Env) = CtlCall rc(Cl, Env) .
   eq rc(Cl, Env) = Cl [owise] .
 
   *** parameter passing
@@ -544,7 +545,7 @@ mod QSHARP-SEMANTICS is
   eq {(code: (invoke((Adjoint cv(clo(Ps, Ss, Env')))(EL)) S)) (env: Env) R} =
      {(code: (adj(unret(Ss)) frame(Env) S)) (env: (bindP(Ps, EL) & Env')) R} .
   eq {(code: (invoke((Controlled cv(clo(Ps, Ss, Env')))(arr(Cs), EL)) S)) (env: Env) R} =
-     {(code: (ctl(unret(Ss), Cs) frame(Env) S)) (env: (bindP(Ps, EL) & Env')) R} .
+     {(code: (ctl(Ss, Cs) frame(Env) S)) (env: (bindP(Ps, EL) & Env')) R} .
   eq {(code: (invoke((Controlled Adjoint cv(clo(Ps, Ss, Env')))(arr(Cs), EL)) S)) (env: Env) R} =
      {(code: (ctl(adj(unret(Ss)), Cs) frame(Env) S)) (env: (bindP(Ps, EL) & Env')) R} .
 
@@ -655,16 +656,17 @@ mod QSHARP-SEMANTICS is
   eq revL(noE) = noE .
   eq revL((E, EL)) = revL(EL), E .
 
-  *** controlled version of a body: each call statement receives the controls.
-  *** Calls whose value is bound (let, mutable, set) are kept as they are: the
-  *** controlled version of an operation returns Unit, so they are calls to
-  *** functions (e.g., let length = Length(qs) in a body that is Adj + Ctl),
-  *** which Q# does not control
+  *** controlled version of a body: each call receives the controls if it is to an
+  *** operation, also when its value is bound (let u = X(q)) or returned. Calls to
+  *** functions (e.g., let $t0 = Rest(qs)) are not controlled, as in Q#
   op ctl : Stmts ExpList -> Stmts .
   op ctlS : Stmt ExpList -> Stmt .
   eq ctl(skip, Cs) = skip .
   eq ctl(St Ss, Cs) = ctlS(St, Cs) ctl(Ss, Cs) .
-  eq ctlS(Cl(EL) ;, Cs) = (Controlled Cl)(arr(Cs), EL) ; .
+  eq ctlS((C ;), Cs) = (ctlC(C, Cs) ;) .
+  eq ctlS((let Q = C ;), Cs) = (let Q = ctlC(C, Cs) ;) .
+  eq ctlS((mutable Q = C ;), Cs) = (mutable Q = ctlC(C, Cs) ;) .
+  eq ctlS((set Q = C ;), Cs) = (set Q = ctlC(C, Cs) ;) .
   eq ctlS(if E { Ss1 } else { Ss2 }, Cs) = if E { ctl(Ss1, Cs) } else { ctl(Ss2, Cs) } .
   eq ctlS(for Q in E1 .. E2 { Ss }, Cs) = for Q in E1 .. E2 { ctl(Ss, Cs) } .
   eq ctlS(for Q in E { Ss }, Cs) = for Q in E { ctl(Ss, Cs) } .
@@ -679,13 +681,55 @@ mod QSHARP-SEMANTICS is
   eq ctlS(St, Cs) = St [owise] .
 
   op ctlC : Call ExpList -> Call .
-  eq ctlC(Cl(EL), Cs) = (Controlled Cl)(arr(Cs), EL) .
+  eq ctlC(Cl(EL), Cs) = (CtlCall Cl)(arr(Cs), EL) .
+
+  *** a call in a controlled body: whether it is to a function or to an operation
+  *** is known once the callable is evaluated, since it can be a variable
+  op CtlCall_ : Callable -> Callable [ctor prec 0] .
+  eq Adjoint CtlCall Cl = CtlCall Adjoint Cl .
+  eq {(code: (invoke((CtlCall Cl)(arr(Cs), EL)) S)) (decls: D) R} =
+     {(code: (invoke(if isFun(Cl, D) then Cl(EL) else (Controlled Cl)(arr(Cs), EL) fi) S))
+      (decls: D) R} .
+
+  op isFun : Callable Decls -> Bool .
+  eq isFun(Q, (isFunction(Q) D)) = true .
+  eq isFun(Q, D) = libFun(Q) and not declared(Q, D) [owise] .
+  eq isFun(Adjoint Cl, D) = isFun(Cl, D) .
+  eq isFun(Controlled Cl, D) = false .
+  eq isFun(cv(V), D) = false .
+
+  op declared : Qid Decls -> Bool .
+  eq declared(Q, ((operation Q(Ps) : T { Ss }) D)) = true .
+  eq declared(Q, D) = false [owise] .
+
+  *** library functions
+  op libFun : Qid -> Bool .
+  eq libFun('AbsI) = true .
+  eq libFun('MaxI) = true .
+  eq libFun('MinI) = true .
+  eq libFun('BitSizeI) = true .
+  eq libFun('IsEmpty) = true .
+  eq libFun('Reversed) = true .
+  eq libFun('Enumerated) = true .
+  eq libFun('Head) = true .
+  eq libFun('Tail) = true .
+  eq libFun('Rest) = true .
+  eq libFun('Most) = true .
+  eq libFun('Mapped) = true .
+  eq libFun('Fold) = true .
+  eq libFun('BoolArrayAsInt) = true .
+  eq libFun('ResultArrayAsInt) = true .
+  eq libFun('IntAsBoolArray) = true .
+  eq libFun('ResultArrayAsBoolArray) = true .
+  eq libFun('BoolArrayAsResultArray) = true .
+  eq libFun(Q) = false [owise] .
 
   *** specializations: an explicit one is used when declared; otherwise it is
   *** generated from the body (adjoint) or from the other ones (controlled
   *** adjoint), following the Q# defaults
   op adjOf : Qid Stmts Decls -> Stmts .
   eq adjOf(Q, Ss, (adjBody(Q, Ss1) D)) = Ss1 .
+  eq adjOf(Q, Ss, (isFunction(Q) D)) = Ss .
   eq adjOf(Q, Ss, (adjSelf(Q) D)) = Ss .
   eq adjOf(Q, Ss, D) = adj(Ss) [owise] .
 

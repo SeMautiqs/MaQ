@@ -152,6 +152,8 @@ fmod QSHARP-SYNTAX is
   op operation_`(_`):_{_} : Qid Params Type Stmts -> Decl [ctor] .
   op operation_`(`):_{_} : Qid Type Stmts -> Decl .
   op noD : -> Decls [ctor] .
+  *** Q is a function: it is declared like an operation, but functors do not apply
+  op isFunction : Qid -> Decl [ctor] .
   *** explicit specializations of an operation: adjoint and controlled bodies,
   *** the controlled ones with the name of the control register, and the
   *** generation directives that differ from the default

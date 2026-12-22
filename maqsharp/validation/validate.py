@@ -68,7 +68,7 @@ CASES = [
       "ControlledAdjointDistribute", "TwoControls", "GenerationDirectives",
       "ControlledWithFunctions", "AdjointWithFunctions",
       "ControlledAdjointLoops", "AdjointFinalCall", "ControlledFinalCall",
-      "ControlledLoops"]),
+      "ControlledLoops", "ControlledBoundCalls"]),
     ("validation/namespaces.qs", "Namespaces.", ["SameNames", "QualifiedValues"]),
     ("validation/blocks.qs", "Blocks.", ["FinalExpressions"]),
     ("examples/shor.qs", "Kata.", ["ShorAllErrors depth 100000"]),

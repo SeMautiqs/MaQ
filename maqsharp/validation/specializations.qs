@@ -111,4 +111,53 @@ namespace Specializations {
     ResetAll([c] + qs);
     return r;
   }
+
+  // calls without ; at the end of a block are statements, also for the functors
+  operation FinalCall(qs : Qubit[]) : Unit is Adj + Ctl {
+    for q in qs { H(q); T(q) }
+    if Length(qs) > 1 { CNOT(qs[0], qs[1]) } else { X(qs[0]) }
+    within { S(qs[0]) } apply { H(qs[0]) }
+    T(qs[1])
+  }
+
+  operation AdjointFinalCall() : Int {
+    use qs = Qubit[2];
+    H(qs[0]);
+    FinalCall(qs);
+    Adjoint FinalCall(qs);
+    H(qs[0]);
+    let r = (M(qs[0]) == One ? 2 | 0) + (M(qs[1]) == One ? 1 | 0);
+    ResetAll(qs);
+    return r;
+  }
+
+  operation ControlledFinalCall() : Int {
+    use c = Qubit();
+    use qs = Qubit[2];
+    H(c);
+    Controlled FinalCall([c], qs);
+    H(c);
+    let r = (M(c) == One ? 4 | 0) + (M(qs[0]) == One ? 2 | 0) + (M(qs[1]) == One ? 1 | 0);
+    ResetAll([c] + qs);
+    return r;
+  }
+
+  operation LoopsCtl(q : Qubit) : Unit is Ctl {
+    mutable i = 0;
+    while i < 3 { X(q); set i += 1; }
+    repeat { H(q); set i += 1; } until i >= 5 fixup { T(q); }
+    return S(q);
+  }
+
+  // while, repeat and return in a generated controlled specialization
+  operation ControlledLoops() : Int {
+    use c = Qubit();
+    use q = Qubit();
+    H(c);
+    Controlled LoopsCtl([c], q);
+    H(c);
+    let r = (M(c) == One ? 2 | 0) + (M(q) == One ? 1 | 0);
+    ResetAll([c, q]);
+    return r;
+  }
 }

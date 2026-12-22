@@ -160,4 +160,37 @@ namespace Specializations {
     ResetAll([c, q]);
     return r;
   }
+
+  // calls in a generated controlled specialization: those to operations are
+  // controlled, also when their value is bound; those to functions are not
+  function SumTo(n : Int) : Int {
+    mutable s = 0;
+    for i in 1..n { set s += i; }
+    return s;
+  }
+
+  function CheckPositive(n : Int) : Unit {
+    if n <= 0 { fail "not positive"; }
+  }
+
+  operation BoundCalls(op : (Qubit => Unit is Adj + Ctl), q : Qubit) : Unit is Ctl {
+    let u = H(q);
+    mutable v = T(q);
+    set v = op(q);
+    let n = SumTo(2);
+    CheckPositive(n);
+    if n == 3 { let w = S(q); }
+    let z = if n > 5 { X(q) } else { H(q) };
+  }
+
+  operation ControlledBoundCalls() : Int {
+    use c = Qubit();
+    use q = Qubit();
+    H(c);
+    Controlled BoundCalls([c], (H, q));
+    H(c);
+    let r = (M(c) == One ? 2 | 0) + (M(q) == One ? 1 | 0);
+    ResetAll([c, q]);
+    return r;
+  }
 }

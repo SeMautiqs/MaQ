@@ -22,4 +22,18 @@ from a basis state, e.g.:
 
     states Figure10c (qb(0), qb(1)) in (q[0]: |0>) (q[1]: |0>)
 
+`ltl.txt` model checks, for each program with input I and expected output O (the
+corrected one for Figure10a and Figure10c),
+
+    (<> [] qubitPh(1, O)) \/ ([] <> qubitPh(1, I))
+
+i.e., every run ends in the output or restores the input infinitely often. It
+also covers the runs that never leave the loop, which `check` does not see. The
+last two commands use `rus-fault.qs`, Figure8 with a loop that, after a failed
+attempt, only resets the data qubit: `check` holds and `mc` gives a counterexample.
+The expected output is `holds` seven times (the six programs and that `check`)
+and then `does NOT hold`.
+
+    maude -allow-files examples/symbolic.maude qsharp-io.maude < validation/autoq/ltl.txt
+
 AutoQ is run as `autoq ver pre.hsl circuit.qasm post.hsl` in each directory.

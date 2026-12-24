@@ -74,6 +74,7 @@ or each part separately:
 | Verification: on the QDK simulator, the seeded faults show only for some inputs | `python3 validation/faults_qdk.py` | < 1 min |
 | Case study: Shor's code corrects every single-qubit error (84 checks) | `maude -no-banner -allow-files examples/symbolic.maude qsharp-io.maude < examples/shor-checks.txt` | < 1 min |
 | Scalability: the RUS programs of AutoQ 2.0, checked from a symbolic input (see `validation/autoq/README.md`) | `maude -no-banner -allow-files examples/symbolic.maude qsharp-io.maude < validation/autoq/checks.txt` | < 1 min |
+| Scalability: the runs of the RUS programs of AutoQ 2.0 that never leave the loop, and the fault that only `mc` detects (`holds` seven times, then `does NOT hold`) | `maude -no-banner -allow-files examples/symbolic.maude qsharp-io.maude < validation/autoq/ltl.txt` | < 1 min |
 | Scalability on GHZ(n) and Grover(n) (Table 4) | `python3 perf/run_perf.py 120 10` | ~10 min |
 | Examples of the tool (Bell, teleportation with symbolic amplitudes, RUS, functors) | `./tests/run-tool.sh` | < 1 min |
 

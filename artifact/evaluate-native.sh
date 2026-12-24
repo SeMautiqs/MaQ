@@ -4,7 +4,7 @@
 # description of the machine in a folder. Used to obtain the numbers reported
 # in the paper.
 #
-# Requirements: Maude 3.5.1 (maude in the PATH and MAUDE_LIB pointing to its
+# Requirements: Maude 3.5 or later (maude in the PATH and MAUDE_LIB pointing to its
 # folder), Python 3 with qdk 1.34.0, git, and the QRAT binary. AutoQ is
 # downloaded and built by the script, which needs cmake, Boost, and the ANTLR4
 # C++ runtime; on macOS it does not build this way (see autoq-macos.md). Set

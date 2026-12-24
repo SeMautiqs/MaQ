@@ -6,8 +6,8 @@ The first member of the family is **MaQ#**, for Microsoft's [Q#](https://learn.m
 MaQ# reads Q# source files and supports symbolic execution, exact outcome distributions and LTL model checking.
 
 The version described in the paper *MaQ#: Exact Execution and Model Checking of Q# Programs in Maude* is the release
-[`spin27-artifact`](https://github.com/SeMautiqs/MaQ/releases/tag/spin27-artifact), archived on Zenodo as a Docker image
-with the scripts of the evaluation ([10.5281/zenodo.25557185](https://doi.org/10.5281/zenodo.25557185)). The `main` branch
+[`spin27-artifact-v2`](https://github.com/SeMautiqs/MaQ/releases/tag/spin27-artifact-v2), archived on Zenodo as a Docker image
+with the scripts of the evaluation ([10.5281/zenodo.25591377](https://doi.org/10.5281/zenodo.25591377)). The `main` branch
 may contain later changes.
 
 ## Repository layout

@@ -1,6 +1,6 @@
 # Artifact for "MaQ#: Exact Execution and Model Checking of Q# Programs in Maude" (SPIN 2027)
 
-DOI: [10.5281/zenodo.25557185](https://doi.org/10.5281/zenodo.25557185)
+DOI: [10.5281/zenodo.25591377](https://doi.org/10.5281/zenodo.25591377)
 
 This artifact contains MaQ#, an executable semantics of a subset of Q# in Maude, together
 with an interactive tool that reads Q# files and supports execution, exact outcome

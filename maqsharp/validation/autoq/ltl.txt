@@ -1,0 +1,12 @@
+open validation/autoq/rus.qs
+module SYMBOLIC
+mc Figure7 (qb(0), qb(1)) in (q[0]: |0>) (q[1]: a . |0> + b . |1>) satisfies (<> [] qubitPh(1, ((a * (1,0,0,0) + b * (2,-1,0,-1)) . |0> + (a * (2,1,0,1) + b * (-1,0,0,0)) . |1>))) \/ ([] <> qubitPh(1, (a . |0> + b . |1>)))
+mc Figure8 (qb(0), qb(1)) in (q[0]: |0>) (q[1]: a . |0> + b . |1>) satisfies (<> [] qubitPh(1, ((a * (1,0,0,0) + b * (0,1,0,1)) . |0> + (a * (0,1,0,1) + b * (1,0,0,0)) . |1>))) \/ ([] <> qubitPh(1, (a . |0> + b . |1>)))
+mc Figure9 (qb(0), qb(1)) in (q[0]: |0>) (q[1]: a . |0> + b . |1>) satisfies (<> [] qubitPh(1, ((a * (1,0,2,0) + b * (0,0,0,0)) . |0> + (a * (0,0,0,0) + b * (1,0,-2,0)) . |1>))) \/ ([] <> qubitPh(1, (a . |0> + b . |1>)))
+mc Figure10a (qb(0), qb(1)) in (q[0]: |0>) (q[1]: a . |0> + b . |1>) satisfies (<> [] qubitPh(1, ((a * (3,0,-2,0) + b * (0,0,0,0)) . |0> + (a * (0,0,0,0) + b * (3,0,2,0)) . |1>))) \/ ([] <> qubitPh(1, (a . |0> + b . |1>)))
+mc Figure10b (qb(0), qb(1)) in (q[0]: |0>) (q[1]: a . |0> + b . |1>) satisfies (<> [] qubitPh(1, ((a * (4,0,1,0) + b * (0,0,0,0)) . |0> + (a * (0,0,0,0) + b * (4,0,-1,0)) . |1>))) \/ ([] <> qubitPh(1, (a . |0> + b . |1>)))
+mc Figure10c (qb(0), qb(1)) in (q[0]: |0>) (q[1]: a . |0> + b . |1>) satisfies (<> [] qubitPh(1, ((a * (5,0,-2,0) + b * (0,0,0,0)) . |0> + (a * (0,0,0,0) + b * (5,0,2,0)) . |1>))) \/ ([] <> qubitPh(1, (a . |0> + b . |1>)))
+open validation/autoq/rus-fault.qs
+check Figure8Fault (qb(0), qb(1)) in (q[0]: |0>) (q[1]: a . |0> + b . |1>) ensures eqUpToPhase(qubitAt(QS:Qubit, 1), (a * (1,0,0,0) + b * (0,1,0,1)) . |0> + (a * (0,1,0,1) + b * (1,0,0,0)) . |1>)
+mc Figure8Fault (qb(0), qb(1)) in (q[0]: |0>) (q[1]: a . |0> + b . |1>) satisfies (<> [] qubitPh(1, ((a * (1,0,0,0) + b * (0,1,0,1)) . |0> + (a * (0,1,0,1) + b * (1,0,0,0)) . |1>))) \/ ([] <> qubitPh(1, (a . |0> + b . |1>)))
+q

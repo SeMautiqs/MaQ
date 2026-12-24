@@ -36,6 +36,8 @@ python3 validation/faults_qdk.py | tee /tmp/maq-faults-qdk.txt
 echo
 echo "== RUS programs of AutoQ 2.0"
 maude -no-banner -no-advise -allow-files examples/symbolic.maude qsharp-io.maude < validation/autoq/checks.txt | tee /tmp/maq-autoq.txt
+echo "== RUS programs of AutoQ 2.0, runs that never leave the loop (holds seven times, and one failure)"
+maude -no-banner -no-advise -allow-files examples/symbolic.maude qsharp-io.maude < validation/autoq/ltl.txt | tee /tmp/maq-autoq-ltl.txt
 
 echo
 echo "== Case study: Shor's code"

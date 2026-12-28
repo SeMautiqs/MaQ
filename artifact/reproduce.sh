@@ -49,6 +49,12 @@ echo "== Soundness: undecided and stuck executions (NOT proved four times, holds
 maude -no-banner -no-advise -allow-files examples/symbolic.maude qsharp-io.maude < validation/soundness.txt | tee /tmp/maq-soundness.txt
 
 echo
+echo "== Two symbolic qubits (holds four times, does NOT hold for the fault)"
+maude -no-banner -no-advise -allow-files examples/symbolic.maude qsharp-io.maude < validation/two-qubits.txt | tee /tmp/maq-two-qubits.txt
+echo "== Arithmetic of the amplitudes"
+python3 validation/ring_random.py | tee /tmp/maq-ring.txt
+
+echo
 echo "== Runtime errors of Q# (NOT proved eight times, does NOT terminate, holds three times)"
 maude -no-banner -no-advise -allow-files qsharp-io.maude < validation/errors.txt | tee /tmp/maq-errors.txt
 

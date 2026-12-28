@@ -8,3 +8,12 @@ mod SYMBOLIC is
   ops a b : -> NzCpx .
   eq a * a ^* + b * b ^* = (1,0,0,0) .
 endm
+
+*** Two qubits: c and d for the second one, and k, l, m, n for the four amplitudes
+*** of an arbitrary state, which may be entangled
+mod SYMBOLIC2 is
+  pr SYMBOLIC .
+  ops c d k l m n : -> NzCpx .
+  eq c * c ^* + d * d ^* = (1,0,0,0) .
+  eq k * k ^* + l * l ^* + m * m ^* + n * n ^* = (1,0,0,0) .
+endm

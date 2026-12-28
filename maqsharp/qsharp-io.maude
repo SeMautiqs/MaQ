@@ -561,7 +561,7 @@ fmod QSHARP-PROCESSING is
   *** proposition cut holds in it unless it is final.
   op bltl : Module Term Term Nat -> String .
   eq bltl(M, T, C, MAX) =
-     $bltl(M, T, MAX, getTerm(metaReduce(bmcModule(M), 'modelCheck['<_`,_>[T, upTerm(MAX)], C]))) .
+     $bltl(M, T, C, MAX, getTerm(metaReduce(bmcModule(M), 'modelCheck['<_`,_>[T, upTerm(MAX)], C]))) .
 
   op bmcModule : Module -> Module .
   eq bmcModule(M) =
@@ -592,15 +592,16 @@ fmod QSHARP-PROCESSING is
      (crl '<_`,_>['`{_`}['__[T, '$rest:Comps]], 's_['$fuel:Nat]]
       => '<_`,_>['`{_`}['__[T', '$rest:Comps]], '$fuel:Nat] if Cd [AtS] .) wrapRls(RS) .
 
-  op $bltl : Module Term Nat Term -> String .
-  eq $bltl(M, T1, MAX, 'true.Bool) =
+  op $bltl : Module Term Term Nat Term -> String .
+  eq $bltl(M, T1, C, MAX, 'true.Bool) =
      $holds(stuckNote(M, T1, MAX), "  holds on all paths of at most " + string(MAX, 10) + " steps\n") .
-  eq $bltl(M, T1, MAX, 'counterexample[T, T']) =
-     "  does NOT hold. Counterexample (applied rules):\n    path:  "
+  eq $bltl(M, T1, C, MAX, 'counterexample[T, T']) =
+     verdict(witB(M, T1, C, MAX, syms(M, T1), 0)) + " (applied rules):\n    path:  "
      + printTokens(trLabels(T)) + "\n    cycle: " + printTokens(trLabels(T')) + "\n"
+     + example(witB(M, T1, C, MAX, syms(M, T1), 0))
      + (if hasCut(trLabels(T')) then "  (the path ends because it was cut at "
         + string(MAX, 10) + " steps)\n" else "" fi) .
-  eq $bltl(M, T1, MAX, T) = "  unexpected result\n" [owise] .
+  eq $bltl(M, T1, C, MAX, T) = "  unexpected result\n" [owise] .
 
   op hasCut : QidList -> Bool .
   eq hasCut(nil) = false .
@@ -620,8 +621,9 @@ fmod QSHARP-PROCESSING is
   eq $holds("", Src) = Src .
   eq $holds(Src, LN) = "  NOT proved:" + Src [owise] .
   eq $ltl(M, T1, C, 'counterexample[T, T']) =
-     "  does NOT hold. Counterexample (applied rules):\n    path:  "
-     + printTokens(trLabels(T)) + "\n    cycle: " + printTokens(trLabels(T')) + "\n" .
+     verdict(witL(M, T1, C, syms(M, T1), 0)) + " (applied rules):\n    path:  "
+     + printTokens(trLabels(T)) + "\n    cycle: " + printTokens(trLabels(T')) + "\n"
+     + example(witL(M, T1, C, syms(M, T1), 0)) .
   eq $ltl(M, T1, C, T) = "  unexpected result: " + pp(M, T) + "\n" [owise] .
 
   *** labels of the transitions of a counterexample
@@ -675,7 +677,7 @@ fmod QSHARP-PROCESSING is
   *** so nothing is proved about it. A single search looks for both
   op check : Module Term Term -> String .
   eq check(M, T, C) =
-     $check(M, metaSearch(M, T, endPat, violated(C) = 'true.Bool, '!, unbounded, 0)) .
+     $check(M, T, C, unbounded, metaSearch(M, T, endPat, violated(C) = 'true.Bool, '!, unbounded, 0)) .
 
   *** a terminal state, final or stuck
   op endPat : -> Term .
@@ -702,23 +704,201 @@ fmod QSHARP-PROCESSING is
 
   op checkB : Module Term Term Nat -> String .
   eq checkB(M, T, C, MAX) =
-     $checkB(M, T, MAX, metaSearch(M, T, endPat, violated(C) = 'true.Bool, '!, MAX, 0)) .
+     $checkB(M, T, C, MAX, metaSearch(M, T, endPat, violated(C) = 'true.Bool, '!, MAX, 0)) .
 
-  op $checkB : Module Term Nat ResultTriple? -> String .
-  eq $checkB(M, T, MAX, failure) =
+  op $checkB : Module Term Term Nat ResultTriple? -> String .
+  eq $checkB(M, T, C, MAX, failure) =
      "  holds in all final states reached in at most " + string(MAX, 10) + " steps\n"
      + boundNote(M, T, MAX) .
-  eq $checkB(M, T, MAX, R3) = $check(M, R3) .
+  eq $checkB(M, T, C, MAX, R3) = $check(M, T, C, MAX, R3) .
 
-  op $check : Module ResultTriple? -> String .
-  eq $check(M, failure) = "  holds in all final states\n" .
-  ceq $check(M, {T', Ty, S}) =
+  op $check : Module Term Term Bound ResultTriple? -> String .
+  eq $check(M, T, C, Bd, failure) = "  holds in all final states\n" .
+  ceq $check(M, T, C, Bd, {T', Ty, S}) =
       "  NOT proved: some execution gets stuck at: "
       + pp(M, firstStmt(valN(S, 'S))) + "\n"
    if val(S, 'END:Bool) == 'false.Bool .
-  eq $check(M, {T', Ty, S}) =
-     "  does NOT hold. Counterexample:\n    result: " + pp(M, valN(S, 'RES))
-     + "\n    qubits: " + pp(M, valN(S, 'QS)) + "\n" [owise] .
+  eq $check(M, T, C, Bd, {T', Ty, S}) =
+     verdict(witC(M, T, C, Bd, syms(M, T), 0)) + ":\n    result: " + pp(M, valN(S, 'RES))
+     + "\n    qubits: " + pp(M, valN(S, 'QS)) + "\n"
+     + example(witC(M, T, C, Bd, syms(M, T), 0)) [owise] .
+
+
+  *** ---------- symbolic counterexamples ----------
+  *** With symbolic amplitudes, a condition may fail only because the equations do
+  *** not prove a valid equality. The analysis is then repeated with some values of
+  *** the amplitudes, up to a global factor of the state, and with the equalities of
+  *** states up to such a factor. If it also fails, the property is false and the
+  *** values are shown; otherwise it is reported as not proved
+  sort Witness .
+  op none : -> Witness [ctor] .             *** no value makes it fail
+  op concrete : -> Witness [ctor] .         *** there are no symbolic amplitudes
+  op values : String -> Witness [ctor] .
+
+  op verdict : Witness -> String .
+  eq verdict(none) = "  NOT proved: the equations do not decide it. Case not decided" .
+  eq verdict(W':Witness) = "  does NOT hold. Counterexample" [owise] .
+
+  op example : Witness -> String .
+  eq example(values(Src)) = "    it fails, e.g., for " + Src + "\n" .
+  eq example(W':Witness) = "" [owise] .
+
+  *** symbolic constants of a term, without repetitions
+  op syms : Module TermList -> TermList .
+  op $syms : Module TermList TermList -> TermList .
+  eq syms(M, TL) = $syms(M, TL, empty) .
+  eq $syms(M, empty, TL') = TL' .
+  eq $syms(M, (Cn, TL), TL') =
+     if isSym(M, Cn) and not Cn inL TL' then $syms(M, TL, (TL', Cn)) else $syms(M, TL, TL') fi .
+  eq $syms(M, (Q[NeTL], TL), TL') = $syms(M, TL, $syms(M, NeTL, TL')) .
+  eq $syms(M, (V', TL), TL') = $syms(M, TL, TL') .
+
+  op isSym : Module Constant -> Bool .
+  eq isSym(M, Cn) =
+     (getType(Cn) == 'NzCpx or getType(Cn) == 'Cpx) and-then getTerm(metaReduce(M, Cn)) == Cn .
+
+  op _inL_ : Term TermList -> Bool .
+  eq T inL (TL, T, TL') = true .
+  eq T inL TL = false [owise] .
+
+  *** values of the constants of a list in the attempt N: numbers of norms that
+  *** alternate, and powers of w
+  op attempts : -> Nat .
+  eq attempts = 4 .
+
+  op value : Nat Nat -> Term .   *** attempt, position
+  eq value(0, N) = tuple4(if N rem 2 == 0 then 1 else 2 fi, 0, N, 0) .
+  eq value(1, N) =
+     if N rem 4 == 0 then tuple4(1, 0, 0, 0)
+     else if N rem 4 == 1 then tuple4(2, 0, 1, 0)
+     else if N rem 4 == 2 then tuple4(0, 0, 1, 0)
+     else tuple4(-1, 0, 2, 0) fi fi fi .
+  eq value(2, N) =
+     if N rem 4 == 0 then tuple4(1, 0, 0, 0)
+     else if N rem 4 == 1 then tuple4(0, 1, 0, 0)
+     else if N rem 4 == 2 then tuple4(0, 0, 0, 1)
+     else tuple4(-1, 0, 0, 0) fi fi fi .
+  eq value(3, N) = tuple4(N + 1, 1, 0, 0) .
+
+  op tuple4 : Int Int Int Int -> Term .
+  eq tuple4(I1:Int, I2:Int, I3:Int, I4:Int) =
+     '_`,_`,_`,_[upTerm(I1:Int), upTerm(I2:Int), upTerm(I3:Int), upTerm(I4:Int)] .
+
+  *** a term with the values of an attempt; a constant defined by an equation is
+  *** replaced by its definition first
+  op inst : Module TermList TermList Nat -> TermList .
+  eq inst(M, empty, TL', N) = empty .
+  eq inst(M, (Cn, TL), TL', N) = instC(M, Cn, TL', N), inst(M, TL, TL', N) .
+  eq inst(M, (V', TL), TL', N) = V', inst(M, TL, TL', N) .
+  eq inst(M, (Q[NeTL], TL), TL', N) = Q[inst(M, NeTL, TL', N)], inst(M, TL, TL', N) .
+
+  op instC : Module Constant TermList Nat -> Term .
+  eq instC(M, Cn, TL, N) =
+     if Cn inL TL then value(N, pos(Cn, TL))
+     else if (getType(Cn) == 'NzCpx or getType(Cn) == 'Cpx) and-then getTerm(metaReduce(M, Cn)) =/= Cn
+     then inst(M, getTerm(metaReduce(M, Cn)), TL, N) else Cn fi fi .
+
+  op pos : Term TermList -> Nat .
+  eq pos(T, (T, TL)) = 0 .
+  eq pos(T, (T', TL)) = s pos(T, TL) [owise] .
+
+  *** the values fulfill the ground equations of the module; those of the form
+  *** e = 1 (e.g., the norms) only up to a common factor
+  op okEqs : Module TermList Nat -> Bool .
+  eq okEqs(M, TL, N) = $okEqs(M, getEqs(upModule(working(M), false)), TL, N, maybe) .
+
+  *** the working module of a module given to the model checker (see mcModule)
+  op working : Module -> Qid .
+  eq working(M) =
+     if getName(M) == 'QSHARP-LTL-TMP then $working(getImports(M)) else getName(M) fi .
+  op $working : ImportList -> Qid .
+  eq $working((including Q .) IL:ImportList) = Q .
+
+  op $okEqs : Module EquationSet TermList Nat Maybe{Term} -> Bool .
+  eq $okEqs(M, none, TL, N, MP) = true .
+  eq $okEqs(M, (eq T = T' [AtS] .) EQS:EquationSet, TL, N, MP) =
+     if disj(syms(M, (T, T')), TL) then $okEqs(M, EQS:EquationSet, TL, N, MP)
+     else if getTerm(metaReduce(M, T')) == getTerm(metaReduce(M, tuple4(1, 0, 0, 0)))
+     then (MP == maybe or-else MP == getTerm(metaReduce(M, inst(M, T, TL, N))))
+          and-then $okEqs(M, EQS:EquationSet, TL, N, getTerm(metaReduce(M, inst(M, T, TL, N))))
+     else getTerm(metaReduce(M, inst(M, T, TL, N))) == getTerm(metaReduce(M, inst(M, T', TL, N)))
+          and-then $okEqs(M, EQS:EquationSet, TL, N, MP) fi fi .
+  eq $okEqs(M, (ceq T = T' if Cd [AtS] .) EQS:EquationSet, TL, N, MP) =
+     $okEqs(M, EQS:EquationSet, TL, N, MP) .
+
+  *** the equation has none of the constants
+  op disj : TermList TermList -> Bool .
+  eq disj(empty, TL') = true .
+  eq disj((T, TL), TL') = not T inL TL' and disj(TL, TL') .
+
+  *** equalities of states, up to a global factor
+  op upTo : Module TermList -> TermList .
+  eq upTo(M, empty) = empty .
+  eq upTo(M, (Cn, TL)) = Cn, upTo(M, TL) .
+  eq upTo(M, (V', TL)) = V', upTo(M, TL) .
+  eq upTo(M, ('_==_[T, T'], TL)) = eqT(M, T, T'), upTo(M, TL) .
+  eq upTo(M, ('_=/=_[T, T'], TL)) = 'not_[eqT(M, T, T')], upTo(M, TL) .
+  eq upTo(M, ('qubit[T, T'], TL)) = 'qubitPh[T, T'], upTo(M, TL) .
+  eq upTo(M, (Q[NeTL], TL)) = Q[upTo(M, NeTL)], upTo(M, TL) [owise] .
+
+  op eqT : Module Term Term -> Term .
+  eq eqT(M, T, T') =
+     if sameKind(M, leastSort(M, T), 'Vector) then 'eqUpToPhase[T, T']
+     else if sameKind(M, leastSort(M, T), 'Qubit) then 'sameState[T, T']
+     else '_==_[upTo(M, T), upTo(M, T')] fi fi .
+
+  op show : Module TermList Nat Nat -> String .
+  eq show(M, (T, TL), N, I) =
+     trimR(pp(M, T)) + " = " + number(value(N, I)) + (if TL == empty then "" else ", " + show(M, TL, N, s I) fi) .
+
+  op trimR : String -> String .   *** without the final space of printTokens
+  eq trimR(Src) =
+     if Src =/= "" and-then substr(Src, sd(length(Src), 1), 1) == " "
+     then substr(Src, 0, sd(length(Src), 1)) else Src fi .
+
+  op number : Term -> String .   *** a + b w + c w^2 + d w^3
+  eq number('_`,_`,_`,_[A1, C1, DT, Q1]) =
+     if C1 == '0.Zero and DT == '0.Zero and Q1 == '0.Zero then int(A1)
+     else "(" + int(A1) + "," + int(C1) + "," + int(DT) + "," + int(Q1) + ")" fi .
+  op int : Term -> String .
+  eq int(T) = string(downTerm(T, (0).Int), 10) .
+
+  op witC : Module Term Term Bound TermList Nat -> Witness .
+  eq witC(M, T, C, Bd, empty, N) = concrete .
+  eq witC(M, T, C, Bd, NeTL, N) =
+     if N == attempts then none
+     else if okEqs(M, NeTL, N) and-then
+             fails(metaSearch(M, inst(M, T, NeTL, N), endPat,
+                              violated(upTo(M, inst(M, C, NeTL, N))) = 'true.Bool, '!, Bd, 0))
+     then values(show(M, NeTL, N, 0))
+     else witC(M, T, C, Bd, NeTL, s N) fi fi .
+
+  op fails : ResultTriple? -> Bool .
+  eq fails({T, Ty, S}) = val(S, 'END:Bool) == 'true.Bool .
+  eq fails(failure) = false .
+
+  op witL : Module Term Term TermList Nat -> Witness .
+  eq witL(M, T, C, empty, N) = concrete .
+  eq witL(M, T, C, NeTL, N) =
+     if N == attempts then none
+     else if okEqs(M, NeTL, N) and-then
+             isCex(getTerm(metaReduce(M, 'modelCheck[inst(M, T, NeTL, N), upTo(M, inst(M, C, NeTL, N))])))
+     then values(show(M, NeTL, N, 0))
+     else witL(M, T, C, NeTL, s N) fi fi .
+
+  op witB : Module Term Term Nat TermList Nat -> Witness .
+  eq witB(M, T, C, MAX, empty, N) = concrete .
+  eq witB(M, T, C, MAX, NeTL, N) =
+     if N == attempts then none
+     else if okEqs(M, NeTL, N) and-then
+             isCex(getTerm(metaReduce(bmcModule(M), 'modelCheck['<_`,_>[inst(M, T, NeTL, N), upTerm(MAX)],
+                                                                upTo(M, inst(M, C, NeTL, N))])))
+     then values(show(M, NeTL, N, 0))
+     else witB(M, T, C, MAX, NeTL, s N) fi fi .
+
+  op isCex : Term -> Bool .
+  eq isCex('counterexample[T, T']) = true .
+  eq isCex(T) = false [owise] .
 
   *** warning on stuck executions, for the analyses that do not see them
   op stuckNote : Module Term Bound -> String .

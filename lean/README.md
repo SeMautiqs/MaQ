@@ -10,6 +10,8 @@ standard ones of Lean (`axioms.txt`).
 | Proposition 1 for `mc`, also for infinite executions | `mc_sound` | `MaQSharp/Soundness.lean` |
 | The tests of `CheckZero` and of the release of a qubit hold for every value | `notZero_sound`, `zero_of_isZero` | `MaQSharp/Soundness.lean` |
 | Dividing by a common factor and splitting a qubit keep the state, up to nonzero factors | `same_factor`, `same_split` | `MaQSharp/Soundness.lean` |
+| All the gates and rotations of the tool are unitary, up to the factor `1/√2` that is omitted, with any number of controls | `gates_unitary`, `rotations_unitary`, `ctlM_adjoint`, `ctlM_unitary` | `MaQSharp/Gates.lean` |
+| Hence, they satisfy the hypotheses on gates of Proposition 1, and so do their products | `gate_inv`, `Inv.comp` | `MaQSharp/Gates.lean` |
 | The equations on amplitudes are identities; two normal forms of the same expression | `Amplitudes.*`, `two_normal_forms` | `MaQSharp/Amplitudes.lean` |
 | The ring of the amplitudes is an integral domain, without equations and with `Σ \|a_i\|² = 1` | `Amp.isDomain` | `MaQSharp/Normalization.lean` |
 | Proposition 2: two numeric blocks have the same canonical form iff they are equal up to a global factor | `canon_unique` | `MaQSharp/Canon.lean` |
@@ -22,7 +24,7 @@ standard ones of Lean (`axioms.txt`).
 The proofs are about a mathematical model, and not about the Maude code.
 
 - **Proposition 1.** A program is an arbitrary function from classical configurations to the next
-  action: a gate, a measurement, a test of `|0⟩`, or a random value. The translation from Q#, the
+  action: a gate, a measurement (`M`, `Reset`, or the joint one of `Measure`), a test of `|0⟩`, or a random value. The translation from Q#, the
   equations on classical data, and the rules of Maude are not modelled: we assume that they give this
   action. The register is fixed. The canonical form is any function that keeps the state up to
   nonzero factors, and the test of zero is any one that only accepts expressions equal to 0, so
@@ -37,6 +39,9 @@ The proofs are about a mathematical model, and not about the Maude code.
 - `check_canon.py` compares `canon` with `phase(scale(V))` of Maude on random blocks: they coincide on
   the 15,000 blocks of the seeds 1, 2, and 3.
 
+- `check_gates.py` checks that the matrices of the 49 gates (9 constant ones and the rotations by multiples of `π/4`)
+  are those of the Maude code.
+
 ## How to check the proofs
 
 With [elan](https://github.com/leanprover/elan) and network access (Lean 4.33.0 and Mathlib v4.33.0):
@@ -47,4 +52,5 @@ lake exe cache get                 # compiled Mathlib
 lake build
 lake env lean Axioms.lean          # must be equal to axioms.txt
 python3 check_canon.py 5000 1      # needs Maude
+python3 check_gates.py             # needs Maude
 ```

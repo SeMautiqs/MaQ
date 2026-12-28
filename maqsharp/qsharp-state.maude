@@ -8,7 +8,9 @@
 *** factors 1/Sqrt(2) of H and the renormalization after a measurement are
 *** never computed. Each block is kept in a canonical form:
 ***   - common factors 2 and Sqrt(2) are divided out,
+***   - the symbolic constants that multiply all the amplitudes are divided out,
 ***   - the global phase is fixed by a power of w,
+***   - the indices of the qubits are in increasing order,
 ***   - qubits that are in a basis state are split into their own block.
 *** Probabilities are exact elements of Q(Sqrt(2)), computed as
 *** <PV, PV> / <V, V>.
@@ -162,7 +164,7 @@ fmod MAQ-STATE is
   vars MB MB' : Bit? .
   vars P P' : Prob .
   vars B B' : Bit .
-  var C : NzCpx .
+  vars C C' : NzCpx .
   var Gt : Gate .
   var Pj : Proj .
 
@@ -273,6 +275,56 @@ fmod MAQ-STATE is
    if tuplesOk(V) /\
       G := gcdV(V) .
   eq scale(V) = zscale(V) [owise] .
+
+  *** ---------- common symbolic factors ----------
+  *** A symbolic constant is not 0, so it is divided out if it is in all the
+  *** monomials of all the amplitudes, e.g., c in (a * c) . |0> + (b * c) . |1>. The
+  *** candidates are the constants of any monomial; common sums are not found
+  op symf : Vector -> Vector .
+  ceq symf(V) = symf(divF(V, C))
+   if C * X := mon1(V) /\
+      atom(C) /\
+      allF(V, C) .
+  ceq symf(V) = divF(V, C)
+   if C := mon1(V) /\
+      atom(C) /\
+      allF(V, C) .
+  eq symf(V) = V [owise] .
+
+  op mon1 : Vector -> Cpx .
+  eq mon1(zeroV) = (0,0,0,0) .
+  eq mon1(X . K) = mon1C(X) .
+  eq mon1((X . K) + V) = mon1C(X) .
+
+  op mon1C : Cpx -> Cpx .
+  eq mon1C(X + Y) = mon1C(X) .
+  eq mon1C(X) = X [owise] .
+
+  op atom : Cpx -> Bool .
+  eq atom((I1,I2,I3,I4)) = false .
+  eq atom(C * C') = false .
+  eq atom(C) = true [owise] .
+
+  op allF : Vector NzCpx -> Bool .
+  eq allF(zeroV, C) = true .
+  eq allF(X . K, C) = hasF(X, C) .
+  eq allF((X . K) + V, C) = if hasF(X, C) then allF(V, C) else false fi .
+
+  op hasF : Cpx NzCpx -> Bool .
+  eq hasF(X + Y, C) = hasF(X, C) and hasF(Y, C) .
+  eq hasF(C * X, C) = true .
+  eq hasF(C, C) = true .
+  eq hasF(X, C) = false [owise] .
+
+  op divF : Vector NzCpx -> Vector .
+  eq divF(zeroV, C) = zeroV .
+  eq divF(X . K, C) = divFC(X, C) . K .
+  eq divF((X . K) + V, C) = (divFC(X, C) . K) + divF(V, C) .
+
+  op divFC : Cpx NzCpx ~> Cpx .
+  eq divFC(X + Y, C) = divFC(X, C) + divFC(Y, C) .
+  eq divFC(C * X, C) = X .
+  eq divFC(C, C) = (1,0,0,0) .
 
   *** ---------- gcd in Z[w] ----------
   *** Z[w] is a Euclidean domain for the norm N(x), the product of the four
@@ -627,7 +679,10 @@ fmod MAQ-STATE is
   op canonQ : Qubit -> Qubit .
   eq canonQ(emp) = emp .
   eq canonQ((q[NL]: V) QS) =
-     canon(NL, V) canonQ(QS) .
+     canonB(sortB(NL, V)) canonQ(QS) .
+
+  op canonB : Qubit -> Qubit .
+  eq canonB(q[NL]: V) = canon(NL, V) .
 
   *** canonical form of a block
   op canon : NatList Vector -> Qubit .
@@ -644,7 +699,7 @@ fmod MAQ-STATE is
   eq canonOn(NL', N, K) = (q[N]: K) .
   eq canonOn(NL', N, X . K) = (q[N]: K) .
   eq canonOn(NL', NL, V) =
-     $canonOn(NL', NL, phase(scale(expl(V)))) [owise] .
+     $canonOn(NL', NL, phase(scale(symf(expl(V))))) [owise] .
   eq $canonOn(NL', NL, K) = split(NL, NL, K) .
   eq $canonOn(NL', NL, X . K) = split(NL, NL, K) .
   eq $canonOn(NL', NL, V) = split(NL', NL, V) [owise] .
@@ -715,10 +770,40 @@ fmod MAQ-STATE is
   eq hits(N NL, CsN) = occurs(N, CsN) or hits(NL, CsN) .
 
   op mergeQ : Qubit NatList -> Qubit .
-  ceq mergeQ((q[NL1]: W1) (q[NL2]: W2) QS, CsN) = mergeQ((q[NL1 NL2]: tensor(W1, W2)) QS, CsN)
-   if hits(NL1, CsN) /\
+  ceq mergeQ((q[NL1]: W1) (q[NL2]: W2) QS, CsN) = mergeQ(sortB(NL1 NL2, tensor(W1, W2)) QS, CsN)
+   if head(NL1) < head(NL2) /\
+      hits(NL1, CsN) /\
       hits(NL2, CsN) .
   eq mergeQ(QS, CsN) = QS [owise] .
+
+  *** block with its indices in increasing order; the blocks that are merged are
+  *** already sorted, and usually their concatenation is, too
+  op sortB : NatList Vector -> Qubit .
+  eq sortB(NL, V) =
+     if sorted(NL) then (q[NL]: V) else (q[sort(NL)]: perm(NL, sort(NL), V)) fi .
+
+  op sorted : NatList -> Bool .
+  eq sorted(nil) = true .
+  eq sorted(N) = true .
+  eq sorted(N1 N2 NL) = N1 < N2 and sorted(N2 NL) .
+
+  op sort : NatList -> NatList .
+  op insert : Nat NatList -> NatList .
+  eq sort(nil) = nil .
+  eq sort(N NL) = insert(N, sort(NL)) .
+  eq insert(N, nil) = N .
+  eq insert(N1, N2 NL) = if N1 < N2 then N1 N2 NL else N2 insert(N1, NL) fi .
+
+  *** the kets of a vector with the indices of the first list, in the order of
+  *** the second one
+  op perm : NatList NatList Vector -> Vector .
+  op permK : NatList NatList Ket -> Ket .
+  eq perm(NL, NL', zeroV) = zeroV .
+  eq perm(NL, NL', K) = permK(NL, NL', K) .
+  eq perm(NL, NL', X . K) = X . permK(NL, NL', K) .
+  eq perm(NL, NL', V + W) = perm(NL, NL', V) + perm(NL, NL', W) .
+  eq permK(NL, nil, K) = eps .
+  eq permK(NL, N NL', K) = bitAt(NL, K, N) permK(NL, NL', K) .
 
   *** ---------- gates ----------
   *** g(m00, m01, m10, m11, s) is the matrix M / Sqrt(2)^s; s is needed so that
@@ -905,4 +990,17 @@ fmod MAQ-STATE is
   eq $prop(V, W, K, K1) =
      (coef(V, K1) * coef(W, K)) + (- (coef(V, K) * coef(W, K1))) == (0,0,0,0)
      and coef(W, K) =/= (0,0,0,0) .
+
+  *** two states of the same qubits are equal up to a global factor, whatever
+  *** their blocks are: each state is joined into one block
+  op sameState : Qubit Qubit -> Bool .
+  eq sameState(emp, emp) = true .
+  ceq sameState(QS, QS') = eqUpToPhase(V, W)
+   if (q[NL]: V) := mergeQ(QS, indices(QS)) /\
+      (q[NL]: W) := mergeQ(QS', indices(QS')) .
+  eq sameState(QS, QS') = false [owise] .
+
+  op indices : Qubit -> NatList .
+  eq indices(emp) = nil .
+  eq indices((q[NL]: V) QS) = NL indices(QS) .
 endfm

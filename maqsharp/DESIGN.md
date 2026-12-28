@@ -30,7 +30,7 @@ Commands (in all of them, `Op` also admits the form `Op (args) in state`):
 | `runnp Op` | the same without probabilities: finite graph even with RUS loops |
 | `dist Op` | **exact distribution** of the result: adds up all paths, up to 200 steps, and reports the unexplored and the stuck mass |
 | `dist Op depth N` | the same, exploring paths of up to N steps |
-| `check Op ensures cond` | `cond` in all final states; `QS:Qubit` is the state and `RES:Value` the result. A final state in which `cond` does not reduce to `true` is a counterexample |
+| `check Op ensures cond` | `cond` in all final states; `QS:Qubit` is the state and `RES:Value` the result. A final state in which `cond` does not reduce to `true` is a counterexample; with symbolic amplitudes, only if `cond` also fails for some values (see below) |
 | `mc Op satisfies F` | LTL model checking of `F` |
 | `states Op` | number of reachable states (mode without probabilities) |
 | `terminates Op` | almost-sure termination: whether every reachable state (mode without probabilities) can reach a final state |
@@ -109,7 +109,8 @@ or `return 'F(...) ;`. Hence conditions are pure, and the grammar guarantees it.
      branches of a final `if`) is returned. At the end of any other block it is a statement.
    - `ApplyToEach(Op, qs)` becomes a `for` loop; tuple patterns in `let` and `for` become a
      temporary and projections; `use (a, b) = (Qubit(), Qubit());` becomes two `use`s.
-   - Slices `a[i..j]`, `a[i...]` and `a[...j]` become `slice`, `sliceFrom` and `sliceTo`; `/` and
+   - Slices `a[i..j]`, `a[i...]` and `a[...j]` become `slice`, `sliceFrom` and `sliceTo`, and those
+     with a step, also with open ends, `sliceStep`; `/` and
      `%` become `quo` and `rem`, and `c ? a | b` becomes `cond`.
    - Q#'s `+` becomes `plus`, which adds integers and concatenates arrays (Maude's `+` on `INT`
      is commutative and cannot be used for arrays).
@@ -165,6 +166,13 @@ Grover (2 and 3 qubits), superdense coding and entanglement swapping.
   give a `Value` only on a `ValList`). The configuration that needs it is not well sorted or matches
   no equation, so the execution gets stuck. The patterns of the analyses use variables of the kinds
   to see these configurations (`validation/errors.txt`).
+- A block is divided by the symbolic constants common to all the monomials of its amplitudes, and its
+  indices are sorted (`symf`, `sortB`). Common sums, such as `a + b`, are not divided out, so `==` can
+  fail on equal symbolic states. When `check` or `mc` fail with symbolic amplitudes, they repeat the
+  analysis with some values of them that satisfy the ground equations of the module, those of the form
+  `e = 1` up to a common factor, and with the equalities of states up to a global factor
+  (`sameState`, `eqUpToPhase`). They answer `does NOT hold` with the values if it also fails, and
+  `NOT proved` otherwise (`validation/two-qubits.txt`).
 - `repeat` and `while` run one iteration at a time and place the loop again after the
   `restore`, so `code:` does not grow.
 - When a qubit is released, `next:` becomes the first free index according to the live qubits.

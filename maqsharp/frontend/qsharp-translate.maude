@@ -240,7 +240,7 @@ fmod QSHARP-TRANSLATE is
   eq hx('`(`).@Exp@, N) = h(skipS, 'unit.Unit, N) .
   ceq hx('~~~_[A], N) = h(P, 'bnot[E], N1)
    if h(P, E, N1) := hx(A, N) .
-  eq hx('_`[_`][A, '....@Exp@], N) = hx(A, N) .
+  eq hx('_`[...`][A], N) = hx(A, N) .
   ceq hx('_`(_`)['token[F], '_`,_[A, B]], N) = h(seq(P1, P2), 'rep[E1, E2], N2)
    if base(F) == 'Repeated /\
       h(P1, E1, N1) := hx(A, N) /\
@@ -281,9 +281,24 @@ fmod QSHARP-TRANSLATE is
       h(P2, E2, N2) := hx(B, N1) .
 
   ceq hx('_`[_`][A, '..._...[B]], N) =
-      h(seq(P1, P2), 'sliceStep[E1, '0.Zero, E2, '_-_['Length[E1], 's_['0.Zero]]], N2)
+      h(seq(P1, P2), 'sliceStep[E1, from(E1, E2), E2, to(E1, E2)], N2)
    if h(P1, E1, N1) := hx(A, N) /\
       h(P2, E2, N2) := hx(B, N1) .
+  ceq hx('_`[_`][A, '_.._...[B, C]], N) =
+      h(seq(P1, seq(P2, P3)), 'sliceStep[E1, E2, E3, to(E1, E3)], N3)
+   if h(P1, E1, N1) := hx(A, N) /\
+      h(P2, E2, N2) := hx(B, N1) /\
+      h(P3, E3, N3) := hx(C, N2) .
+  ceq hx('_`[_`][A, '..._.._[B, C]], N) =
+      h(seq(P1, seq(P2, P3)), 'sliceStep[E1, from(E1, E2), E2, E3], N3)
+   if h(P1, E1, N1) := hx(A, N) /\
+      h(P2, E2, N2) := hx(B, N1) /\
+      h(P3, E3, N3) := hx(C, N2) .
+  *** ends of an open range: with a negative step it goes from the last element to
+  *** the first one
+  ops from to : Term Term -> Term .   *** array, step
+  eq from(E1, E2) = 'cond['_lt_[E2, '0.Zero], '_-_['Length[E1], 's_['0.Zero]], '0.Zero] .
+  eq to(E1, E2) = 'cond['_lt_[E2, '0.Zero], '0.Zero, '_-_['Length[E1], 's_['0.Zero]]] .
   *** conditional expression
   ceq hx('_?_|_[A, B, C], N) = h(seq(P1, seq(P2, P)), 'cond[E1, E2, E], N3)
    if h(P1, E1, N1) := hx(A, N) /\
@@ -409,7 +424,7 @@ fmod QSHARP-TRANSLATE is
       'token[Y] := X /\
       sr(Ss, N1) := trS('if___[A, asgB(X, Blk), asgE(X, El)], N) .
   *** a[...] is the whole array
-  eq trS(Q[X, '_`[_`][A, '....@Exp@]], N) = trS(Q[X, A], N) .
+  eq trS(Q[X, '_`[...`][A]], N) = trS(Q[X, A], N) .
   *** fail: a call to an undefined operation, which gets stuck
   eq trS('fail_;[A], N) = sr('_;['_`(`)[qcon('fail)]], N) .
   *** assignments without set

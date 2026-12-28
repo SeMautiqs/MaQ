@@ -55,10 +55,10 @@ Q#> check Teleport (qb(0), qb(1)) in (q[0]: a . |0> + b . |1>) (q[1]: |0>) ensur
 | `open f.qs` / `show` | load a Q# file / show the translation of its operations |
 | `run Op` / `runnp Op` | final states, with or without path probabilities; and a warning if some execution gets stuck, with the statement |
 | `dist Op` / `dist Op depth N` | exact distribution of the result, summing over all execution paths (up to 200 or N steps) |
-| `check Op ensures cond` / `... depth N` | check `cond` on every final state (`QS:Qubit` = state, `RES:Value` = result); with `depth N`, on those reached in at most N steps |
+| `check Op ensures cond` / `... depth N` | check `cond` on every final state (`QS:Qubit` = state, `RES:Value` = result); with `depth N`, on those reached in at most N steps. With symbolic amplitudes, a failure is confirmed with values of them, which are shown; otherwise, the answer is `NOT proved` |
 | `mc Op satisfies F` / `... depth N` | LTL model checking (with `depth N`, on the paths cut after N steps); propositions `ended`, `returns(V)`, `qubit(N, V)`, `qubitPh(N, V)`, `entangled(N)`, `liveLE(K)` |
 | `states Op` / `states Op depth N` | number of reachable states (in at most N steps) |
-| `terminates Op` | whether `Op` terminates with probability 1: every reachable state of the graph without probabilities can reach a final state (needs a finite graph) |
+| `terminates Op` | whether `Op` terminates with probability 1: every reachable state of the graph without probabilities can reach a final state (needs a finite graph, so the classical loops must end) |
 | `module M` | module used to parse arguments, states and conditions |
 | `load f.txt` | run the commands of a file, one per line (blank lines and lines starting with `---` or `#` are skipped); a script can load other scripts |
 
@@ -82,7 +82,7 @@ holds in such a state unless it is final.
 - Expressions on `Int`, `Bool`, `Result` and `Pauli`, including `/`, `%` and `c ? a | b`; `Double`
   expressions, kept exact as r + s pi (`PI()`, `IntAsDouble`, arithmetic); tuples; arrays with
   `Length`, concatenation, repetition (`[v, size = n]`) and slices (`a[i..j]`, `a[i..s..j]`,
-  `a[i...]`, `a[...j]`).
+  `a[i...]`, `a[...j]`, and with a step, also negative, `a[i..s...]`, `a[...s..j]`, `a[...s...]`).
 - The `Adjoint` and `Controlled` functors on intrinsics and user-defined operations, including
   explicit specializations (`body`, `adjoint`, `controlled` and `controlled adjoint`, given as a
   block or as `self`, `auto`, `invert` or `distribute`).

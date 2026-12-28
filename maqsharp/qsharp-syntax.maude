@@ -1,4 +1,4 @@
-*** Q# in Maude: syntax of a small subset, v0.1
+*** Q# in Maude: abstract syntax
 ***
 *** Design restriction: calls to gates, M or user-defined operations form
 *** a sort of their own, Call, which is NOT a subsort of Exp. They can only

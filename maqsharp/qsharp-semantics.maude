@@ -1,4 +1,4 @@
-*** Q# in Maude: operational semantics of the v0.1 subset
+*** Q# in Maude: operational semantics
 ***
 *** It relies on the exact quantum states of qsharp-state.maude, built on the
 *** complex numbers of AS4QC:

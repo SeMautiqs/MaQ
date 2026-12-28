@@ -48,7 +48,7 @@ Q#> check Teleport (qb(0), qb(1)) in (q[0]: a . |0> + b . |1>) (q[1]: |0>) ensur
 | Command | Effect |
 |---|---|
 | `open f.qs` / `show` | load a Q# file / show the translation of its operations |
-| `run Op` / `runnp Op` | final states, with or without path probabilities; if there are none, the statement where execution gets stuck |
+| `run Op` / `runnp Op` | final states, with or without path probabilities; and a warning if some execution gets stuck, with the statement |
 | `dist Op` / `dist Op depth N` | exact distribution of the result, summing over all execution paths (up to 200 or N steps) |
 | `check Op ensures cond` / `... depth N` | check `cond` on every final state (`QS:Qubit` = state, `RES:Value` = result); with `depth N`, on those reached in at most N steps |
 | `mc Op satisfies F` / `... depth N` | LTL model checking (with `depth N`, on the paths cut after N steps); propositions `ended`, `returns(V)`, `qubit(N, V)`, `qubitPh(N, V)`, `entangled(N)`, `liveLE(K)` |
@@ -90,6 +90,11 @@ holds in such a state unless it is final.
   `failed` observes (`examples/assertions.qs`).
 - Releasing a qubit that is not in |0⟩, a runtime error in Q#, ends the execution with the result
   `releaseFailed`, which is reported in the same way.
+- Executions that get stuck, at an unsupported construct or at a test on symbolic amplitudes that the
+  equations do not decide (a release or a `CheckZero`), are always reported; `check` and `mc` then
+  answer `NOT proved`.
+- `Int` values are unbounded and `Double` values are exact, so programs that depend on overflow or on
+  rounding behave differently from the QDK.
 - The diagnostics `CheckZero` and `CheckAllZero`, which say whether qubits are in |0⟩ with certainty
   without measuring them (the Quantum Katas use them to compare operations).
 - Namespaces: names are resolved as in Q#, with qualified names (also as values), `open` and
@@ -117,12 +122,13 @@ cd maqsharp
 ./tests/run-tool.sh                 # a session of the interactive tool
 python3 validation/validate.py      # comparison with the Microsoft QDK simulator
 python3 perf/run_perf.py            # scalability on GHZ(n) and Grover(n)
+python3 validation/random_programs.py 1 1000               # state vectors of random programs
 python3 validation/samples.py QSHARP_REPO                  # coverage of the official Q# samples
 python3 validation/katas.py QSHARP_REPO/katas/content      # differential testing on the Quantum Katas
 ```
 
 The validation runs each operation on the QDK simulator and compares the observed frequencies with the exact
-distribution computed by MaQ#. All 71 operations currently agree, including Deutsch–Jozsa,
+distribution computed by MaQ#. All 73 operations currently agree, including Deutsch–Jozsa,
 Bernstein–Vazirani, Grover (2 and 3 qubits), superdense coding, entanglement swapping, the
 rotations of `validation/rotations.qs` (with a three-qubit QFT), the explicit specializations of
 `validation/specializations.qs`, Shor's nine-qubit code on all

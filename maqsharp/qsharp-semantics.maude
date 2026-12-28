@@ -341,7 +341,8 @@ mod QSHARP-SEMANTICS is
   eq bindP((ptup(Ps'), Ps), (tup(EL'), EL)) = bindP(Ps', EL') & bindP(Ps, EL) .
 
   *** internal items of the code to be executed
-  op block : Stmts -> Stmt [ctor] .
+  op block : Stmts -> Stmt .
+  eq block(skip) = skip .
   op restore : Env -> Stmt [ctor] .
   op frame : Env -> Stmt [ctor] .
   op invoke : Call -> Stmt [ctor] .
@@ -521,9 +522,19 @@ mod QSHARP-SEMANTICS is
 
   *** releasing a qubit that is not separated and in |0> is a runtime error in
   *** Q#: the execution ends with the result releaseFailed, which check, dist,
-  *** and mc report
-  eq {(code: (release(N) S)) (result: V) (isEnd: B) R} =
-     {(code: skip) (result: releaseFailed) (isEnd: true) R} [owise] .
+  *** and mc report. With symbolic amplitudes, the qubit could be in |0> for some
+  *** of their values (e.g., a = b). In that case the release is not decided: the
+  *** execution gets stuck at it, and all the analyses report stuck executions
+  ceq {(qstate: QS) (code: (release(N) S)) (result: V) (isEnd: B) R} =
+      {(qstate: QS) (code: skip) (result: releaseFailed) (isEnd: true) R}
+   if notZero(QS, N) [owise] .
+
+  *** the qubit is not in |0> for any value of the amplitudes: either they are
+  *** numbers, and then the canonical form decides it, or it is in |1>
+  op notZero : Qubit Nat -> Bool .
+  ceq notZero(((q[NL]: Vc) QS), N) =
+     numericV(Vc) or qubitAt(((q[NL]: Vc) QS), N) == |1>
+   if occurs(N, NL) .
 
   *** calls to user-defined operations
   eq {(code: (invoke(Q(EL)) S)) (env: Env) (decls: ((operation Q(Ps) : T { Ss }) D)) R} =
@@ -622,7 +633,9 @@ mod QSHARP-SEMANTICS is
 
   *** adjoint of a body: reverse order and each call with Adjoint; classical
   *** bindings (also of function calls, such as let $t0 = Rest(qs) made by the front
-  *** end) and initial allocations are kept in front
+  *** end) and initial allocations are kept in front. The adjoint of the statements
+  *** after St is a block, so that the bindings they declare, which now run before
+  *** the adjoint of St, are not visible in it (they could shadow a variable)
   op adj : Stmts -> Stmts .
   op adjS : Stmt -> Stmt .
   eq adj(skip) = skip .
@@ -631,12 +644,13 @@ mod QSHARP-SEMANTICS is
   eq adj((let Q = C ;) Ss) = (let Q = C ;) adj(Ss) .
   eq adj((mutable Q = C ;) Ss) = (mutable Q = C ;) adj(Ss) .
   eq adj((use Q = A ;) Ss) = (use Q = A ;) adj(Ss) .
-  eq adj(St Ss) = adj(Ss) adjS(St) [owise] .
+  eq adj(St Ss) = block(adj(Ss)) adjS(St) [owise] .
   eq adjS(Cl(EL) ;) = (Adjoint Cl)(EL) ; .
   eq adjS(if E { Ss1 } else { Ss2 }) = if E { adj(Ss1) } else { adj(Ss2) } .
   eq adjS(for Q in E1 .. E2 { Ss }) = forDown(Q, E2, E1, adj(Ss)) .
   eq adjS(for Q in E { Ss }) = forArrDown(Q, E, adj(Ss)) .
   eq adjS(within { Ss1 } apply { Ss2 }) = within { Ss1 } apply { adj(Ss2) } .
+  eq adjS(block(Ss)) = block(adj(Ss)) .
   eq adjS(St) = St [owise] .
 
   *** descending loops, for the adjoint of a for
@@ -674,6 +688,7 @@ mod QSHARP-SEMANTICS is
   eq ctlS(forDown(Q, E1, E2, Ss), Cs) = forDown(Q, E1, E2, ctl(Ss, Cs)) .
   eq ctlS(forArrDown(Q, E, Ss), Cs) = forArrDown(Q, E, ctl(Ss, Cs)) .
   eq ctlS(within { Ss1 } apply { Ss2 }, Cs) = within { Ss1 } apply { ctl(Ss2, Cs) } .
+  eq ctlS(block(Ss), Cs) = block(ctl(Ss, Cs)) .
   eq ctlS(while E { Ss }, Cs) = while E { ctl(Ss, Cs) } .
   eq ctlS(repeat { Ss1 } until E fixup { Ss2 }, Cs) =
      repeat { ctl(Ss1, Cs) } until E fixup { ctl(Ss2, Cs) } .
@@ -963,10 +978,21 @@ mod QSHARP-SEMANTICS is
   *** the Quantum Katas use them to compare operations
   op allZero : Qubit ExpList -> Bool .
 
+  *** With symbolic amplitudes, false is returned only if it holds for all their
+  *** values. Otherwise the call is not decided and the execution gets stuck at it
   eq {(qstate: QS) (code: (invoke('CheckZero(qb(N))) S)) R} =
-     {(qstate: QS) (code: (val(tb(allZero(QS, qb(N)))) S)) R} .
-  eq {(qstate: QS) (code: (invoke('CheckAllZero(arr(EL))) S)) R} =
-     {(qstate: QS) (code: (val(tb(allZero(QS, EL))) S)) R} .
+     {(qstate: QS) (code: (invoke('CheckAllZero(arr(qb(N)))) S)) R} .
+  ceq {(qstate: QS) (code: (invoke('CheckAllZero(arr(EL))) S)) R} =
+      {(qstate: QS) (code: (val(tb(true)) S)) R}
+   if allZero(QS, EL) .
+  ceq {(qstate: QS) (code: (invoke('CheckAllZero(arr(EL))) S)) R} =
+      {(qstate: QS) (code: (val(tb(false)) S)) R}
+   if someNotZero(QS, EL) .
+  op someNotZero : Qubit ExpList -> Bool .
+  eq someNotZero(QS, noE) = false .
+  ceq someNotZero(QS, (qb(N), EL)) =
+      (Pr' =/= 0 and notZero(QS, N)) or someNotZero(QS, EL)
+   if {qstate: QS', prob: Pr'} := (QS).M(P1, N) .
   eq allZero(QS, noE) = true .
   ceq allZero(QS, (qb(N), EL)) =
       Pr' == 0 and allZero(QS, EL)

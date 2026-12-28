@@ -26,7 +26,7 @@ Commands (in all of them, `Op` also admits the form `Op (args) in state`):
 | Command | Effect |
 |---|---|
 | `open f.qs` / `show` | load a program / show the translation of its operations |
-| `run Op` | distinct final states, with the probability of **one** path; if there are none, the statement where execution gets stuck |
+| `run Op` | distinct final states, with the probability of **one** path; and a warning if some execution gets stuck, with the statement |
 | `runnp Op` | the same without probabilities: finite graph even with RUS loops |
 | `dist Op` | **exact distribution** of the result: adds up all paths, up to 200 steps, and reports the unexplored and the stuck mass |
 | `dist Op depth N` | the same, exploring paths of up to N steps |
@@ -155,7 +155,11 @@ Grover (2 and 3 qubits), superdense coding and entanglement swapping.
   bindings pushed since the block was opened. Calls use `frame(Env)`.
 - `use` inserts `release(N)` at the end of the block. If the qubit is separated and in |0⟩,
   it is removed from the state; otherwise the execution ends with the result `releaseFailed`
-  (a runtime error in Q#), which `check` always reports and `failed` observes.
+  (a runtime error in Q#), which `check` always reports and `failed` observes. With symbolic
+  amplitudes, if the equations do not decide whether the qubit is in |0⟩, the execution gets
+  stuck at the release, and the same holds for `CheckZero` and `CheckAllZero`. `check` and `mc`
+  answer `NOT proved` when some execution gets stuck, so the runs of every value of the
+  amplitudes are among those they explore (`validation/soundness.txt`).
 - `repeat` and `while` run one iteration at a time and place the loop again after the
   `restore`, so `code:` does not grow.
 - When a qubit is released, `next:` becomes the first free index according to the live qubits.
@@ -165,7 +169,9 @@ Grover (2 and 3 qubits), superdense coding and entanglement swapping.
   infinite state space (1/2, 1/4, ...) and the latter a finite one, suitable for model checking.
 - **Functors**:
   - `Adjoint Op` runs `adj(body)`: reverse order, each call with `Adjoint`, and `for` loops
-    traversed backwards. Classical bindings and initial `use`s are kept in front.
+    traversed backwards. Classical bindings and initial `use`s are kept in front; the
+    adjoint of what follows a statement is a `block`, so those bindings do not shadow the
+    variables of the statement.
   - `Controlled Op(ctrls, args)` runs `ctl(body, ctrls)`: each call to an operation in the body
     (also inside loops, in `return C ;`, and when its value is bound) receives the controls. Calls to
     functions do not: `ctl` marks each call with `CtlCall`, which is resolved with `isFun` once the

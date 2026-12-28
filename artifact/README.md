@@ -65,23 +65,25 @@ or each part separately:
 
 | Claim in the paper | Command | Time |
 |---|---|---|
-| Agreement with the simulator: the exact distributions computed by MaQ# agree with the QDK simulator on all 71 operations (Table 5, App. A) | `python3 validation/validate.py 4000` | ~15 min |
+| Agreement with the simulator: the exact distributions computed by MaQ# agree with the QDK simulator on all 73 operations (Table 4, App. A) | `python3 validation/validate.py 4000` | ~15 min |
 | Coverage of existing code: 53 of the 72 official Q# samples run; 49 of them are compared with the simulator and agree | `python3 validation/samples.py /opt/qsharp` | ~5 min |
-| Coverage of existing code: 110 of the 128 testable exercises of the 27 Quantum Katas agree with the simulator, and none disagrees (Table 6, App. B) | `python3 validation/katas.py /opt/qsharp/katas/content 1000` | ~1.5 h |
+| Agreement on random programs: the final state vectors of 1000 random programs are equal to those of the simulator up to a global phase (Sect. 6) | `python3 validation/random_programs.py 1 1000` | ~15 min |
+| Coverage of existing code: 110 of the 128 testable exercises of the 27 Quantum Katas agree with the simulator, and none disagrees (Table 5, App. B) | `python3 validation/katas.py /opt/qsharp/katas/content 1000` | ~1.5 h |
 | Canonical form: equal numeric blocks are syntactically equal (1,800 random pairs, Sect. 4) | `python3 validation/canon_random.py 1 900` | < 1 min |
 | Verification: superdense coding, entanglement swapping, Deutsch–Jozsa, Bernstein–Vazirani, and the exact success probability of Grover's search | `maude -no-banner -allow-files qsharp-io.maude < validation/verification.txt` | < 1 min |
-| Verification: the five seeded faults of Table 3 are detected | `maude -no-banner -allow-files examples/symbolic.maude qsharp-io.maude < validation/faults.txt` | < 1 min |
+| Verification: the five seeded faults are detected | `maude -no-banner -allow-files examples/symbolic.maude qsharp-io.maude < validation/faults.txt` | < 1 min |
 | Verification: on the QDK simulator, the seeded faults show only for some inputs | `python3 validation/faults_qdk.py` | < 1 min |
 | Case study: Shor's code corrects every single-qubit error (84 checks) | `maude -no-banner -allow-files examples/symbolic.maude qsharp-io.maude < examples/shor-checks.txt` | < 1 min |
 | Scalability: the RUS programs of AutoQ 2.0, checked from a symbolic input (see `validation/autoq/README.md`) | `maude -no-banner -allow-files examples/symbolic.maude qsharp-io.maude < validation/autoq/checks.txt` | < 1 min |
-| Scalability: the runs of the RUS programs of AutoQ 2.0 that never leave the loop, and the fault that only `mc` detects (`holds` seven times, then `does NOT hold`) | `maude -no-banner -allow-files examples/symbolic.maude qsharp-io.maude < validation/autoq/ltl.txt` | < 1 min |
-| Scalability on GHZ(n) and Grover(n) (Table 4) | `python3 perf/run_perf.py 120 10` | ~10 min |
+| Scalability: the RUS programs of AutoQ 2.0 terminate with probability 1, their runs that never leave the loop, and the fault that `check` does not detect (`holds` six times, `terminates` six times, then `holds`, `does NOT hold`, and `does NOT terminate`) | `maude -no-banner -allow-files examples/symbolic.maude qsharp-io.maude < validation/autoq/ltl.txt` | < 1 min |
+| Soundness with symbolic amplitudes: executions that the equations do not decide, or with unsupported constructs, are reported (Sect. 5; `NOT proved` four times, and `holds` for the two concrete inputs) | `maude -no-banner -allow-files examples/symbolic.maude qsharp-io.maude < validation/soundness.txt` | < 1 min |
+| Scalability on GHZ(n) and Grover(n) (Table 3) | `python3 perf/run_perf.py 120 10` | ~10 min |
 | Examples of the tool (Bell, teleportation with symbolic amplitudes, RUS, functors) | `./tests/run-tool.sh` | < 1 min |
 
 `validate.py` prints, for each operation, the largest |z| statistic, the total variation
 distance, whether the case passes, and the two distributions. The simulator runs with
 fixed seeds (shot i of every operation uses the seed 2027·10^6 + i), so the numbers are
-the same in every run and coincide with Table 5 of the paper; the last line must be
+the same in every run and coincide with Table 4 of the paper; the last line must be
 `ALL CASES PASS`. `samples.py`, `katas.py`, and `faults_qdk.py` use the same seeds. Set
 the environment variable `MAQ_SEED` to sample with other seeds: the numbers then change,
 but every case must still pass (|z| ≤ 4).
@@ -104,7 +106,7 @@ probabilities must coincide.
 
 `run_perf.py` writes `perf/results.csv` and `perf/results.md`. The arguments are the time
 limit per run in seconds, the largest n, and, optionally, a comma-separated list of larger
-sizes of GHZ (by default 32, 64, and 128, the last row of GHZ in Table 4). Absolute times depend on the machine; the number
+sizes of GHZ (by default 32, 64, and 128, the last row of GHZ in Table 3). Absolute times depend on the machine; the number
 of rewrites, the number of reachable states, the number of results and the success
 probability of Grover are deterministic and must coincide with the paper. To obtain a quick
 partial reproduction (about 2 minutes), use `python3 perf/run_perf.py 20 8`.

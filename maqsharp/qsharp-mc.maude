@@ -10,7 +10,7 @@
 ***                    or by releasing a qubit that is not in |0>
 ***   returns(V)       it has terminated returning V
 ***   qubit(N, V)      qubit N is separated and in state V
-***   qubitPh(N, V)    same, up to global phase (±1, ±i)
+***   qubitPh(N, V)    same, up to a global factor
 ***   entangled(N)     qubit N is in a block of more than one qubit
 ***   liveLE(K)        there are at most K live qubits
 

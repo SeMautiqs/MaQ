@@ -10,7 +10,9 @@ translated gate by gate into Q# by `qasm2qs.py` (`rus.qs`; `qb[0]` is `anc` and
 `SYMBOLIC`, that the target ends in the image of the input given by the
 postconditions of AutoQ, up to a global factor. Figure10a and Figure10c are
 checked twice: with the original postconditions, which AutoQ also rejects, and
-with the corrected ones (`post_corrected.hsl`).
+with the corrected ones (`post_corrected.hsl`). The basis states, which are not
+instances of the symbolic input (`a` and `b` are nonzero), are checked separately.
+The expected output is `holds` in all the checks but the 4th and the 7th.
 
     maude -allow-files examples/symbolic.maude qsharp-io.maude < validation/autoq/checks.txt
 
@@ -28,11 +30,10 @@ corrected one for Figure10a and Figure10c),
     (<> [] qubitPh(1, O)) \/ ([] <> qubitPh(1, I))
 
 i.e., every run ends in the output or restores the input infinitely often. It
-also covers the runs that never leave the loop, which `check` does not see. The
-last two commands use `rus-fault.qs`, Figure8 with a loop that, after a failed
-attempt, only resets the data qubit: `check` holds and `mc` gives a counterexample.
-The expected output is `holds` seven times (the six programs and that `check`)
-and then `does NOT hold`.
+also covers the runs that never leave the loop, which `check` does not see. Then,
+`terminates` proves that each program ends with probability 1. The
+last three commands use `rus-fault.qs`, Figure8 with a loop that, after a failed
+attempt, only resets the data qubit: `check` holds, `mc` gives a counterexample, and `terminates` fails.
 
     maude -allow-files examples/symbolic.maude qsharp-io.maude < validation/autoq/ltl.txt
 

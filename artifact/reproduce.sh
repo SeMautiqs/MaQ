@@ -1,6 +1,7 @@
 #!/bin/sh
 # Full reproduction of the results in the paper (about 2 hours).
 #   agreement with the simulator: about 15 minutes (each shot is a seeded run)
+#   random programs: about 15 minutes
 #   coverage on the Q# samples: about 5 minutes
 #   canonical form, verification, seeded faults, AutoQ programs, and Shor's code: about 2 minutes
 #   Quantum Katas: about 1.5 hours
@@ -14,6 +15,10 @@ cd "$(cd "$(dirname "$0")" && pwd)/../maqsharp"
 
 echo "== Agreement with the simulator ($SHOTS shots per operation)"
 python3 validation/validate.py "$SHOTS" | tee /tmp/maq-validation.txt
+
+echo
+echo "== Random programs: final state vectors"
+python3 validation/random_programs.py 1 1000 | tee /tmp/maq-random.txt
 
 echo
 echo "== Coverage of the official Q# samples"
@@ -36,8 +41,12 @@ python3 validation/faults_qdk.py | tee /tmp/maq-faults-qdk.txt
 echo
 echo "== RUS programs of AutoQ 2.0"
 maude -no-banner -no-advise -allow-files examples/symbolic.maude qsharp-io.maude < validation/autoq/checks.txt | tee /tmp/maq-autoq.txt
-echo "== RUS programs of AutoQ 2.0, runs that never leave the loop (holds seven times, and one failure)"
+echo "== RUS programs of AutoQ 2.0: loops (LTL and termination), and the seeded fault"
 maude -no-banner -no-advise -allow-files examples/symbolic.maude qsharp-io.maude < validation/autoq/ltl.txt | tee /tmp/maq-autoq-ltl.txt
+
+echo
+echo "== Soundness: undecided and stuck executions (NOT proved four times, holds twice)"
+maude -no-banner -no-advise -allow-files examples/symbolic.maude qsharp-io.maude < validation/soundness.txt | tee /tmp/maq-soundness.txt
 
 echo
 echo "== Case study: Shor's code"

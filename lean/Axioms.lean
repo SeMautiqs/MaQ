@@ -17,3 +17,9 @@ import MaQSharp
 #print axioms MaQSharp.Amp.isDomain
 #print axioms MaQSharp.amp_normalized
 #print axioms MaQSharp.check_sound_amp
+#print axioms MaQSharp.Gate.gates_unitary
+#print axioms MaQSharp.Gate.rotations_unitary
+#print axioms MaQSharp.ctlM_adjoint
+#print axioms MaQSharp.ctlM_unitary
+#print axioms MaQSharp.gate_inv
+#print axioms MaQSharp.Inv.comp

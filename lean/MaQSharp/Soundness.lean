@@ -43,12 +43,18 @@ variable {R : Type*} [CommRing R]
 /-- Vectors on the qubits `Q`: an amplitude for each ket. They are not normalized. -/
 abbrev Vec (Q R : Type*) := (Q → Bool) → R
 
-/-- Terms in which qubit `q` is `r`. -/
-def proj {R : Type*} [Zero R] (q : Q) (r : Bool) (s : Vec Q R) : Vec Q R :=
-  fun b => if b q = r then s b else 0
+/-- Terms in which `p` is `r`; `p` is the bit of a qubit, or the parity of several ones. -/
+def proj {R : Type*} [Zero R] (p : (Q → Bool) → Bool) (r : Bool) (s : Vec Q R) : Vec Q R :=
+  fun b => if p b = r then s b else 0
+
+/-- The bit of qubit `q`. -/
+def bit (q : Q) : (Q → Bool) → Bool := fun b => b q
+
+/-- Matrices on the qubits `Q`. -/
+abbrev Mat (Q R : Type*) := (Q → Bool) → (Q → Bool) → R
 
 /-- Application of a matrix. -/
-def act {R : Type*} [CommRing R] (M : (Q → Bool) → (Q → Bool) → R) (s : Vec Q R) : Vec Q R :=
+def act {R : Type*} [CommRing R] (M : Mat Q R) (s : Vec Q R) : Vec Q R :=
   fun b => ∑ b', M b b' * s b'
 
 /-- Next action of a program in a classical configuration. -/
@@ -56,19 +62,27 @@ inductive Act (Q R C : Type*) where
   /-- The program has ended. -/
   | done
   /-- Gate with matrix `M`. -/
-  | gate (M : (Q → Bool) → (Q → Bool) → R) (k : C)
-  /-- Measurement of a qubit; the result selects the next configuration. -/
-  | meas (q : Q) (k : Bool → C)
+  | gate (M : Mat Q R) (k : C)
+  /-- Measurement: `A` rotates the measured qubits to the Z basis, `p` is the bit or the parity
+  that is measured, and `B r` is applied after the result `r`, which selects the next
+  configuration. In `M`, `A` and `B` are the identity; in `Reset`, `B true` is the gate `X`; in
+  `Measure`, for products of Pauli bases, `B` undoes the rotations of `A`. -/
+  | meas (A : Mat Q R) (p : (Q → Bool) → Bool) (B : Bool → Mat Q R) (k : Bool → C)
   /-- Whether a qubit is in `|0⟩`: the release of a qubit and `CheckZero`. -/
   | test (q : Q) (k : Bool → C)
   /-- Random classical value. -/
   | draw (S : C → Prop)
 
-/-- A program. The gates are invertible: `N M = n I`, since the factors `1/√2` are omitted. -/
+/-- A matrix is invertible: `N M = n I`, since the factors `1/√2` of the gates are omitted. It
+is proved in `Gates.lean` for all the gates of the tool. -/
+def Inv (M : Mat Q R) : Prop :=
+  ∃ (N : Mat Q R) (n : ℕ), n ≠ 0 ∧ ∀ s, act N (act M s) = (n : R) • s
+
+/-- A program. The gates, and those applied after a measurement, are invertible. -/
 structure Prog (Q R C : Type*) [Fintype Q] [DecidableEq Q] [CommRing R] where
   next : C → Act Q R C
-  inv : ∀ c M k, next c = .gate M k →
-    ∃ (N : (Q → Bool) → (Q → Bool) → R) (n : ℕ), n ≠ 0 ∧ ∀ s, act N (act M s) = (n : R) • s
+  inv : ∀ c M k, next c = .gate M k → Inv M
+  invM : ∀ c A p B k, next c = .meas A p B k → ∀ r, Inv (B r)
 
 /-! ## Execution for a value -/
 
@@ -77,15 +91,18 @@ variable [StarRing R] {C : Type*}
 /-- The vector for a value. -/
 def ev (v : Value R) (s : Vec Q R) : Vec Q ℂ := fun b => v.hom (s b)
 
+/-- The matrix for a value. -/
+def evM (v : Value R) (M : Mat Q R) : Mat Q ℂ := fun b b' => v.hom (M b b')
+
 /-- A step of the program for a value. A result is possible if its probability is not 0, i.e.,
 if the projected vector is not 0. -/
 inductive Step (P : Prog Q R C) (v : Value R) : C × Vec Q ℂ → C × Vec Q ℂ → Prop where
   | gate {c M k u} : P.next c = .gate M k →
-      Step P v (c, u) (k, act (fun b b' => v.hom (M b b')) u)
-  | meas {c q k u} (r : Bool) : P.next c = .meas q k → proj q r u ≠ 0 →
-      Step P v (c, u) (k r, proj q r u)
-  | test0 {c q k u} : P.next c = .test q k → proj q true u = 0 → Step P v (c, u) (k true, u)
-  | test1 {c q k u} : P.next c = .test q k → proj q true u ≠ 0 → Step P v (c, u) (k false, u)
+      Step P v (c, u) (k, act (evM v M) u)
+  | meas {c A p B k u} (r : Bool) : P.next c = .meas A p B k → proj p r (act (evM v A) u) ≠ 0 →
+      Step P v (c, u) (k r, act (evM v (B r)) (proj p r (act (evM v A) u)))
+  | test0 {c q k u} : P.next c = .test q k → proj (bit q) true u = 0 → Step P v (c, u) (k true, u)
+  | test1 {c q k u} : P.next c = .test q k → proj (bit q) true u ≠ 0 → Step P v (c, u) (k false, u)
   | draw {c S u} (c' : C) : P.next c = .draw S → S c' → Step P v (c, u) (c', u)
 
 /-! ## Execution of the tool -/
@@ -108,7 +125,7 @@ structure Tool (Q R : Type*) [Fintype Q] [CommRing R] [StarRing R] where
 /-- `notZero` in Maude: qubit `q` is not in `|0⟩` for any value of the amplitudes, because it is
 in `|1⟩` or because the amplitudes of its block `B` are numbers. -/
 def NotZero (q : Q) (s : Vec Q R) : Prop :=
-  proj q false s = 0 ∨
+  proj (bit q) false s = 0 ∨
   ∃ (B : Q → Bool) (t r : Vec Q R), B q = true ∧ (∀ b, s b = t b * r b) ∧
     (∀ b b', (∀ p, B p = true → b p = b' p) → t b = t b') ∧
     (∀ b b', (∀ p, B p = false → b p = b' p) → r b = r b') ∧
@@ -118,16 +135,17 @@ def NotZero (q : Q) (s : Vec Q R) : Prop :=
 /-- A step of the tool. A branch of a measurement is pruned if its probability reduces to 0. -/
 inductive TStep (P : Prog Q R C) (T : Tool Q R) : C × Vec Q R → C × Vec Q R → Prop where
   | gate {c M k s} : P.next c = .gate M k → TStep P T (c, s) (k, T.nf (act M s))
-  | meas {c q k s} (r : Bool) : P.next c = .meas q k → ¬ T.isZero (norm2 (proj q r s)) →
-      TStep P T (c, s) (k r, T.nf (proj q r s))
-  | test0 {c q k s} : P.next c = .test q k → T.isZero (norm2 (proj q true s)) →
+  | meas {c A p B k s} (r : Bool) : P.next c = .meas A p B k →
+      ¬ T.isZero (norm2 (proj p r (act A s))) →
+      TStep P T (c, s) (k r, T.nf (act (B r) (proj p r (act A s))))
+  | test0 {c q k s} : P.next c = .test q k → T.isZero (norm2 (proj (bit q) true s)) →
       TStep P T (c, s) (k true, s)
   | test1 {c q k s} : P.next c = .test q k → NotZero q s → TStep P T (c, s) (k false, s)
   | draw {c S s} (c' : C) : P.next c = .draw S → S c' → TStep P T (c, s) (c', s)
 
 /-- The execution gets stuck at a test that is not decided for every value. -/
 def Stuck (P : Prog Q R C) (T : Tool Q R) (x : C × Vec Q R) : Prop :=
-  ∃ q k, P.next x.1 = .test q k ∧ ¬ T.isZero (norm2 (proj q true x.2)) ∧ ¬ NotZero q x.2
+  ∃ q k, P.next x.1 = .test q k ∧ ¬ T.isZero (norm2 (proj (bit q) true x.2)) ∧ ¬ NotZero q x.2
 
 /-! ## Conditions -/
 
@@ -182,33 +200,33 @@ lemma Same.trans [IsDomain R] {s t r : Vec Q R} (h1 : Same s t) (h2 : Same t r) 
   refine ⟨f' * f, g * g', mul_ne_zero hf' hf, mul_ne_zero hg hg', ?_⟩
   rw [mul_smul, e, smul_comm, e', mul_smul]
 
-lemma act_smul (M : (Q → Bool) → (Q → Bool) → R) (f : R) (s : Vec Q R) :
+lemma act_smul (M : Mat Q R) (f : R) (s : Vec Q R) :
     act M (f • s) = f • act M s := by
   funext b
   simp only [act, Pi.smul_apply, smul_eq_mul, Finset.mul_sum]
   exact Finset.sum_congr rfl fun _ _ => by ring
 
-lemma proj_smul (q : Q) (r : Bool) (f : R) (s : Vec Q R) :
+lemma proj_smul (q : (Q → Bool) → Bool) (r : Bool) (f : R) (s : Vec Q R) :
     proj q r (f • s) = f • proj q r s := by
   funext b
   simp only [proj, Pi.smul_apply, smul_eq_mul]
   split_ifs <;> simp
 
-lemma Same.act {s t : Vec Q R} (h : Same s t) (M : (Q → Bool) → (Q → Bool) → R) :
+lemma Same.act {s t : Vec Q R} (h : Same s t) (M : Mat Q R) :
     Same (act M s) (act M t) := by
   obtain ⟨f, g, hf, hg, e⟩ := h
   exact ⟨f, g, hf, hg, by rw [← act_smul, e, act_smul]⟩
 
-lemma Same.proj {s t : Vec Q R} (h : Same s t) (q : Q) (r : Bool) :
+lemma Same.proj {s t : Vec Q R} (h : Same s t) (q : (Q → Bool) → Bool) (r : Bool) :
     Same (proj q r s) (proj q r t) := by
   obtain ⟨f, g, hf, hg, e⟩ := h
   exact ⟨f, g, hf, hg, by rw [← proj_smul, e, proj_smul]⟩
 
-lemma ev_act (v : Value R) (M : (Q → Bool) → (Q → Bool) → R) (s : Vec Q R) :
-    act (fun b b' => v.hom (M b b')) (ev v s) = ev v (act M s) := by
-  funext b; simp [act, ev, map_sum]
+lemma ev_act (v : Value R) (M : Mat Q R) (s : Vec Q R) :
+    act (evM v M) (ev v s) = ev v (act M s) := by
+  funext b; simp [act, ev, evM, map_sum]
 
-lemma ev_proj (v : Value R) (q : Q) (r : Bool) (s : Vec Q R) :
+lemma ev_proj (v : Value R) (q : (Q → Bool) → Bool) (r : Bool) (s : Vec Q R) :
     proj q r (ev v s) = ev v (proj q r s) := by
   funext b; simp only [proj, ev]; split_ifs <;> simp
 
@@ -271,7 +289,7 @@ lemma same_split [IsDomain R] (q : Q) {x y : R} (hx : x ≠ 0) {s : Vec Q R}
 
 /-- `NotZero` holds for every value. -/
 lemma notZero_sound [IsDomain R] (v : Value R) {q : Q} {U s : Vec Q R} (h : ev v U ≠ 0)
-    (hs : Same U s) (hn : NotZero q s) : proj q true (ev v U) ≠ 0 := by
+    (hs : Same U s) (hn : NotZero q s) : proj (bit q) true (ev v U) ≠ 0 := by
   obtain ⟨f, g, hf, hg, e⟩ := hs
   have e' : ∀ b, f * U b = g * s b := fun b => by simpa using congrFun e b
   obtain ⟨b0, hb0⟩ : ∃ b, v.hom (U b) ≠ 0 := by
@@ -284,11 +302,11 @@ lemma notZero_sound [IsDomain R] (v : Value R) {q : Q} {U s : Vec Q R} (h : ev v
     have hb : b0 q = true := by
       by_contra hb
       have hb : b0 q = false := by simpa using hb
-      have h1 : s b0 = 0 := by simpa [proj, hb] using congrFun hn b0
+      have h1 : s b0 = 0 := by simpa [proj, bit, hb] using congrFun hn b0
       have h2 := e' b0
       rw [h1, mul_zero] at h2
       exact hb0 (by rw [(mul_eq_zero.mp h2).resolve_left hf, map_zero])
-    exact hb0 (by simpa [proj, ev, hb] using congrFun hz b0)
+    exact hb0 (by simpa [proj, bit, ev, hb] using congrFun hz b0)
   · -- the amplitudes of the block are numbers
     intro hz
     let b2 : Q → Bool := fun p => if B p then b1 p else b0 p
@@ -298,7 +316,7 @@ lemma notZero_sound [IsDomain R] (v : Value R) {q : Q} {U s : Vec Q R} (h : ev v
       apply mul_left_cancel₀ hf
       rw [← mul_assoc, ← mul_assoc, e', e', hst, hst, t2, r2]; ring
     have hb2 : b2 q = true := by simp [b2, hq, hb1]
-    have h2 : v.hom (U b2) = 0 := by simpa [proj, ev, hb2] using congrFun hz b2
+    have h2 : v.hom (U b2) = 0 := by simpa [proj, bit, ev, hb2] using congrFun hz b2
     have h3 := congrArg v.hom key
     rw [map_mul, map_mul, h2, zero_mul] at h3
     rcases mul_eq_zero.mp h3.symm with h4 | h4
@@ -308,9 +326,9 @@ lemma notZero_sound [IsDomain R] (v : Value R) {q : Q} {U s : Vec Q R} (h : ev v
       · exact h5 v h4
 
 /-- The state is not 0 after a gate. -/
-lemma act_ne_zero {P : Prog Q R C} {c M k} (hc : P.next c = .gate M k) (v : Value R)
+lemma act_ne_zero {M : Mat Q R} (hM : Inv M) (v : Value R)
     {U : Vec Q R} (h : ev v U ≠ 0) : ev v (act M U) ≠ 0 := by
-  obtain ⟨N, n, hn, hN⟩ := P.inv c M k hc
+  obtain ⟨N, n, hn, hN⟩ := hM
   intro h0
   apply h
   have h1 : ev v ((n : R) • U) = 0 := by
@@ -329,11 +347,14 @@ theorem simulation [IsDomain R] (P : Prog Q R C) (T : Tool Q R) (v : Value R) {c
   cases hx with
   | gate hc =>
     refine ⟨_, .gate hc, ?_, act _ U, ev_act v _ U, (hs.act _).trans (T.same _)⟩
-    rw [ev_act]; exact act_ne_zero hc v h0
-  | meas r hc hr =>
-    rw [ev_proj] at hr
-    exact ⟨_, .meas r hc (not_pruned v T hr (hs.proj _ r)), by rwa [ev_proj],
-      _, ev_proj v _ r U, (hs.proj _ r).trans (T.same _)⟩
+    rw [ev_act]; exact act_ne_zero (P.inv _ _ _ hc) v h0
+  | @meas _ A p B k _ r hc hr =>
+    rw [ev_act, ev_proj] at hr
+    have hs' := (hs.act A).proj p r
+    refine ⟨_, .meas r hc (not_pruned v T hr hs'), ?_, act (B r) (proj p r (act A U)), ?_,
+      (hs'.act _).trans (T.same _)⟩
+    · rw [ev_act, ev_proj, ev_act]; exact act_ne_zero (P.invM _ _ _ _ _ hc r) v hr
+    · rw [ev_act, ev_proj, ev_act]
   | @test0 _ q k _ hc hz =>
     refine ⟨s, .test0 hc ?_, h0, U, rfl, hs⟩
     by_contra h1
@@ -345,7 +366,7 @@ theorem simulation [IsDomain R] (P : Prog Q R C) (T : Tool Q R) (v : Value R) {c
     refine ⟨s, .test1 hc ?_, h0, U, rfl, hs⟩
     by_contra h1
     refine hn ⟨q, k, hc, fun h2 => hz ?_, h1⟩
-    rw [ev_proj]; exact zero_of_isZero v T (hs.proj q true) h2
+    rw [ev_proj]; exact zero_of_isZero v T (hs.proj (bit q) true) h2
   | draw c' hc hS => exact ⟨s, .draw c' hc hS, h0, U, rfl, hs⟩
 
 /-- A condition that the tool proves holds for the value. -/

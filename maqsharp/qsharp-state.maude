@@ -881,6 +881,11 @@ fmod MAQ-STATE is
 
   *** ---------- observations ----------
   op qubitAt : Qubit Nat -> Vector .
+  *** all the amplitudes are numbers, i.e., none is symbolic
+  op numericV : Vector -> Bool .
+  eq numericV(V + W) = numericV(V) and numericV(W) .
+  eq numericV(X . K) = isTuple(X) .
+  eq numericV(K) = true .
   eq qubitAt((q[N]: V) QS, N) = V .
   ceq qubitAt((q[NL]: V) QS, N) = entangled
    if occurs(N, NL) /\

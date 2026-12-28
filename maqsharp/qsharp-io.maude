@@ -53,7 +53,7 @@ fmod QSHARP-PROCESSING is
   pr QSHARP-LEXER .
   pr LEXICAL .
 
-  vars A1 Ar C C1 DT P Pr Q1 Qs Rs St Stk T T' V : Term .
+  vars A1 Ar C C1 DT P Pr Q1 Qs Rs St Stk T T' T1 V : Term .
   vars R R3 : ResultTriple .
   vars TL TL' : TermList .
   var NeTL : NeTermList .
@@ -64,6 +64,7 @@ fmod QSHARP-PROCESSING is
   vars F L Q QQ : Qid .
   var Cd : Condition .
   vars I MAX N : Nat .
+  var Bd : Bound .
   vars M MC : Module .
   vars Ty Ty' : Type .
   var AtS : AttrSet .
@@ -174,7 +175,10 @@ fmod QSHARP-PROCESSING is
   op firstStmt : Term -> Term .
   eq firstStmt('__[T, NeTL]) = T .
   eq firstStmt(T) = T [owise] .
-  eq $solutions(M, T, B, s I, MAX, failure) = "" .
+  eq $solutions(M, T, B, s I, MAX, failure) = warn(stuckNote(M, T, unbounded)) .
+  op warn : String -> String .
+  eq warn("") = "" .
+  eq warn(Src) = "  WARNING:" + Src [owise] .
   eq $solutions(M, T, B, I, MAX, {T', Ty, S}) =
      "  result: " + pp(M, val(S, 'RES:Value))
      + (if B then "   prob: " + pp(M, val(S, 'PR:Prob)) else "" fi)
@@ -550,7 +554,7 @@ fmod QSHARP-PROCESSING is
   *** proposition cut holds in it unless it is final.
   op bltl : Module Term Term Nat -> String .
   eq bltl(M, T, C, MAX) =
-     $bltl(MAX, getTerm(metaReduce(bmcModule(M), 'modelCheck['<_`,_>[T, upTerm(MAX)], C]))) .
+     $bltl(M, T, MAX, getTerm(metaReduce(bmcModule(M), 'modelCheck['<_`,_>[T, upTerm(MAX)], C]))) .
 
   op bmcModule : Module -> Module .
   eq bmcModule(M) =
@@ -581,29 +585,37 @@ fmod QSHARP-PROCESSING is
      (crl '<_`,_>['`{_`}['__[T, '$rest:Comps]], 's_['$fuel:Nat]]
       => '<_`,_>['`{_`}['__[T', '$rest:Comps]], '$fuel:Nat] if Cd [AtS] .) wrapRls(RS) .
 
-  op $bltl : Nat Term -> String .
-  eq $bltl(MAX, 'true.Bool) =
-     "  holds on all paths of at most " + string(MAX, 10) + " steps\n" .
-  eq $bltl(MAX, 'counterexample[T, T']) =
+  op $bltl : Module Term Nat Term -> String .
+  eq $bltl(M, T1, MAX, 'true.Bool) =
+     $holds(stuckNote(M, T1, MAX), "  holds on all paths of at most " + string(MAX, 10) + " steps\n") .
+  eq $bltl(M, T1, MAX, 'counterexample[T, T']) =
      "  does NOT hold. Counterexample (applied rules):\n    path:  "
      + printTokens(trLabels(T)) + "\n    cycle: " + printTokens(trLabels(T')) + "\n"
      + (if hasCut(trLabels(T')) then "  (the path ends because it was cut at "
         + string(MAX, 10) + " steps)\n" else "" fi) .
-  eq $bltl(MAX, T) = "  unexpected result\n" [owise] .
+  eq $bltl(M, T1, MAX, T) = "  unexpected result\n" [owise] .
 
   op hasCut : QidList -> Bool .
   eq hasCut(nil) = false .
   eq hasCut(QQ QL) = QQ == 'cut or hasCut(QL) .
 
   op ltl : Module Term Term -> String .
-  eq ltl(M, T, C) = $ltl(M, getTerm(metaReduce(M, 'modelCheck[T, C]))) .
+  eq ltl(M, T, C) = $ltl(M, T, C, getTerm(metaReduce(M, 'modelCheck[T, C]))) .
 
-  op $ltl : Module Term -> String .
-  eq $ltl(M, 'true.Bool) = "  holds\n" .
-  eq $ltl(M, 'counterexample[T, T']) =
+  *** the model checker sees a stuck execution as one that stays in its last
+  *** state, so the formula may hold only because of it: if a stuck state is
+  *** reachable, it is reported. <> ended already excludes them
+  op $ltl : Module Term Term Term -> String .
+  eq $ltl(M, T1, C, 'true.Bool) =
+     if C == '<>_['ended.Prop] then "  holds\n"
+     else $holds(stuckNote(M, T1, unbounded), "  holds\n") fi .
+  op $holds : String String -> String .
+  eq $holds("", Src) = Src .
+  eq $holds(Src, LN) = "  NOT proved:" + Src [owise] .
+  eq $ltl(M, T1, C, 'counterexample[T, T']) =
      "  does NOT hold. Counterexample (applied rules):\n    path:  "
      + printTokens(trLabels(T)) + "\n    cycle: " + printTokens(trLabels(T')) + "\n" .
-  eq $ltl(M, T) = "  unexpected result: " + pp(M, T) + "\n" [owise] .
+  eq $ltl(M, T1, C, T) = "  unexpected result: " + pp(M, T) + "\n" [owise] .
 
   *** labels of the transitions of a counterexample
   op trLabels : Term -> QidList .
@@ -652,13 +664,28 @@ fmod QSHARP-PROCESSING is
   *** check a condition in all final states
   *** a final state is a counterexample unless the condition reduces to true,
   *** so a condition that cannot be evaluated is never reported as holding
+  *** a stuck execution is also a counterexample: it never reaches a final state,
+  *** so nothing is proved about it. A single search looks for both
   op check : Module Term Term -> String .
   eq check(M, T, C) =
-     $check(M, metaSearch(M, T, finalPat, '_or_['_or_['_==_['RES:Value, 'assertionFailed.Value], '_==_['RES:Value, 'releaseFailed.Value]], '_=/=_[C, 'true.Bool]] = 'true.Bool, '!, unbounded, 0)) .
+     $check(M, metaSearch(M, T, endPat, violated(C) = 'true.Bool, '!, unbounded, 0)) .
+
+  *** a terminal state, final or stuck
+  op endPat : -> Term .
+  eq endPat =
+     '`{_`}['__['qstate:_['QS:Qubit], 'code:_['S:Stmts], 'result:_['RES:Value],
+                'isEnd:_['END:Bool], 'R:Comps]] .
+
+  op violated : Term -> Term .
+  eq violated(C) =
+     'if_then_else_fi['END:Bool,
+       '_or_['_or_['_==_['RES:Value, 'assertionFailed.Value],
+                   '_==_['RES:Value, 'releaseFailed.Value]], '_=/=_[C, 'true.Bool]],
+       'true.Bool] .
 
   op checkB : Module Term Term Nat -> String .
   eq checkB(M, T, C, MAX) =
-     $checkB(M, T, MAX, metaSearch(M, T, finalPat, '_or_['_or_['_==_['RES:Value, 'assertionFailed.Value], '_==_['RES:Value, 'releaseFailed.Value]], '_=/=_[C, 'true.Bool]] = 'true.Bool, '!, MAX, 0)) .
+     $checkB(M, T, MAX, metaSearch(M, T, endPat, violated(C) = 'true.Bool, '!, MAX, 0)) .
 
   op $checkB : Module Term Nat ResultTriple? -> String .
   eq $checkB(M, T, MAX, failure) =
@@ -668,9 +695,22 @@ fmod QSHARP-PROCESSING is
 
   op $check : Module ResultTriple? -> String .
   eq $check(M, failure) = "  holds in all final states\n" .
+  ceq $check(M, {T', Ty, S}) =
+      "  NOT proved: some execution gets stuck at: "
+      + pp(M, firstStmt(val(S, 'S:Stmts))) + "\n"
+   if val(S, 'END:Bool) == 'false.Bool .
   eq $check(M, {T', Ty, S}) =
      "  does NOT hold. Counterexample:\n    result: " + pp(M, val(S, 'RES:Value))
-     + "\n    qubits: " + pp(M, val(S, 'QS:Qubit)) + "\n" .
+     + "\n    qubits: " + pp(M, val(S, 'QS:Qubit)) + "\n" [owise] .
+
+  *** warning on stuck executions, for the analyses that do not see them
+  op stuckNote : Module Term Bound -> String .
+  eq stuckNote(M, T, Bd) = $stuckNote(M, metaSearch(M, T, stuckPat, nil, '!, Bd, 0)) .
+  op $stuckNote : Module ResultTriple? -> String .
+  eq $stuckNote(M, failure) = "" .
+  eq $stuckNote(M, {T', Ty, S}) =
+     " some execution gets stuck at: "
+     + pp(M, firstStmt(val(S, 'S:Stmts))) + "\n" .
 endfm
 
 omod QSHARP-IO is

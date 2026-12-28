@@ -1,5 +1,6 @@
 namespace Specializations {
   import Std.Arrays.*;
+  import Std.Math.*;
   // explicit specializations whose bodies differ from the generated ones,
   // so that the result tells which one is used
   operation A(q : Qubit) : Unit is Adj + Ctl {
@@ -192,5 +193,40 @@ namespace Specializations {
     let r = (M(c) == One ? 2 | 0) + (M(q) == One ? 1 | 0);
     ResetAll([c, q]);
     return r;
+  }
+
+  // bindings that shadow others: the adjoint of each statement must see the
+  // binding that was in scope in the original order
+  operation Shadowed(qs : Qubit[]) : Unit is Adj + Ctl {
+    let i = 0;
+    H(qs[i]);
+    let i = i + 1;
+    CNOT(qs[0], qs[i]);
+    T(qs[i]);
+  }
+
+  operation AdjointShadowing() : (Result, Result) {
+    use qs = Qubit[2];
+    Shadowed(qs);
+    Adjoint Shadowed(qs);
+    return (MResetZ(qs[0]), MResetZ(qs[1]));
+  }
+
+  operation ShadowedLoop(qs : Qubit[]) : Unit is Adj + Ctl {
+    for k in 0..1 {
+      let i = k;
+      Ry(PI() / 2.0, qs[i]);
+      let i = 1 - i;
+      CNOT(qs[k], qs[i]);
+    }
+  }
+
+  operation ControlledAdjointShadowing() : (Result, Result) {
+    use (c, qs) = (Qubit(), Qubit[2]);
+    H(qs[0]);
+    H(c);
+    Controlled Adjoint ShadowedLoop([c], qs);
+    Reset(c);
+    return (MResetZ(qs[0]), MResetZ(qs[1]));
   }
 }

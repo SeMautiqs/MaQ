@@ -108,9 +108,9 @@ holds in such a state unless it is final.
 - Strings and interpolated strings (`$"a{e}b"`), lambdas (`x -> e`, `q => H(q)`), partial application
   (`F(_, 1)`), bitwise operators (`&&& ||| ^^^ ~~~ <<< >>>`), `^`, hexadecimal, octal and binary
   literals, typed declarations (`let x : Int = …`), `if` as an expression and `for` over ranges with a
-  step, plus the library functions `AbsI MaxI MinI IsEmpty Reversed Enumerated Mapped Fold
+  step, plus the library functions `AbsI MaxI MinI BitSizeI IndexRange IsEmpty Repeated Reversed Enumerated Mapped Fold
   BoolArrayAsInt ResultArrayAsInt IntAsBoolArray ResultArrayAsBoolArray
-  BoolArrayAsResultArray ApplyXorInPlace`; `ApplyToEach` and its variants as values (e.g.,
+  BoolArrayAsResultArray ApplyXorInPlace` and the operation `DrawRandomInt`; `ApplyToEach` and its variants as values (e.g.,
   `ApplyToEachCA(H, _)`), and `Adjoint` and `Controlled` on closures.
 
 Not supported: rotations by other angles, `BigInt`, user-defined types, generics, `break`/`continue`,

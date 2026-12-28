@@ -9,11 +9,16 @@ mod SYMBOLIC is
   eq a * a ^* + b * b ^* = (1,0,0,0) .
 endm
 
-*** Two qubits: c and d for the second one, and k, l, m, n for the four amplitudes
-*** of an arbitrary state, which may be entangled
+*** Two separated qubits: a and b for the first one, c and d for the second one
 mod SYMBOLIC2 is
   pr SYMBOLIC .
-  ops c d k l m n : -> NzCpx .
+  ops c d : -> NzCpx .
   eq c * c ^* + d * d ^* = (1,0,0,0) .
+endm
+
+*** The four amplitudes of an arbitrary state of two qubits, which may be entangled
+mod SYMBOLIC4 is
+  pr QSHARP-PROPS .
+  ops k l m n : -> NzCpx .
   eq k * k ^* + l * l ^* + m * m ^* + n * n ^* = (1,0,0,0) .
 endm

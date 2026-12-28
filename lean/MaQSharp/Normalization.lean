@@ -11,8 +11,8 @@ import MaQSharp.Soundness
 Proposition 1 assumes that the ring of the expressions on the amplitudes is an integral domain.
 We prove it for amplitudes `a_i` without equations (`Poly` is a domain) and with the equation
 `Σ |a_i|² = 1`, for any number of them (`Amp.isDomain`): two in the module `SYMBOLIC` and four for
-an arbitrary state of two qubits (`k`, `l`, `m`, and `n` in `SYMBOLIC2`). Several equations of this
-form on different amplitudes, as for `a`, `b`, `c`, and `d` in `SYMBOLIC2`, are not covered.
+an arbitrary state of two qubits, in `SYMBOLIC4`. Several equations of this form on different
+amplitudes, as in `SYMBOLIC2`, are not covered.
 -/
 
 set_option linter.unusedSectionVars false

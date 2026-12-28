@@ -92,7 +92,7 @@ def phase (v : List Zw) : List Zw := smul (rotF (lead v)) v
 def canon (v : List Zw) : List Zw := phase (zscale v)
 
 /-- Two vectors are equal up to a global factor. -/
-def Prop' (v w : List Zw) : Prop := ∃ f g : Zw, f ≠ 0 ∧ g ≠ 0 ∧ smul f v = smul g w
+def Proportional (v w : List Zw) : Prop := ∃ f g : Zw, f ≠ 0 ∧ g ≠ 0 ∧ smul f v = smul g w
 
 /-- The vector has an amplitude that is not 0. -/
 def NonZero (v : List Zw) : Prop := ∃ x ∈ v, x ≠ 0
@@ -415,15 +415,12 @@ lemma canon_spec {v : List Zw} (hv : NonZero v) :
 
 /-! ## Main results -/
 
-/-- The canonical form is the original block, up to a global factor. -/
-theorem canon_proportional {v : List Zw} (hv : NonZero v) : Prop' v (canon v) := by
+private theorem canon_proportional_ne {v : List Zw} (hv : NonZero v) : Proportional v (canon v) := by
   obtain ⟨g, hg, e, -⟩ := canon_spec hv
   exact ⟨1, g, one_ne_zero, hg, by simpa using e⟩
 
-/-- **Uniqueness of the canonical form.** Two blocks that are not 0 have the same canonical form
-if and only if they are equal up to a global factor. -/
-theorem canon_unique {v w : List Zw} (hv : NonZero v) (hw : NonZero w) :
-    canon v = canon w ↔ Prop' v w := by
+private theorem canon_unique_ne {v w : List Zw} (hv : NonZero v) (hw : NonZero w) :
+    canon v = canon w ↔ Proportional v w := by
   obtain ⟨g, hg, ev, pv, nv, bv⟩ := canon_spec hv
   obtain ⟨g', hg', ew, pw, nw, bw⟩ := canon_spec hw
   constructor
@@ -457,17 +454,88 @@ theorem canon_unique {v w : List Zw} (hv : NonZero v) (hw : NonZero w) :
       rw [e4, mul_one]
     rw [e2, e5, one_smul']
 
+/-- The block 0 is its own canonical form. -/
+lemma smul_zero_block {v : List Zw} (hv : ¬ NonZero v) (e : Zw) : smul e v = v := by
+  unfold NonZero at hv
+  push Not at hv
+  conv_rhs => rw [← List.map_id v]
+  exact List.map_congr_left fun x hx => by simp [hv x hx]
+
+lemma gcdT_zero {v : List Zw} (hv : ¬ NonZero v) : gcdT v 0 = 0 := by
+  induction v with
+  | nil => rfl
+  | cons x v ih =>
+    unfold NonZero at hv ih
+    push Not at hv ih
+    have hx : x = 0 := hv x (by simp)
+    have h0 : zgcd 0 0 = 0 := by rw [zgcd, if_pos rfl]
+    rw [gcdT, hx, h0, nrm_zero, if_neg (by decide)]
+    exact ih fun y hy => hv y (by simp [hy])
+
+lemma canon_zero {v : List Zw} (hv : ¬ NonZero v) : canon v = v := by
+  have h : zscale v = v := by
+    have h1 : ¬ nrm (gcdT v 0) > 1 := by rw [gcdT_zero hv, nrm_zero]; decide
+    unfold zscale
+    simp only [if_neg h1]
+    exact smul_zero_block hv _
+  rw [canon, h]
+  exact smul_zero_block hv _
+
+lemma nonZero_canon {v : List Zw} : NonZero (canon v) ↔ NonZero v := by
+  constructor
+  · intro h
+    by_contra hv
+    rw [canon_zero hv] at h
+    exact hv h
+  · intro h
+    obtain ⟨g, hg, e, -, hn, -⟩ := canon_spec h
+    exact hn
+
+lemma Proportional.nonZero {v w : List Zw} (h : Proportional v w) (hv : NonZero v) :
+    NonZero w := by
+  obtain ⟨f, g, hf, -, e⟩ := h
+  obtain ⟨y, hy, hy0⟩ := hv.smul hf
+  rw [e] at hy
+  obtain ⟨x, hx, rfl⟩ := List.mem_map.mp hy
+  exact ⟨x, hx, fun h0 => hy0 (by simp [h0])⟩
+
+lemma Proportional.symm {v w : List Zw} (h : Proportional v w) : Proportional w v := by
+  obtain ⟨f, g, hf, hg, e⟩ := h
+  exact ⟨g, f, hg, hf, e.symm⟩
+
+/-- The canonical form is equal to the original block, up to a global factor. -/
+theorem canon_proportional (v : List Zw) : Proportional v (canon v) := by
+  by_cases hv : NonZero v
+  · exact canon_proportional_ne hv
+  · rw [canon_zero hv]
+    exact ⟨1, 1, one_ne_zero, one_ne_zero, rfl⟩
+
+/-- **Uniqueness of the canonical form (Proposition 2 of the paper).** Two numeric blocks have the
+same canonical form if and only if they are equal up to a global factor. -/
+theorem canon_unique (v w : List Zw) : canon v = canon w ↔ Proportional v w := by
+  by_cases hv : NonZero v
+  · by_cases hw : NonZero w
+    · exact canon_unique_ne hv hw
+    · exact ⟨fun h => absurd (nonZero_canon.mp (h ▸ nonZero_canon.mpr hv)) hw,
+        fun h => absurd (h.nonZero hv) hw⟩
+  · by_cases hw : NonZero w
+    · exact ⟨fun h => absurd (nonZero_canon.mp (h.symm ▸ nonZero_canon.mpr hw)) hv,
+        fun h => absurd (h.symm.nonZero hw) hv⟩
+    · rw [canon_zero hv, canon_zero hw]
+      constructor
+      · rintro rfl
+        exact ⟨1, 1, one_ne_zero, one_ne_zero, rfl⟩
+      · rintro ⟨f, g, -, -, e⟩
+        rwa [smul_zero_block hv, smul_zero_block hw] at e
+
 /-- A previous division by any common factor does not change the canonical form: Maude first
 divides by the integers and the powers of `√2`, which is faster. -/
-theorem canon_smul {v : List Zw} (hv : NonZero v) {f : Zw} (hf : f ≠ 0) :
-    canon (smul f v) = canon v :=
-  (canon_unique (hv.smul hf) hv).mpr ⟨1, f, one_ne_zero, hf, by simp⟩
+theorem canon_smul (v : List Zw) {f : Zw} (hf : f ≠ 0) : canon (smul f v) = canon v :=
+  (canon_unique _ _).mpr ⟨1, f, one_ne_zero, hf, by simp⟩
 
 /-- The canonical form is idempotent. -/
-theorem canon_canon {v : List Zw} (hv : NonZero v) : canon (canon v) = canon v := by
-  obtain ⟨g, hg, ev, -, nv, -⟩ := canon_spec hv
-  conv_rhs => rw [ev]
-  exact (canon_smul nv hg).symm
+theorem canon_canon (v : List Zw) : canon (canon v) = canon v :=
+  (canon_unique _ _).mpr (canon_proportional v).symm
 
 /-- If the gcd of the norms is 1, the gcd is a unit: Maude then skips Euclid's algorithm. -/
 theorem gcd_skipped {v : List Zw} (h : ∀ n : ℤ, (∀ x ∈ v, n ∣ nrm x) → n ∣ 1) :

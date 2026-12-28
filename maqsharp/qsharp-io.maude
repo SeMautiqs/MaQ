@@ -166,11 +166,18 @@ fmod QSHARP-PROCESSING is
 
   *** first statement of a stuck (terminal, non-final) state
   op stuckPat : -> Term .
-  eq stuckPat = '`{_`}['__['code:_['S:Stmts], 'isEnd:_['false.Bool], 'R:Comps]] .
+  *** the variables are of the kinds: the term that has no value (e.g., 1 / 0 in the
+  *** environment) makes the configuration, or one of its fields, not well sorted
+  eq stuckPat = '`{_`}['__['code:_['S:`[Stmts`]], 'isEnd:_['false.Bool], 'R:`[Comps`]]] .
+
+  *** value of a variable given by its name: the name of its kind depends on the module
+  op valN : Substitution Qid ~> Term .
+  ceq valN(((X:Variable <- T) ; S), Q) = T
+   if getName(X:Variable) == Q .
 
   op stuckAt : Module ResultTriple? -> String .
   eq stuckAt(M, failure) = "" .
-  eq stuckAt(M, {T', Ty, S}) = "; stuck at: " + pp(M, firstStmt(val(S, 'S:Stmts))) .
+  eq stuckAt(M, {T', Ty, S}) = "; stuck at: " + pp(M, firstStmt(valN(S, 'S))) .
 
   op firstStmt : Term -> Term .
   eq firstStmt('__[T, NeTL]) = T .
@@ -419,14 +426,14 @@ fmod QSHARP-PROCESSING is
   *** ---------- number of reachable states ----------
   op countStates : Module Term Nat -> Nat .
   eq countStates(M, T, N) =
-     if metaSearch(M, T, 'C:Config, nil, '*, unbounded, N) == failure then N
+     if metaSearch(M, T, 'C:`[Config`], nil, '*, unbounded, N) == failure then N
      else countStates(M, T, s N) fi .
 
   *** states reachable in at most MAX steps; the exploration is complete when
   *** one more step reaches no new state
   op countStatesB : Module Term Nat Nat -> Nat .
   eq countStatesB(M, T, MAX, N) =
-     if metaSearch(M, T, 'C:Config, nil, '*, MAX, N) == failure then N
+     if metaSearch(M, T, 'C:`[Config`], nil, '*, MAX, N) == failure then N
      else countStatesB(M, T, MAX, s N) fi .
 
   op complete : Module Term Nat -> Bool .
@@ -449,7 +456,7 @@ fmod QSHARP-PROCESSING is
   *** reached with probability 1 iff it is reachable from every reachable state.
   op reachList : Module Term Nat TermList -> TermList .
   eq reachList(M, T, N, TL) =
-     $reachList(M, T, N, TL, metaSearch(M, T, 'C:Config, nil, '*, unbounded, N)) .
+     $reachList(M, T, N, TL, metaSearch(M, T, 'C:`[Config`], nil, '*, unbounded, N)) .
 
   op $reachList : Module Term Nat TermList ResultTriple? -> TermList .
   eq $reachList(M, T, N, TL, failure) = TL .
@@ -478,7 +485,7 @@ fmod QSHARP-PROCESSING is
   op _;;_ : Graph Graph -> Graph [ctor assoc id: nil] .
   op succs : Module Term Nat TermList -> TermList .
   eq succs(M, T, N, TL) =
-     $succs(M, T, N, TL, metaSearch(M, T, 'C:Config, nil, '+, 1, N)) .
+     $succs(M, T, N, TL, metaSearch(M, T, 'C:`[Config`], nil, '+, 1, N)) .
 
   op $succs : Module Term Nat TermList ResultTriple? -> TermList .
   eq $succs(M, T, N, TL, failure) = TL .
@@ -531,10 +538,10 @@ fmod QSHARP-PROCESSING is
      "  terminates with probability 1 (all reachable states can reach a final one)\n" .
   eq $terminates(M, T) =
      "  does NOT terminate with probability 1: no final state is reachable\n  from the state"
-     + codeAt(M, metaMatch(M, '`{_`}['__['code:_['S:Stmts], 'R:Comps]], T, nil, 0)) + "\n" [owise] .
+     + codeAt(M, metaMatch(M, '`{_`}['__['code:_['S:`[Stmts`]], 'R:`[Comps`]]], T, nil, 0)) + "\n" [owise] .
 
   op codeAt : Module Substitution? -> String .
-  eq codeAt(M, S) = " at: " + pp(M, firstStmt(val(S, 'S:Stmts))) .
+  eq codeAt(M, S) = " at: " + pp(M, firstStmt(valN(S, 'S))) .
   eq codeAt(M, noMatch) = "" .
 
   *** ---------- LTL model checking ----------
@@ -626,7 +633,7 @@ fmod QSHARP-PROCESSING is
      else ruleName(T') fi .
   eq trLabels('nil.TransitionList) = nil .
   eq trLabels(Q[TL]) = trLabelsL(TL) [owise] .
-  eq trLabels(T) = nil [owise] .
+  eq trLabels(Cn) = nil .
   eq trLabelsL(empty) = nil .
   eq trLabelsL((T, TL)) = trLabels(T) trLabelsL(TL) .
 
@@ -673,15 +680,25 @@ fmod QSHARP-PROCESSING is
   *** a terminal state, final or stuck
   op endPat : -> Term .
   eq endPat =
-     '`{_`}['__['qstate:_['QS:Qubit], 'code:_['S:Stmts], 'result:_['RES:Value],
-                'isEnd:_['END:Bool], 'R:Comps]] .
+     '`{_`}['__['qstate:_['QS:`[Qubit`]], 'code:_['S:`[Stmts`]], 'result:_['RES:`[Value`]],
+                'isEnd:_['END:Bool], 'R:`[Comps`]]] .
 
   op violated : Term -> Term .
   eq violated(C) =
      'if_then_else_fi['END:Bool,
-       '_or_['_or_['_==_['RES:Value, 'assertionFailed.Value],
-                   '_==_['RES:Value, 'releaseFailed.Value]], '_=/=_[C, 'true.Bool]],
+       '_or_['_or_['_==_['RES:`[Value`], 'assertionFailed.Value],
+                   '_==_['RES:`[Value`], 'releaseFailed.Value]], '_=/=_[kinds(C), 'true.Bool]],
        'true.Bool] .
+
+  *** the variables of the condition, with the kinds used in endPat
+  op kinds : Term -> Term .
+  op kindsL : TermList -> TermList .
+  eq kinds('QS:Qubit) = 'QS:`[Qubit`] .
+  eq kinds('RES:Value) = 'RES:`[Value`] .
+  eq kinds(Q[TL]) = Q[kindsL(TL)] .
+  eq kinds(T) = T [owise] .
+  eq kindsL(empty) = empty .
+  eq kindsL((T, TL)) = kinds(T), kindsL(TL) .
 
   op checkB : Module Term Term Nat -> String .
   eq checkB(M, T, C, MAX) =
@@ -697,11 +714,11 @@ fmod QSHARP-PROCESSING is
   eq $check(M, failure) = "  holds in all final states\n" .
   ceq $check(M, {T', Ty, S}) =
       "  NOT proved: some execution gets stuck at: "
-      + pp(M, firstStmt(val(S, 'S:Stmts))) + "\n"
+      + pp(M, firstStmt(valN(S, 'S))) + "\n"
    if val(S, 'END:Bool) == 'false.Bool .
   eq $check(M, {T', Ty, S}) =
-     "  does NOT hold. Counterexample:\n    result: " + pp(M, val(S, 'RES:Value))
-     + "\n    qubits: " + pp(M, val(S, 'QS:Qubit)) + "\n" [owise] .
+     "  does NOT hold. Counterexample:\n    result: " + pp(M, valN(S, 'RES))
+     + "\n    qubits: " + pp(M, valN(S, 'QS)) + "\n" [owise] .
 
   *** warning on stuck executions, for the analyses that do not see them
   op stuckNote : Module Term Bound -> String .
@@ -710,7 +727,7 @@ fmod QSHARP-PROCESSING is
   eq $stuckNote(M, failure) = "" .
   eq $stuckNote(M, {T', Ty, S}) =
      " some execution gets stuck at: "
-     + pp(M, firstStmt(val(S, 'S:Stmts))) + "\n" .
+     + pp(M, firstStmt(valN(S, 'S))) + "\n" .
 endfm
 
 omod QSHARP-IO is

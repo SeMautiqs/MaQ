@@ -1,0 +1,14 @@
+open validation/errors.qs
+check UnusedDivision ensures RES:Value == RES:Value
+check IndexInCondition ensures RES:Value == RES:Value
+check DivisionInArray ensures RES:Value == RES:Value
+check SliceOutOfRange ensures RES:Value == RES:Value
+check RepeatedQubits ensures RES:Value == RES:Value
+check NumberTooLarge ensures RES:Value == RES:Value
+check ErrorInBranch ensures RES:Value == RES:Value
+mc ErrorInBranch satisfies [] ~ failed
+terminates ErrorInBranch
+check ShortCircuit ensures RES:Value == (false).QBool
+check ShadowedArgument ensures RES:Value == One
+check UserHead ensures RES:Value == 2
+q

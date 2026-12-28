@@ -36,6 +36,7 @@ mod QSHARP-SEMANTICS is
   op _&_ : Env Env -> Env [ctor assoc id: noEnv prec 45] .
 
   vars Args Cs Cs' EL EL' : ExpList .
+  vars VL VL' : ValList .
   vars S Ss Ss1 Ss2 Ss3 : Stmts .
   vars V V' Wa Wb Wc : Value .
   vars N N1 N2 N3 NN : Nat .
@@ -200,7 +201,7 @@ mod QSHARP-SEMANTICS is
      if N < 10 then char(48 + N) else ntos(N quo 10) + char(48 + (N rem 10)) fi .
 
   *** text of a value in an interpolated string
-  op tostr : Exp -> String .
+  op tostr : Exp ~> String .   *** undefined for the other values
   eq tostr(I1) =
      if I1 < 0 then "-" + ntos(abs(I1)) else ntos(abs(I1)) fi .
   eq tostr(true) = "true" .
@@ -209,9 +210,11 @@ mod QSHARP-SEMANTICS is
   eq tostr(One) = "One" .
   eq tostr(unit) = "()" .
   eq tostr(str(Str)) = Str .
-  eq tostr(E) = "?" [owise] .
-  eq ev(cond(E, E1, E2), Env) =
-     if ev(E, Env) == (true).QBool then ev(E1, Env) else ev(E2, Env) fi .
+  eq ev(cond(E, E1, E2), Env) = cnd(ev(E, Env), E1, E2, Env) .
+  *** without a value of the condition, neither branch is taken
+  op cnd : Exp Exp Exp Env -> Exp .
+  eq cnd((true).QBool, E1, E2, Env) = ev(E1, Env) .
+  eq cnd((false).QBool, E1, E2, Env) = ev(E2, Env) .
   eq ev(E1 lt E2, Env) = ev(E1, Env) lt ev(E2, Env) .
   eq ev(E1 le E2, Env) = ev(E1, Env) le ev(E2, Env) .
   eq ev(E1 gt E2, Env) = ev(E1, Env) gt ev(E2, Env) .
@@ -222,21 +225,23 @@ mod QSHARP-SEMANTICS is
   eq ev(E1 and E2, Env) = ev(E1, Env) and ev(E2, Env) .
   eq ev(E1 or E2, Env) = ev(E1, Env) or ev(E2, Env) .
 
-  *** arrays: the value is arr(list of values)
-  op arr : ExpList -> Value [ctor] .
+  *** arrays: the value is arr(list of values); an array with an element without
+  *** value (e.g., 1 / 0) is not a value
+  op arr : ValList -> Value [ctor] .
+  op arr : ExpList -> Exp [ctor] .
   op nth : ExpList Nat -> Exp .
   op len : ExpList -> Nat .
   eq nth((E, EL), 0) = E .
   eq nth((E, EL), s N) = nth(EL, N) .
   eq len(noE) = 0 .
   eq len((E, EL)) = s len(EL) .
-  eq _`[_`](arr(EL), N) = nth(EL, N) .
+  eq _`[_`](arr(VL), N) = nth(VL, N) .
 
   *** negative indices count from the end, as in the QDK
-  ceq _`[_`](arr(EL), I1) = nth(EL, sd(len(EL), abs(I1)))
+  ceq _`[_`](arr(VL), I1) = nth(VL, sd(len(VL), abs(I1)))
    if I1 < 0 /\
-      abs(I1) <= len(EL) .
-  eq Length(arr(EL)) = len(EL) .
+      abs(I1) <= len(VL) .
+  eq Length(arr(VL)) = len(VL) .
   eq ev([EL], Env) = arr(evL(EL, Env)) .
   eq ev(_`[_`](E1, E2), Env) = _`[_`](ev(E1, Env), ev(E2, Env)) .
   eq ev(Length(E), Env) = Length(ev(E, Env)) .
@@ -246,12 +251,13 @@ mod QSHARP-SEMANTICS is
 
 
   *** tuples: the value is tup(list of values)
-  op tup : ExpList -> Value [ctor] .
+  op tup : ValList -> Value [ctor] .
+  op tup : ExpList -> Exp [ctor] .
   eq ev(tuple(EL), Env) = tup(evL(EL, Env)) .
   eq ev(proj(E, N), Env) = prj(ev(E, Env), N) .
 
   op prj : Exp Nat -> Exp .
-  eq prj(tup(EL), N) = nth(EL, N) .
+  eq prj(tup(VL), N) = nth(VL, N) .
 
   *** array slices
   eq ev(slice(E, E1, E2), Env) = slc(ev(E, Env), ev(E1, Env), ev(E2, Env)) .
@@ -270,22 +276,14 @@ mod QSHARP-SEMANTICS is
       if I1 < I3 then noE else (I1, rngL(I1 + I2, I2, I3)) fi
    if I2 < 0 .
 
+  *** a slice takes the elements of the indices of its range; it has no value if
+  *** one of them is out of range
+  op atL : ValList ExpList -> ExpList .
+  eq atL(VL, noE) = noE .
+  eq atL(VL, (I1, EL)) = _`[_`](arr(VL), I1), atL(VL, EL) .
+
   op slcStep : Exp Exp Exp Exp -> Exp .
-  ceq slcStep(arr(EL), N1, s N, N2) = arr(stepL(drop(EL, N1), s N, sd(N2 + 1, N1)))
-   if N1 <= N2 .
-
-  *** a negative step goes from the first index down to the last one
-  ceq slcStep(arr(EL), N1, I1, N2) = arr(stepD(EL, N1, abs(I1), N2))
-   if I1 < 0 .
-
-  op stepD : ExpList Int Nat Int -> ExpList .
-  eq stepD(EL, I1, s N, I2) =
-     if I1 < I2 then noE else (nth(EL, abs(I1)), stepD(EL, _-_(I1, s N), s N, I2)) fi .
-
-  op stepL : ExpList Nat Nat -> ExpList .   *** every k-th element of the first m
-  eq stepL(EL, s N, 0) = noE .
-  eq stepL(noE, s N, N2) = noE .
-  eq stepL((E, EL), s N, s N2) = E, stepL(drop(EL, N), s N, sd(N2, N)) .
+  eq slcStep(arr(VL), I1, I2, I3) = arr(atL(VL, rngL(I1, I2, I3))) .
 
   op repl : Exp Nat -> ExpList .
   eq repl(E, 0) = noE .
@@ -293,12 +291,8 @@ mod QSHARP-SEMANTICS is
 
   op slc : Exp Exp Exp -> Exp .
   op slcFrom : Exp Exp -> Exp .
-  eq slc(arr(EL), N1, N2) = arr(take(drop(EL, N1), sd(N2 + 1, N1))) .
-
-  *** a[...-1], e.g., a[...k - 1] with k = 0, is empty
-  ceq slc(arr(EL), N1, I1) = arr(noE)
-   if I1 < 0 .
-  eq slcFrom(arr(EL), N1) = arr(drop(EL, N1)) .
+  eq slc(arr(VL), I1, I2) = arr(atL(VL, rngL(I1, 1, I2))) .
+  eq slcFrom(arr(VL), I1) = arr(atL(VL, rngL(I1, 1, _-_(len(VL), 1)))) .
 
   ops take drop : ExpList Nat -> ExpList .
   eq take(EL, 0) = noE .
@@ -335,7 +329,7 @@ mod QSHARP-SEMANTICS is
   eq rc(Cl, Env) = Cl [owise] .
 
   *** parameter passing
-  op bindP : Params ExpList -> Env .
+  op bindP : Params ExpList ~> Env .
   eq bindP(noP, noE) = noEnv .
   eq bindP((Q : T, Ps), (V, EL)) = (Q |-> V) & bindP(Ps, EL) .
   eq bindP((ptup(Ps'), Ps), (tup(EL'), EL)) = bindP(Ps', EL') & bindP(Ps, EL) .
@@ -434,9 +428,11 @@ mod QSHARP-SEMANTICS is
   *** control
   *** assertions: a false condition ends the execution, with the result
   *** assertionFailed, which check, dist, and mc report
-  eq {(code: ((assert E ;) S)) (env: Env) (result: V) (isEnd: B) R} =
-     if ev(E, Env) == (true).QBool then {(code: S) (env: Env) (result: V) (isEnd: B) R}
-     else {(code: skip) (env: Env) (result: assertionFailed) (isEnd: true) R} fi .
+  ceq {(code: ((assert E ;) S)) (env: Env) R} = {(code: S) (env: Env) R}
+   if ev(E, Env) == (true).QBool .
+  ceq {(code: ((assert E ;) S)) (env: Env) (result: V) (isEnd: B) R} =
+      {(code: skip) (env: Env) (result: assertionFailed) (isEnd: true) R}
+   if ev(E, Env) == (false).QBool .
 
   eq {(code: ((if E { Ss1 } else { Ss2 }) S)) (env: Env) R} =
      {(code: (branch(ev(E, Env), Ss1, Ss2) S)) (env: Env) R} .
@@ -517,7 +513,7 @@ mod QSHARP-SEMANTICS is
   op maxL : NatList -> Nat .
   eq nextFree(emp) = 0 .
   eq nextFree((q[NL]: Vc) QS) = max(s maxL(NL), nextFree(QS)) .
-  eq maxL(N) = N .
+  eq maxL(nil) = 0 .
   eq maxL(__(N, NL)) = max(N, maxL(NL)) .
 
   *** releasing a qubit that is not separated and in |0> is a runtime error in
@@ -564,22 +560,27 @@ mod QSHARP-SEMANTICS is
   eq {(code: (invoke('AbsI(I1)) S)) R} = {(code: (val(abs(I1)) S)) R} .
   eq {(code: (invoke('MaxI(I1, I2)) S)) R} = {(code: (val(max(I1, I2)) S)) R} .
   eq {(code: (invoke('MinI(I1, I2)) S)) R} = {(code: (val(min(I1, I2)) S)) R} .
-  eq {(code: (invoke('IsEmpty(arr(EL))) S)) R} = {(code: (val(tb(EL == noE)) S)) R} .
-  eq {(code: (invoke('Reversed(arr(EL))) S)) R} = {(code: (val(arr(revL(EL))) S)) R} .
-  eq {(code: (invoke('Enumerated(arr(EL))) S)) R} = {(code: (val(arr(enumL(EL, 0))) S)) R} .
-  eq {(code: (invoke('BoolArrayAsInt(arr(EL))) S)) R} = {(code: (val(bitsInt(EL, true)) S)) R} .
-  eq {(code: (invoke('ResultArrayAsInt(arr(EL))) S)) R} = {(code: (val(bitsInt(EL, One)) S)) R} .
-  eq {(code: (invoke('IntAsBoolArray(I1, N)) S)) R} = {(code: (val(arr(intBits(I1, N))) S)) R} .
-  eq {(code: (invoke('ResultArrayAsBoolArray(arr(EL))) S)) R} = {(code: (val(arr(resBools(EL))) S)) R} .
-  eq {(code: (invoke('BoolArrayAsResultArray(arr(EL))) S)) R} = {(code: (val(arr(boolRess(EL))) S)) R} .
+  eq {(code: (invoke('IsEmpty(arr(VL))) S)) R} = {(code: (val(tb(VL == noE)) S)) R} .
+  eq {(code: (invoke('Reversed(arr(VL))) S)) R} = {(code: (val(arr(revL(VL))) S)) R} .
+  eq {(code: (invoke('Enumerated(arr(VL))) S)) R} = {(code: (val(arr(enumL(VL, 0))) S)) R} .
+  eq {(code: (invoke('BoolArrayAsInt(arr(VL))) S)) R} = {(code: (val(bitsInt(VL, true)) S)) R} .
+  eq {(code: (invoke('ResultArrayAsInt(arr(VL))) S)) R} = {(code: (val(bitsInt(VL, One)) S)) R} .
+  ceq {(code: (invoke('IntAsBoolArray(I1, N)) S)) R} = {(code: (val(arr(intBits(I1, N))) S)) R}
+   if fits(I1, N) .
+  *** I1 can be written with N bits; Q# raises an error otherwise
+  op fits : Int Nat -> Bool .
+  eq fits(I1, N) = I1 >= 0 and I1 < 2 ^ N .
+  eq {(code: (invoke('ResultArrayAsBoolArray(arr(VL))) S)) R} = {(code: (val(arr(resBools(VL))) S)) R} .
+  eq {(code: (invoke('BoolArrayAsResultArray(arr(VL))) S)) R} = {(code: (val(arr(boolRess(VL))) S)) R} .
   ops resBools boolRess : ExpList -> ExpList .
   eq resBools(noE) = noE .
   eq resBools((V, EL)) = tb(V == One), resBools(EL) .
   eq boolRess(noE) = noE .
   eq boolRess((V, EL)) = (if V == (true).QBool then One else Zero fi), boolRess(EL) .
   *** ApplyXorInPlace(n, qs): X on the qubits of qs whose bit of n is 1
-  eq {(code: (invoke('ApplyXorInPlace(I1, arr(Cs))) S)) R} =
-     {(code: (xorS(I1, Cs) val(unit) S)) R} .
+  ceq {(code: (invoke('ApplyXorInPlace(I1, arr(Cs))) S)) R} =
+      {(code: (xorS(I1, Cs) val(unit) S)) R}
+   if fits(I1, len(Cs)) .
   eq invoke(Adjoint 'ApplyXorInPlace(EL)) = invoke('ApplyXorInPlace(EL)) .
   *** Mapped(f, a) and Fold(f, s, a), with f an operation or a closure
   eq {(code: (invoke('Mapped(V, arr(EL))) S)) (env: Env) R} =
@@ -665,10 +666,7 @@ mod QSHARP-SEMANTICS is
      {(code: (forArr(Q, revArr(ev(E, Env)), Ss) S)) (env: Env) R} .
 
   op revArr : Exp -> Exp .
-  op revL : ExpList -> ExpList .
-  eq revArr(arr(EL)) = arr(revL(EL)) .
-  eq revL(noE) = noE .
-  eq revL((E, EL)) = revL(EL), E .
+  eq revArr(arr(VL)) = arr(revL(VL)) .
 
   *** controlled version of a body: each call receives the controls if it is to an
   *** operation, also when its value is bound (let u = X(q)) or returned. Calls to
@@ -835,7 +833,7 @@ mod QSHARP-SEMANTICS is
   eq gateMat('Tdg) = gTdg .
 
 
-  op idxs : ExpList -> NatList .
+  op idxs : ExpList ~> NatList .
   eq idxs(noE) = nil .
   eq idxs((qb(N), EL)) = __(N, idxs(EL)) .
 
@@ -907,8 +905,14 @@ mod QSHARP-SEMANTICS is
   crl [CtlRot] : (qstate: QS) (code: (invoke((Controlled Q)(arr(Cs), V, qb(N))) S))
    =>            (qstate: applyU(QS, idxs(Cs), N, U)) (code: (val(unit) S))
    if Cs =/= noE /\
+      distinct(__(idxs(Cs), N)) /\
       isRot(Q) /\
       U := rotGate(Q, V, true) .
+
+  *** the qubits of a gate must be different: Q# raises an error otherwise
+  op distinct : NatList -> Bool .
+  eq distinct(nil) = true .
+  eq distinct(__(N, NL)) = not occurs(N, NL) and distinct(NL) .
 
   *** rules: single-qubit gates (T, Sdg, Tdg) and controlled versions
   rl [T] : (qstate: QS) (code: (invoke('T(qb(N))) S))
@@ -920,6 +924,7 @@ mod QSHARP-SEMANTICS is
   crl [Controlled] : (qstate: QS) (code: (invoke((Controlled Q)(arr(Cs), qb(N))) S))
    =>                (qstate: applyU(QS, idxs(Cs), N, U)) (code: (val(unit) S))
    if Cs =/= noE /\
+      distinct(__(idxs(Cs), N)) /\
       U := gateMat(Q) .
 
   *** ---------------- quantum intrinsics: rules ----------------
@@ -934,16 +939,21 @@ mod QSHARP-SEMANTICS is
   =>       (qstate: ((QS).H(N))) (code: (val(unit) S)) .
   rl [S] : (qstate: QS) (code: (invoke('S(qb(N))) S))
   =>       (qstate: ((QS).S(N))) (code: (val(unit) S)) .
-  rl [CNOT] : (qstate: QS) (code: (invoke('CNOT(qb(N1), qb(N2))) S))
-  =>          (qstate: ((QS).CX(N1, N2))) (code: (val(unit) S)) .
-  rl [CY] : (qstate: QS) (code: (invoke('CY(qb(N1), qb(N2))) S))
-  =>        (qstate: ((QS).CY(N1, N2))) (code: (val(unit) S)) .
-  rl [CZ] : (qstate: QS) (code: (invoke('CZ(qb(N1), qb(N2))) S))
-  =>        (qstate: ((QS).CZ(N1, N2))) (code: (val(unit) S)) .
-  rl [SWAP] : (qstate: QS) (code: (invoke('SWAP(qb(N1), qb(N2))) S))
-  =>          (qstate: ((QS).SWAP(N1, N2))) (code: (val(unit) S)) .
-  rl [CCNOT] : (qstate: QS) (code: (invoke('CCNOT(qb(N1), qb(N2), qb(N3))) S))
-  =>           (qstate: ((QS).CCX(N1, N2, N3))) (code: (val(unit) S)) .
+  crl [CNOT] : (qstate: QS) (code: (invoke('CNOT(qb(N1), qb(N2))) S))
+   => (qstate: ((QS).CX(N1, N2))) (code: (val(unit) S))
+   if N1 =/= N2 .
+  crl [CY] : (qstate: QS) (code: (invoke('CY(qb(N1), qb(N2))) S))
+   => (qstate: ((QS).CY(N1, N2))) (code: (val(unit) S))
+   if N1 =/= N2 .
+  crl [CZ] : (qstate: QS) (code: (invoke('CZ(qb(N1), qb(N2))) S))
+   => (qstate: ((QS).CZ(N1, N2))) (code: (val(unit) S))
+   if N1 =/= N2 .
+  crl [SWAP] : (qstate: QS) (code: (invoke('SWAP(qb(N1), qb(N2))) S))
+   => (qstate: ((QS).SWAP(N1, N2))) (code: (val(unit) S))
+   if N1 =/= N2 .
+  crl [CCNOT] : (qstate: QS) (code: (invoke('CCNOT(qb(N1), qb(N2), qb(N3))) S))
+   => (qstate: ((QS).CCX(N1, N2, N3))) (code: (val(unit) S))
+   if distinct(__(N1, __(N2, N3))) .
 
   *** DrawRandomInt(a, b): one branch per value, each with probability
   *** 1/(b - a + 1); the matching condition gives one solution per value
@@ -1045,8 +1055,9 @@ mod QSHARP-SEMANTICS is
   eq flipsBits(noE, EL) = skip .
   eq flipsBits((V, EL), (V', EL')) =
      (if V == (false).QBool then ('X(V') ;) else skip fi) flipsBits(EL, EL') .
-  eq {(code: (invoke('ApplyControlledOnInt(I1, opv(Cl), arr(Cs), Wa)) S)) R} =
-     {(code: (flipsInt(I1, Cs) ((Controlled Cl)(arr(Cs), Wa) ;) flipsInt(I1, Cs) val(unit) S)) R} .
+  ceq {(code: (invoke('ApplyControlledOnInt(I1, opv(Cl), arr(Cs), Wa)) S)) R} =
+      {(code: (flipsInt(I1, Cs) ((Controlled Cl)(arr(Cs), Wa) ;) flipsInt(I1, Cs) val(unit) S)) R}
+   if fits(I1, len(Cs)) .
   eq {(code: (invoke('ApplyControlledOnBitString(arr(EL), opv(Cl), arr(Cs), Wa)) S)) R} =
      {(code: (flipsBits(EL, Cs) ((Controlled Cl)(arr(take(Cs, len(EL))), Wa) ;)
               flipsBits(EL, Cs) val(unit) S)) R} .
@@ -1059,8 +1070,9 @@ mod QSHARP-SEMANTICS is
      invoke((Controlled 'ApplyControlledOnInt)(arr(Cs'), V, opv(Adjoint Cl), Wa, Wb)) .
   eq invoke((Controlled Adjoint 'ApplyControlledOnBitString)(arr(Cs'), V, opv(Cl), Wa, Wb)) =
      invoke((Controlled 'ApplyControlledOnBitString)(arr(Cs'), V, opv(Adjoint Cl), Wa, Wb)) .
-  eq {(code: (invoke((Controlled 'ApplyControlledOnInt)(arr(Cs'), I1, opv(Cl), arr(Cs), Wa)) S)) R} =
-     {(code: (flipsInt(I1, Cs) ((Controlled Cl)(arr((Cs', Cs)), Wa) ;) flipsInt(I1, Cs) val(unit) S)) R} .
+  ceq {(code: (invoke((Controlled 'ApplyControlledOnInt)(arr(Cs'), I1, opv(Cl), arr(Cs), Wa)) S)) R} =
+      {(code: (flipsInt(I1, Cs) ((Controlled Cl)(arr((Cs', Cs)), Wa) ;) flipsInt(I1, Cs) val(unit) S)) R}
+   if fits(I1, len(Cs)) .
   eq {(code: (invoke((Controlled 'ApplyControlledOnBitString)(arr(Cs'), arr(EL), opv(Cl), arr(Cs), Wa)) S)) R} =
      {(code: (flipsBits(EL, Cs) ((Controlled Cl)(arr((Cs', take(Cs, len(EL)))), Wa) ;)
               flipsBits(EL, Cs) val(unit) S)) R} .

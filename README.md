@@ -95,8 +95,9 @@ holds in such a state unless it is final.
   `failed` observes (`examples/assertions.qs`).
 - Releasing a qubit that is not in |0⟩, a runtime error in Q#, ends the execution with the result
   `releaseFailed`, which is reported in the same way.
-- Executions that get stuck, at an unsupported construct or at a test on symbolic amplitudes that the
-  equations do not decide (a release or a `CheckZero`), are always reported; `check` and `mc` then
+- Executions that get stuck, at an unsupported construct, at a test on symbolic amplitudes that the
+  equations do not decide (a release or a `CheckZero`), or at another runtime error of Q# (a division
+  by zero, an index out of range, a gate on repeated qubits), are always reported; `check` and `mc` then
   answer `NOT proved`.
 - `Int` values are unbounded and `Double` values are exact, so programs that depend on overflow or on
   rounding behave differently from the QDK.
@@ -104,7 +105,7 @@ holds in such a state unless it is final.
   without measuring them (the Quantum Katas use them to compare operations).
 - Namespaces: names are resolved as in Q#, with qualified names (also as values), `open` and
   `import` (of namespaces and of items, also with `as`) and the current namespace. A callable
-  keeps its name unless another namespace declares one with the same name; then it is called
+  keeps its name unless another namespace, or the library, declares one with the same name; then it is called
   `N::X` (`run N.X` also finds it). `internal` and `export` are accepted and ignored.
 - Other diagnostics (`Message`, `DumpMachine`) and attributes are ignored.
 

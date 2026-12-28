@@ -165,7 +165,10 @@ fmod QSHARP-TRANSLATE is
   eq isCall('_`(_`)[C, A]) = not hole(A) [owise] .
   eq isCall('_`(`)['token[F]]) = base(F) =/= 'PI .
   eq isCall('_`(`)[C]) = true [owise] .
-  eq isCall(T) = false [owise] .
+  eq isCall(Cn) = false .
+  ceq isCall(Q[TL]) = false
+   if Q =/= '_`(_`) /\
+      Q =/= '_`(`) .
 
   *** callables: identifier with Adjoint/Controlled functors
   op trCal : Term -> Term .
@@ -603,9 +606,9 @@ fmod QSHARP-TRANSLATE is
      '__[trD('operation_`(`):__['token[F], Ty, spBody(Sp)]), trSp(qc(F), Sp)]
    if isSp(Sp) .
   eq trD('operation_`(_`):__['token[F], A, Ty, Blk]) =
-     'operation_`(_`):_`{_`}[qc(F), trPs(A), trTy(Ty), bodyT(Ty, Blk)] .
+     'operation_`(_`):_`{_`}[qc(F), trPs(A), trTy(Ty), bodyT(Ty, Blk)] [owise] .
   eq trD('operation_`(`):__['token[F], Ty, Blk]) =
-     'operation_`(_`):_`{_`}[qc(F), 'noP.Params, trTy(Ty), bodyT(Ty, Blk)] .
+     'operation_`(_`):_`{_`}[qc(F), 'noP.Params, trTy(Ty), bodyT(Ty, Blk)] [owise] .
   eq trD('operation_`(_`):_is__[F, A, Ty, C, Blk]) = trD('operation_`(_`):__[F, A, Ty, Blk]) .
   eq trD('operation_`(`):_is__[F, Ty, C, Blk]) = trD('operation_`(`):__[F, Ty, Blk]) .
   eq trD('function_`(_`):__['token[F], A, Ty, Blk]) =
@@ -626,7 +629,7 @@ fmod QSHARP-TRANSLATE is
   *** with namespace aliases), then the current namespace, the items imported in it
   *** and the namespaces opened or imported in it. A callable X declared in a
   *** namespace N keeps the name X, unless another namespace declares a callable X
-  *** too: then it is called N::X. Other names, such as library callables and
+  *** too or X is the name of a library callable: then it is called N::X. Other names, such as library callables and
   *** variables, do not change.
 
   vars DL OL AL IL QL' : QidList .
@@ -673,9 +676,23 @@ fmod QSHARP-TRANSLATE is
   *** final name of a declared callable
   op fin : Qid QidList -> Qid .
   eq fin(Q, DL) =
-     if clash(baseQ(Q), DL) and nsOf(Q) =/= ""
+     if (clash(baseQ(Q), DL) and nsOf(Q) =/= "") or libName(baseQ(Q))
      then qid(nsOf(Q) + "::" + string(baseQ(Q)))
      else baseQ(Q) fi .
+
+  *** intrinsics and library callables that the translation or the semantics know
+  op libName : Qid -> Bool .
+  eq libName(Q) = Q in libNames .
+  op libNames : -> QidList .
+  eq libNames =
+     'I 'X 'Y 'Z 'H 'S 'T 'CNOT 'CY 'CZ 'SWAP 'CCNOT 'M 'Measure 'Reset 'ResetAll
+     'Rx 'Ry 'Rz 'R1 'R 'MResetZ 'MResetX 'MResetEachZ 'MeasureEachZ 'CheckZero
+     'CheckAllZero 'DrawRandomInt 'ApplyToEach 'ApplyToEachA 'ApplyToEachC
+     'ApplyToEachCA 'ApplyControlledOnInt 'ApplyControlledOnBitString
+     'ApplyXorInPlace 'Length 'IntAsDouble 'BitSizeI 'PI 'Fact 'Message 'DumpMachine
+     'DumpRegister 'DumpOperation 'DumpRelabelledMachine 'AbsI 'MaxI 'MinI 'IsEmpty
+     'IndexRange 'Repeated 'Reversed 'Enumerated 'Head 'Tail 'Rest 'Most 'Mapped 'Fold 'BoolArrayAsInt
+     'ResultArrayAsInt 'IntAsBoolArray 'ResultArrayAsBoolArray 'BoolArrayAsResultArray .
 
   *** open and import declarations of a namespace (not of the nested ones)
   op imps : Term QidList Scope -> Scope .
@@ -718,8 +735,9 @@ fmod QSHARP-TRANSLATE is
 
   op hasKey : Qid QidList -> Bool .
   eq hasKey(Q, Q Q' QL) = true .
-  eq hasKey(Q, Q'' Q' QL) = hasKey(Q, QL) [owise] .
-  eq hasKey(Q, QL) = false [owise] .
+  ceq hasKey(Q, Q'' Q' QL) = hasKey(Q, QL)
+   if Q =/= Q'' .
+  eq hasKey(Q, nil) = false .
 
   *** resolution of a name
   op res : Qid QidList Scope -> Qid .
@@ -734,9 +752,10 @@ fmod QSHARP-TRANSLATE is
   ceq res(Q, DL, sc(Ns, OL, AL, IL)) = fin(qual(Ns, Q), DL)
    if nsOf(Q) == "" /\ qual(Ns, Q) in DL .
   ceq res(Q, DL, sc(Ns, OL, AL, IL)) = fin(look(Q, IL), DL)
-   if nsOf(Q) == "" /\ hasKey(Q, IL) .
+   if nsOf(Q) == "" /\ not (qual(Ns, Q) in DL) /\ hasKey(Q, IL) .
   ceq res(Q, DL, sc(Ns, OL, AL, IL)) = fin(qual(Ns', Q), DL)
-   if nsOf(Q) == "" /\ clash(Q, DL) /\ Ns' := opened(Q, OL, DL) .
+   if nsOf(Q) == "" /\ not (qual(Ns, Q) in DL) /\ not hasKey(Q, IL) /\
+      (clash(Q, DL) or libName(Q)) /\ Ns' := opened(Q, OL, DL) .
   eq res(Q, DL, Sc) = Q [owise] .
 
   *** first opened namespace that declares Q
@@ -753,7 +772,7 @@ fmod QSHARP-TRANSLATE is
    if Q := downTerm(X, 'err) /\ Q' := res(Q, DL, Sc) /\ Q' =/= Q .
   eq rn('tokenList[X], DL, Sc) = 'tokenList[X] .
   eq rn(Q[TL], DL, Sc) = Q[rnL(TL, DL, Sc)] [owise] .
-  eq rn(T, DL, Sc) = T [owise] .
+  eq rn(Cn, DL, Sc) = Cn .
   eq rnL((T, TL), DL, Sc) = rn(T, DL, Sc), rnL(TL, DL, Sc) .
   eq rnL(empty, DL, Sc) = empty .
 

@@ -780,10 +780,10 @@ fmod MAQ-STATE is
   eq mulE(X, Y) = X * Y [owise] .
 
   *** U on target N with controls CsN (all in |1>)
-  op applyU : Qubit NatList Nat Gate -> Qubit .
+  op applyU : Qubit NatList Nat Gate ~> Qubit .   *** the qubits must be in the state
   eq applyU(QS, CsN, N, Gt) = $applyU(mergeQ(QS, CsN N), CsN, N, Gt) .
 
-  op $applyU : Qubit NatList Nat Gate -> Qubit .
+  op $applyU : Qubit NatList Nat Gate ~> Qubit .
   ceq $applyU((q[NL]: V) QS, CsN, N, Gt) =
       canonOn(CsN N, NL, norm(gv(NL, CsN, N, Gt, expl(V)))) QS
    if occurs(N, NL) .

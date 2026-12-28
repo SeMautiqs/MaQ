@@ -97,8 +97,8 @@ or `return 'F(...) ;`. Hence conditions are pure, and the grammar guarantees it.
    - `elif` becomes `else { if }` and `set x -= e` becomes `set x = x - e`.
    - Names are resolved first (`resolve`): qualified names, with namespace aliases, then the
      current namespace, the items imported in it and the namespaces opened or imported in it.
-     A callable keeps its name X unless another namespace declares a callable X too; then it
-     is called `N::X`. Other names (library callables, variables) do not change, and the
+     A callable keeps its name X unless another namespace declares a callable X too or X is a
+     library callable (`libName`); then it is called `N::X`. Other names (library callables, variables) do not change, and the
      semantics never sees a namespace.
    - `function F` becomes `operation F` plus the declaration `isFunction(F)`; `@EntryPoint()`, `internal`, `export` and characteristics (`is Adj + Ctl`) are ignored.
    - `Fact(c, msg)` becomes `assert c ;`, which ends the execution with `assertionFailed` if c
@@ -160,6 +160,11 @@ Grover (2 and 3 qubits), superdense coding and entanglement swapping.
   stuck at the release, and the same holds for `CheckZero` and `CheckAllZero`. `check` and `mc`
   answer `NOT proved` when some execution gets stuck, so the runs of every value of the
   amplitudes are among those they explore (`validation/soundness.txt`).
+- An expression whose evaluation is an error in Q# (`1 / 0`, an index out of range) has no value: it is
+  not a term of sort `Value`, and neither is an array or a tuple that contains it (`arr` and `tup`
+  give a `Value` only on a `ValList`). The configuration that needs it is not well sorted or matches
+  no equation, so the execution gets stuck. The patterns of the analyses use variables of the kinds
+  to see these configurations (`validation/errors.txt`).
 - `repeat` and `while` run one iteration at a time and place the loop again after the
   `restore`, so `code:` does not grow.
 - When a qubit is released, `next:` becomes the first free index according to the live qubits.

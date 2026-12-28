@@ -49,6 +49,10 @@ echo "== Soundness: undecided and stuck executions (NOT proved four times, holds
 maude -no-banner -no-advise -allow-files examples/symbolic.maude qsharp-io.maude < validation/soundness.txt | tee /tmp/maq-soundness.txt
 
 echo
+echo "== Runtime errors of Q# (NOT proved eight times, does NOT terminate, holds three times)"
+maude -no-banner -no-advise -allow-files qsharp-io.maude < validation/errors.txt | tee /tmp/maq-errors.txt
+
+echo
 echo "== Case study: Shor's code"
 maude -no-banner -no-advise -allow-files examples/symbolic.maude qsharp-io.maude < examples/shor-checks.txt | tee /tmp/maq-shor.txt
 

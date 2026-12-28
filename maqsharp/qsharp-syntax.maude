@@ -17,8 +17,9 @@ fmod QSHARP-SYNTAX is
   pr RAT .
   pr QID .
 
-  sorts QBool Result Unit Value Exp ExpList .
+  sorts QBool Result Unit Value ValList Exp ExpList .
   subsorts Int QBool Result Unit < Value < Exp < ExpList .
+  subsorts Value < ValList < ExpList .
   subsort Qid < Exp .
 
   *** values
@@ -73,7 +74,8 @@ fmod QSHARP-SYNTAX is
   op rng : Exp Exp Exp -> Exp [ctor] .
 
   *** argument lists
-  op noE : -> ExpList [ctor] .
+  op noE : -> ValList [ctor] .
+  op _,_ : ValList ValList -> ValList [ctor assoc id: noE prec 61] .
   op _,_ : ExpList ExpList -> ExpList [ctor assoc id: noE prec 61] .
 
   *** calls to operations, intrinsic or user-defined
@@ -166,7 +168,8 @@ fmod QSHARP-SYNTAX is
 
   eq operation Q () : T { Ss } = operation Q (noP) : T { Ss } .
 
-  *** library operations on qubit arrays, defined by desugaring
+  *** library operations on qubit arrays, defined by desugaring; the argument is
+  *** evaluated before Q is declared, since Q may shadow a variable of E
   ***   MResetEachZ(qs) / MeasureEachZ(qs): measure (and reset) each qubit
   ***   and return the array of results
   op eachZ : Qid Exp Bool -> Stmts .
@@ -176,19 +179,23 @@ fmod QSHARP-SYNTAX is
         (let '$eachr = 'M('$eachq) ;)
         (if Rst then ('Reset('$eachq) ;) else skip fi)
         (set Q = Q plus ['$eachr] ;) }) .
-  eq let Q = 'MResetEachZ(E) ; = eachZ(Q, E, true) .
-  eq let Q = 'MeasureEachZ(E) ; = eachZ(Q, E, false) .
+  eq let Q = 'MResetEachZ(E) ; = eachZ('$each, E, true) (let Q = '$each ;) .
+  eq let Q = 'MeasureEachZ(E) ; = eachZ('$each, E, false) (let Q = '$each ;) .
+  eq mutable Q = 'MResetEachZ(E) ; = eachZ('$each, E, true) (mutable Q = '$each ;) .
+  eq mutable Q = 'MeasureEachZ(E) ; = eachZ('$each, E, false) (mutable Q = '$each ;) .
   eq set Q = 'MResetEachZ(E) ; = eachZ('$each, E, true) (set Q = '$each ;) .
   eq set Q = 'MeasureEachZ(E) ; = eachZ('$each, E, false) (set Q = '$each ;) .
   eq return 'MResetEachZ(E) ; = eachZ('$each, E, true) (return '$each ;) .
   eq return 'MeasureEachZ(E) ; = eachZ('$each, E, false) (return '$each ;) .
   ***   MResetZ(q): measure and reset
-  eq let Q = 'MResetZ(E) ; = (let Q = 'M(E) ;) ('Reset(E) ;) .
+  eq let Q = 'MResetZ(E) ; = (let '$mrz = 'M(E) ;) ('Reset(E) ;) (let Q = '$mrz ;) .
+  eq mutable Q = 'MResetZ(E) ; = (let '$mrz = 'M(E) ;) ('Reset(E) ;) (mutable Q = '$mrz ;) .
   eq set Q = 'MResetZ(E) ; = (set Q = 'M(E) ;) ('Reset(E) ;) .
   eq return 'MResetZ(E) ; = (let '$mrz = 'M(E) ;) ('Reset(E) ;) (return '$mrz ;) .
   eq 'MResetZ(E) ; = 'Reset(E) ; .
   ***   MResetX(q): measure in the X basis and reset
-  eq let Q = 'MResetX(E) ; = ('H(E) ;) (let Q = 'M(E) ;) ('Reset(E) ;) .
+  eq let Q = 'MResetX(E) ; = ('H(E) ;) (let '$mrx = 'M(E) ;) ('Reset(E) ;) (let Q = '$mrx ;) .
+  eq mutable Q = 'MResetX(E) ; = ('H(E) ;) (let '$mrx = 'M(E) ;) ('Reset(E) ;) (mutable Q = '$mrx ;) .
   eq set Q = 'MResetX(E) ; = ('H(E) ;) (set Q = 'M(E) ;) ('Reset(E) ;) .
   eq return 'MResetX(E) ; = ('H(E) ;) (let '$mrx = 'M(E) ;) ('Reset(E) ;) (return '$mrx ;) .
   eq 'MResetX(E) ; = ('H(E) ;) ('Reset(E) ;) .

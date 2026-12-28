@@ -8,3 +8,4 @@ dist/
 results/
 maqsharp/perf/qrat-results.md
 maqsharp/perf/autoq-results.md
+lean/.lake/

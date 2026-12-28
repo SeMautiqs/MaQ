@@ -16,6 +16,7 @@ may contain later changes.
 |---|---|
 | `common/` | Quantum core shared by all languages: the exact complex numbers of [AS4QC](https://github.com/canhminhdo/as4qc) (git submodule) |
 | `maqsharp/` | MaQ#: Q# syntax and semantics, front end, interactive tool, examples, tests and validation |
+| `lean/` | Lean proofs of the soundness with symbolic amplitudes and of the uniqueness of the canonical form |
 
 ## Requirements
 

@@ -1,0 +1,27 @@
+# Checks the proofs of the folder lean and that they only use the standard axioms.
+name: Lean proofs
+
+on:
+  workflow_dispatch:
+  push:
+    paths: ['lean/**', '.github/workflows/lean.yml']
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    defaults:
+      run:
+        working-directory: lean
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Lean
+        run: |
+          curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - run: lake exe cache get
+      - run: lake build
+      - name: Axioms
+        run: |
+          ! grep -rnw sorry MaQSharp
+          lake env lean Axioms.lean | diff - axioms.txt

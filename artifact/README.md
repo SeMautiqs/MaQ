@@ -93,6 +93,11 @@ but every case must still pass (|z| ≤ 4).
 
 ### Claims not reproduced inside the container
 
+The Lean proofs of Proposition 1 (App. A) and of the uniqueness of the canonical form (Sect. 4) are in
+`MaQ/lean`. Lean and Mathlib are not in the image, because of their size; `MaQ/lean/README.md` gives
+the four commands to check the proofs on a machine with network access, and `MaQ/lean/axioms.txt` is the expected
+output.
+
 The comparisons with QRAT and AutoQ 2.0 in Sect. 6 (the running times of both tools on
 their examples) need those tools, which are not in the image: they must be downloaded
 and built, and the container has no network access. AutoQ does not build out of the box

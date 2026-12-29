@@ -26,23 +26,41 @@ cd MaQ/maqsharp
 maude -allow-files qsharp-io.maude
 ```
 
+A first session, with a pair of entangled qubits and a loop that repeats until a measurement gives `One`:
+
 ```
-Q#> open examples/bell.qs
-Q#> dist Main
-  result: (true ).QBool   prob: 1
-Q#> mc Main satisfies <> returns((true).QBool)
-  holds
+Q#> open examples/tutorial.qs
+Program loaded. Operations: AskZero Bell Dirty HTH HalfBell MayNotEnd NoPhaseFix Phase PhaseTwice Superdense Teleport UntilOne
+Q#> dist Bell
+  result: tup(One,One)   prob: 1/2
+  result: tup(Zero,Zero)   prob: 1/2
+Q#> check Bell ensures RES:Value == tup((Zero, Zero)) or RES:Value == tup((One, One))
+  holds in all final states
+Q#> mc UntilOne satisfies <> ended
+  does NOT hold. Counterexample (applied rules):
+    path:
+    cycle: H M-Zero Reset-Zero
+Q#> terminates UntilOne
+  terminates with probability 1 (all reachable states can reach a final one)
 ```
 
-With a symbolic input state:
+The initial state can be symbolic. Here, one command proves that teleportation is correct for every input state, and
+another one finds a fault, with values of the amplitudes for which it shows up:
 
 ```
 maude -allow-files examples/symbolic.maude qsharp-io.maude
-Q#> open examples/teleport.qs
+Q#> open examples/tutorial.qs
 Q#> module SYMBOLIC
-Q#> check Teleport (qb(0), qb(1)) in (q[0]: a . |0> + b . |1>) (q[1]: |0>) ensures eqUpToPhase(qubitAt(QS:Qubit, 1), a . |0> + b . |1>)
+Q#> check Teleport (qb(0), qb(1)) in (q[0]: a . |0> + b . |1>) (q[1]: |0>) ensures qubitAt(QS:Qubit, 1) == a . |0> + b . |1>
   holds in all final states
+Q#> check NoPhaseFix (qb(0), qb(1)) in (q[0]: a . |0> + b . |1>) (q[1]: |0>) ensures qubitAt(QS:Qubit, 1) == a . |0> + b . |1>
+  does NOT hold. Counterexample:
+    result: unit
+    qubits: (q[0]: |1>) q[1]: a . |0> + (b * (-1,0,0,0)) . |1>
+    it fails, e.g., for a = 1, b = (2,0,1,0)
 ```
+
+**The [tutorial](maqsharp/TUTORIAL.md) explains all the commands step by step, in about 15 minutes.**
 
 ## Commands
 
@@ -122,6 +140,7 @@ copy-and-update expressions (`w/=`) and blocks `{ ... }` used as statements.
 cd maqsharp
 ./tests/run-all.sh                  # object-level tests
 ./tests/run-tool.sh                 # a session of the interactive tool
+python3 tests/tutorial.py           # the sessions of the tutorial
 python3 validation/validate.py      # comparison with the Microsoft QDK simulator
 python3 perf/run_perf.py            # scalability on GHZ(n) and Grover(n)
 python3 validation/random_programs.py 1 1000               # state vectors of random programs

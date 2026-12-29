@@ -556,6 +556,11 @@ mod QSHARP-SEMANTICS is
   eq {(code: (invoke((Controlled Adjoint cv(clo(Ps, Ss, Env')))(arr(Cs), EL)) S)) (env: Env) R} =
      {(code: (ctl(adj(unret(Ss)), Cs) frame(Env) S)) (env: (bindP(Ps, EL) & Env')) R} .
 
+  *** conditional evaluation, for the calls in the second operand of and/or and in
+  *** the branches of a conditional expression: only one closure is called
+  eq invoke('$ifExp((true).QBool, V, V')) = invoke(cv(V)(noE)) .
+  eq invoke('$ifExp((false).QBool, V, V')) = invoke(cv(V')(noE)) .
+
   *** library functions of Std.Arrays, Std.Convert, and Std.Math
   eq {(code: (invoke('AbsI(I1)) S)) R} = {(code: (val(abs(I1)) S)) R} .
   eq {(code: (invoke('MaxI(I1, I2)) S)) R} = {(code: (val(max(I1, I2)) S)) R} .
@@ -717,6 +722,7 @@ mod QSHARP-SEMANTICS is
 
   *** library functions
   op libFun : Qid -> Bool .
+  eq libFun('$ifExp) = true .
   eq libFun('AbsI) = true .
   eq libFun('MaxI) = true .
   eq libFun('MinI) = true .

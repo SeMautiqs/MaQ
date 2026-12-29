@@ -5,6 +5,8 @@
 ***   - calls inside expressions: they are extracted into temporaries $t0, $t1, ...
 ***     from left to right, e.g.  if M(q) == One { }  becomes
 ***     let '$t0 = 'M('q) ; if '$t0 eq One { }
+***     The calls in the second operand of and/or, and in the branches of c ? a | b,
+***     are only made if that part is evaluated, as in Q# (see lazy below)
 ***     In repeat-until, the prologue of the condition goes at the end of the body.
 ***     It is not supported in while, since the condition is re-evaluated: left untranslated.
 ***   - elif  ->  else { if ... }
@@ -221,7 +223,27 @@ fmod QSHARP-TRANSLATE is
   ceq hx(Q[A, B], N) = h(seq(P1, P2), Q'[E1, E2], N2)
    if Q' := binop(Q) /\
       h(P1, E1, N1) := hx(A, N) /\
-      h(P2, E2, N2) := hx(B, N1) .
+      h(P2, E2, N2) := hx(B, N1) /\
+      P2 == skipS or not Q in ('_and_ '_or_) .
+  *** the second operand has calls, which are only made if it is evaluated
+  ceq hx('_and_[A, B], N) = lazy(P1, E1, seq(P2, 'return_;[E2]), 'return_;['false.QBool], N2)
+   if h(P1, E1, N1) := hx(A, N) /\
+      h(P2, E2, N2) := hx(B, N1) /\
+      P2 =/= skipS .
+  ceq hx('_or_[A, B], N) = lazy(P1, E1, 'return_;['true.QBool], seq(P2, 'return_;[E2]), N2)
+   if h(P1, E1, N1) := hx(A, N) /\
+      h(P2, E2, N2) := hx(B, N1) /\
+      P2 =/= skipS .
+
+  *** value of one of two blocks, depending on the condition E: a call to the
+  *** internal function $ifExp with a closure for each block. As it is a call to a
+  *** function, Adjoint keeps it in front and Controlled does not control it
+  op lazy : Term Term Term Term Nat -> HRes .   *** prologue, condition, blocks, counter
+  eq lazy(P, E, E1, E2, N) =
+     h(seq(P, 'let_=_;[tmp(N), '_`(_`)[qcon('$ifExp), '_`,_[E, 'lam['noP.Params, E1],
+                                                            'lam['noP.Params, E2]]]]),
+       tmp(N), s N) .
+
   ceq hx('-_[A], N) = h(P, '-_[E], N1)
    if h(P, E, N1) := hx(A, N) .
   ceq hx('not_[A], N) = h(P, 'not_[E], N1)
@@ -300,10 +322,17 @@ fmod QSHARP-TRANSLATE is
   eq from(E1, E2) = 'cond['_lt_[E2, '0.Zero], '_-_['Length[E1], 's_['0.Zero]], '0.Zero] .
   eq to(E1, E2) = 'cond['_lt_[E2, '0.Zero], '0.Zero, '_-_['Length[E1], 's_['0.Zero]]] .
   *** conditional expression
-  ceq hx('_?_|_[A, B, C], N) = h(seq(P1, seq(P2, P)), 'cond[E1, E2, E], N3)
+  ceq hx('_?_|_[A, B, C], N) = h(P1, 'cond[E1, E2, E], N3)
    if h(P1, E1, N1) := hx(A, N) /\
       h(P2, E2, N2) := hx(B, N1) /\
-      h(P, E, N3) := hx(C, N2) .
+      h(P, E, N3) := hx(C, N2) /\
+      seq(P2, P) == skipS .
+  ceq hx('_?_|_[A, B, C], N) =
+      lazy(P1, E1, seq(P2, 'return_;[E2]), seq(P, 'return_;[E]), N3)
+   if h(P1, E1, N1) := hx(A, N) /\
+      h(P2, E2, N2) := hx(B, N1) /\
+      h(P, E, N3) := hx(C, N2) /\
+      seq(P2, P) =/= skipS .
   *** parentheses and tuples
   ceq hx('tuple`(_`)[A], N) = h(P, 'tuple[E], N1)
    if h(P, E, N1) := hxArgs(A, N) .

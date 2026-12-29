@@ -70,11 +70,24 @@ Q#> check NoPhaseFix (qb(0), qb(1)) in (q[0]: a . |0> + b . |1>) (q[1]: |0>) ens
 | `run Op` / `runnp Op` | final states, with or without path probabilities; and a warning if some execution gets stuck, with the statement |
 | `dist Op` / `dist Op depth N` | exact distribution of the result, summing over all execution paths (up to 200 or N steps) |
 | `check Op ensures cond` / `... depth N` | check `cond` on every final state (`QS:Qubit` = state, `RES:Value` = result); with `depth N`, on those reached in at most N steps. With symbolic amplitudes, a failure is confirmed with values of them, which are shown; otherwise, the answer is `NOT proved` |
-| `mc Op satisfies F` / `... depth N` | LTL model checking (with `depth N`, on the paths cut after N steps); propositions `ended`, `returns(V)`, `qubit(N, V)`, `qubitPh(N, V)`, `entangled(N)`, `liveLE(K)` |
+| `mc Op satisfies F` / `... depth N` | LTL model checking (with `depth N`, on the paths cut after N steps); propositions `ended`, `failed`, `returns(V)`, `qubit(N, V)`, `qubitPh(N, V)`, `entangled(N)`, `liveLE(K)` |
 | `states Op` / `states Op depth N` | number of reachable states (in at most N steps) |
 | `terminates Op` | whether `Op` terminates with probability 1: every reachable state of the graph without probabilities can reach a final state (needs a finite graph, so the classical loops must end) |
 | `module M` | module used to parse arguments, states and conditions |
 | `load f.txt` | run the commands of a file, one per line (blank lines and lines starting with `---` or `#` are skipped); a script can load other scripts |
+| `quit` | exit |
+
+An operation with parameters needs its arguments and an initial state: `Op (args) in state`. This works in `run`, `runnp`, `dist`,
+`check`, `mc`, `states`, and `terminates`, and `depth N` always goes at the end. Each part can contain:
+
+| Part | What can be written |
+|---|---|
+| Values | `true`, `false`; `3`, `-2`; `Zero`, `One`; `unit`; `str("a")`; `opv('PauliX)`; `dbl(r, s)`, the `Double` r + s π with rational `r` and `s`; `tup((One, 3))`; `arr((1, 2))` and `arr(7)` |
+| `args` | values, and `qb(N)` for the qubit `N` of the initial state, separated by commas; an array of qubits is `arr((qb(0), qb(1)))` |
+| `state` | `emp` (no qubits), or blocks such as <code>(q[0]: &#124;0>) (q[1]: &#124;0> + &#124;1>)</code>; entangled qubits share a block: <code>(q[0 1]: a . &#124;0> &#124;0> + b . &#124;1> &#124;1>)</code>; states do not need to be normalized |
+| Amplitudes | `(n0,n1,n2,n3)`, i.e., n0 + n1 ω + n2 ω² + n3 ω³; `i`, `w` (ω), `r2` (√2); the symbolic constants of the working module; and, between parentheses, `- a`, `a * b`, `a + b`, `a ^*` (conjugate) |
+| `cond` | `RES:Value` and `QS:Qubit` with `==`, `=/=`, `<`, `<=`, `>`, `>=` (the last four on integers); `qubitAt(QS:Qubit, N)`; `eqUpToPhase(W, W')` on vectors; `sameState(QS:Qubit, state)`; `and`, `or`, `not`, `implies` |
+| `F` | the propositions `ended` (finished), `failed` (with a false assertion or a failed release), `returns(V)` (with result `V`), `qubit(N, W)` (qubit `N` is separated and in state `W`), `qubitPh(N, W)` (the same, up to a global factor), `entangled(N)`, `liveLE(K)` (at most `K` live qubits), with `~`, `/\`, `\/`, `->`, `<->`, `[]`, `<>`, `O` (next), `U`, `R`, `W` |
 
 Every command also accepts `Op (args) in state` to start from given arguments and a given quantum state.
 

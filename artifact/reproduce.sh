@@ -47,7 +47,7 @@ echo "== RUS programs of AutoQ 2.0: loops (LTL and termination), and the seeded 
 maude -no-banner -no-advise -allow-files examples/symbolic.maude qsharp-io.maude < validation/autoq/ltl.txt | tee /tmp/maq-autoq-ltl.txt
 
 echo
-echo "== Soundness: undecided and stuck executions (NOT proved four times, holds twice)"
+echo "== Soundness: undecided and stuck executions, and negated equalities (NOT proved eight times, holds five times)"
 maude -no-banner -no-advise -allow-files examples/symbolic.maude qsharp-io.maude < validation/soundness.txt | tee /tmp/maq-soundness.txt
 
 echo

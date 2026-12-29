@@ -125,7 +125,8 @@ holds in such a state unless it is final.
 - Executions that get stuck, at an unsupported construct, at a test on symbolic amplitudes that the
   equations do not decide (a release or a `CheckZero`), or at another runtime error of Q# (a division
   by zero, an index out of range, a gate on repeated qubits), are always reported; `check` and `mc` then
-  answer `NOT proved`.
+  answer `NOT proved`. With symbolic amplitudes, this is also the answer if a property with negated equalities of states
+  (`not`, `=/=`, `~`, or the left of an implication) or with `entangled` does not fail, since an equality that the equations do not prove may hold for some values.
 - `Int` values are unbounded and `Double` values are exact, so programs that depend on overflow or on
   rounding behave differently from the QDK.
 - The diagnostics `CheckZero` and `CheckAllZero`, which say whether qubits are in |0⟩ with certainty

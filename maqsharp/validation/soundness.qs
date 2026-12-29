@@ -28,3 +28,8 @@ operation StuckBranch() : Result {
     if M(q) == One { Rx(0.3, q); Reset(q); return One; }
     return Zero;
 }
+
+// for the properties with negated equalities: the result is |0> only if a = b
+operation ApplyH(q : Qubit) : Unit {
+    H(q);
+}

@@ -594,7 +594,7 @@ fmod QSHARP-PROCESSING is
 
   op $bltl : Module Term Term Nat Term -> String .
   eq $bltl(M, T1, C, MAX, 'true.Bool) =
-     $holds(stuckNote(M, T1, MAX), "  holds on all paths of at most " + string(MAX, 10) + " steps\n") .
+     $holds(stuckNote(M, T1, MAX) + negNote(bmcModule(M), T1, C), "  holds on all paths of at most " + string(MAX, 10) + " steps\n") .
   eq $bltl(M, T1, C, MAX, 'counterexample[T, T']) =
      verdict(witB(M, T1, C, MAX, syms(M, T1), 0)) + " (applied rules):\n    path:  "
      + printTokens(trLabels(T)) + "\n    cycle: " + printTokens(trLabels(T')) + "\n"
@@ -616,7 +616,7 @@ fmod QSHARP-PROCESSING is
   op $ltl : Module Term Term Term -> String .
   eq $ltl(M, T1, C, 'true.Bool) =
      if C == '<>_['ended.Prop] then "  holds\n"
-     else $holds(stuckNote(M, T1, unbounded), "  holds\n") fi .
+     else $holds(stuckNote(M, T1, unbounded) + negNote(M, T1, C), "  holds\n") fi .
   op $holds : String String -> String .
   eq $holds("", Src) = Src .
   eq $holds(Src, LN) = "  NOT proved:" + Src [owise] .
@@ -708,12 +708,13 @@ fmod QSHARP-PROCESSING is
 
   op $checkB : Module Term Term Nat ResultTriple? -> String .
   eq $checkB(M, T, C, MAX, failure) =
-     "  holds in all final states reached in at most " + string(MAX, 10) + " steps\n"
-     + boundNote(M, T, MAX) .
+     $holds(negNote(M, T, C),
+            "  holds in all final states reached in at most " + string(MAX, 10) + " steps\n"
+            + boundNote(M, T, MAX)) .
   eq $checkB(M, T, C, MAX, R3) = $check(M, T, C, MAX, R3) .
 
   op $check : Module Term Term Bound ResultTriple? -> String .
-  eq $check(M, T, C, Bd, failure) = "  holds in all final states\n" .
+  eq $check(M, T, C, Bd, failure) = $holds(negNote(M, T, C), "  holds in all final states\n") .
   ceq $check(M, T, C, Bd, {T', Ty, S}) =
       "  NOT proved: some execution gets stuck at: "
       + pp(M, firstStmt(valN(S, 'S))) + "\n"
@@ -742,6 +743,62 @@ fmod QSHARP-PROCESSING is
   op example : Witness -> String .
   eq example(values(Src)) = "    it fails, e.g., for " + Src + "\n" .
   eq example(W':Witness) = "" [owise] .
+
+  *** With symbolic amplitudes, an equality of states that does not reduce to true may
+  *** still hold for some values, and entangled(N) only means that the equations do
+  *** not separate the qubit. Hence, a property with a negated equality, or with
+  *** entangled, is never reported as holding. uncovered(M, C, B) looks for them in C,
+  *** where B is false under an odd number of negations
+  op negNote : Module Term Term -> String .
+  eq negNote(M, T, C) =
+     if syms(M, (getTerm(metaReduce(M, T)), defs(M, C))) =/= empty and-then uncovered(M, C, true)
+     then " with symbolic amplitudes, negated equalities of states and entangled are not decided\n"
+     else "" fi .
+
+  *** the constants defined by equations are replaced by their definitions
+  op defs : Module TermList -> TermList .
+  eq defs(M, empty) = empty .
+  eq defs(M, (Cn, TL)) = getTerm(metaReduce(M, Cn)), defs(M, TL) .
+  eq defs(M, (V', TL)) = V', defs(M, TL) .
+  eq defs(M, (Q[NeTL], TL)) = Q[defs(M, NeTL)], defs(M, TL) .
+
+  op uncovered : Module TermList Bool -> Bool .
+  eq uncovered(M, empty, B) = false .
+  eq uncovered(M, (T, NeTL), B) = uncovered(M, T, B) or-else uncovered(M, NeTL, B) .
+  eq uncovered(M, Cn, B) = false .
+  eq uncovered(M, V', B) = false .
+  eq uncovered(M, Q[NeTL], B) =
+     if Q in ('not_ '~_) then uncovered(M, NeTL, not B)
+     else if Q in ('_and_ '_or_ '_and-then_ '_or-else_ '_/\_ '_\/_ '`[`]_ '<>_ 'O_ '_U_ '_R_ '_W_)
+     then uncovered(M, NeTL, B)
+     else if Q in ('_implies_ '_->_) then uncoveredI(M, NeTL, B)
+     else if Q == '_==_ then uncoveredE(M, NeTL, B)
+     else if Q == '_=/=_ then uncoveredE(M, NeTL, not B)
+     else if Q in ('eqUpToPhase 'sameState 'qubit 'qubitPh) then not B
+     else if Q in ('_xor_ '_<->_ 'if_then_else_fi) then uncovered(M, NeTL, true) or-else uncovered(M, NeTL, false)
+     *** other functions and propositions, such as those of the user
+     else Q == 'entangled or-else onState(M, NeTL) fi fi fi fi fi fi fi .
+
+  op uncoveredI : Module TermList Bool -> Bool .
+  eq uncoveredI(M, (T, T'), B) = uncovered(M, T, not B) or-else uncovered(M, T', B) .
+
+  *** equality of Booleans, of states, or of classical values
+  op uncoveredE : Module TermList Bool -> Bool .
+  eq uncoveredE(M, (T, T'), B) =
+     if sameKind(M, leastSort(M, T), 'Bool)
+     then uncovered(M, (T, T'), true) or-else uncovered(M, (T, T'), false)
+     else not B and-then onState(M, (T, T')) fi .
+
+  *** the term depends on the quantum state or on the amplitudes
+  op onState : Module TermList -> Bool .
+  eq onState(M, TL) = hasQS(TL) or-else syms(M, defs(M, TL)) =/= empty .
+
+  op hasQS : TermList -> Bool .
+  eq hasQS(empty) = false .
+  eq hasQS((T, NeTL)) = hasQS(T) or-else hasQS(NeTL) .
+  eq hasQS('QS:Qubit) = true .
+  eq hasQS(Q[NeTL]) = hasQS(NeTL) .
+  eq hasQS(T) = false [owise] .
 
   *** symbolic constants of a term, without repetitions
   op syms : Module TermList -> TermList .

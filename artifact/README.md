@@ -70,6 +70,7 @@ or each part separately:
 | Agreement on random programs: the final state vectors of 1000 random programs are equal to those of the simulator up to a global phase (Sect. 6) | `python3 validation/random_programs.py 1 1000` | ~15 min |
 | Coverage of existing code: 110 of the 128 testable exercises of the 27 Quantum Katas agree with the simulator, and none disagrees (Table 5, App. C) | `python3 validation/katas.py /opt/qsharp/katas/content 1000` | ~1.5 h |
 | Canonical form: equal numeric blocks are syntactically equal (1,800 random pairs, Sect. 4) | `python3 validation/canon_random.py 1 900` | < 1 min |
+| The longer session of App. E, and the rest of the tutorial (`TUTORIAL.md`), with all their outputs | `python3 tests/tutorial.py` | < 1 min |
 | Arithmetic of the amplitudes: 4,000 random checks against an independent implementation (Sect. 6) | `python3 validation/ring_random.py` | < 1 min |
 | Verification: teleportation of two qubits in an arbitrary joint state, a fault in it, and two circuits on two symbolic qubits (`holds` four times, and `does NOT hold` for the fault, with values of the amplitudes) | `maude -no-banner -allow-files examples/symbolic.maude qsharp-io.maude < validation/two-qubits.txt` | < 1 min |
 | Verification: superdense coding, entanglement swapping, Deutsch–Jozsa, Bernstein–Vazirani, and the exact success probability of Grover's search | `maude -no-banner -allow-files qsharp-io.maude < validation/verification.txt` | < 1 min |

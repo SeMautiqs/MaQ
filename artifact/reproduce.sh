@@ -51,6 +51,8 @@ maude -no-banner -no-advise -allow-files examples/symbolic.maude qsharp-io.maude
 echo
 echo "== Two symbolic qubits (holds four times, does NOT hold for the fault)"
 maude -no-banner -no-advise -allow-files examples/symbolic.maude qsharp-io.maude < validation/two-qubits.txt | tee /tmp/maq-two-qubits.txt
+echo "== Sessions of the tutorial (App. E)"
+python3 tests/tutorial.py | tee /tmp/maq-tutorial.txt
 echo "== Arithmetic of the amplitudes"
 python3 validation/ring_random.py | tee /tmp/maq-ring.txt
 

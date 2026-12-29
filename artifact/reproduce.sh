@@ -15,6 +15,8 @@ cd "$(cd "$(dirname "$0")" && pwd)/../maqsharp"
 
 echo "== Agreement with the simulator ($SHOTS shots per operation)"
 python3 validation/validate.py "$SHOTS" | tee /tmp/maq-validation.txt
+echo "== The same for and, or, and conditional expressions with calls"
+python3 validation/validate.py "$SHOTS" lazy | tee /tmp/maq-lazy.txt
 
 echo
 echo "== Random programs: final state vectors"

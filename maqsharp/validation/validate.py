@@ -8,7 +8,7 @@ For each operation:
 A case fails if some |z| > 4, if a result with p = 0 shows up, or if one with
 p = 1 is missing. The simulator runs with fixed seeds (see seeded_run).
 
-Usage:  python3 validation/validate.py [shots]
+Usage:  python3 validation/validate.py [shots] [lazy]
 Requires the maude binary in the PATH and MAUDE_LIB pointing to its prelude.
 """
 import math, os, re, subprocess, sys, warnings
@@ -74,6 +74,14 @@ CASES = [
     ("validation/blocks.qs", "Blocks.", ["FinalExpressions"]),
     ("examples/shor.qs", "Kata.", ["ShorAllErrors depth 100000"]),
 ]
+
+# Second operand of and/or, and branches of conditional expressions, with calls:
+# python3 validation/validate.py [shots] lazy
+if "lazy" in sys.argv:
+    CASES = [("validation/lazy.qs", "",
+              ["AndNotNeeded", "AndNeeded", "OrNotNeeded", "OrNeeded", "AndInCondition",
+               "Chain", "ConditionalExpression", "AndInUntil", "FunctionNotNeeded",
+               "AdjointAnd", "ControlledAnd"])]
 
 
 def norm(v):

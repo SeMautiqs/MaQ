@@ -32,7 +32,7 @@ def tidy(line):
 
 cmds = [c for m in BLOCK.finditer(text) for c in commands(m[2])]
 out = subprocess.run(["maude", "-no-banner", "-no-advise", "-no-wrap", "-allow-files", "examples/symbolic.maude",
-                      "qsharp-io.maude"], cwd=MAQ, input="\n".join(cmds) + "\nquit\n",
+                      "qsharp-io.maude"], cwd=MAQ, env=dict(os.environ, PWD=MAQ), input="\n".join(cmds) + "\nquit\n",
                      capture_output=True, text=True).stdout
 answers = [a.strip("\n") for a in out.split("Q#> ")[1:]]
 assert len(answers) == len(cmds) + 1, (len(answers), len(cmds))

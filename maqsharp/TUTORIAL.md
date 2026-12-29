@@ -207,16 +207,16 @@ Q#> dist Attempts depth 20
 
 ## 6. Properties of the execution
 
-`Superdense` sends two bits in one qubit. A Boolean argument is written `(true).QBool`, and `emp` is the state without qubits:
+`Superdense` sends two bits in one qubit. A Boolean argument is written `true`, and `emp` is the state without qubits:
 
 ```maqsharp
 Q#> open examples/tutorial.qs
 Program loaded. Operations: AskZero Bell Dirty HTH HalfBell MayNotEnd NoPhaseFix Phase PhaseTwice Superdense Teleport UntilOne
-Q#> check Superdense ((true).QBool, (false).QBool) in emp ensures RES:Value == tup((One, Zero))
+Q#> check Superdense (true, false) in emp ensures RES:Value == tup((One, Zero))
   holds in all final states
-Q#> mc Superdense ((true).QBool, (false).QBool) in emp satisfies [] liveLE(2)
+Q#> mc Superdense (true, false) in emp satisfies [] liveLE(2)
   holds
-Q#> mc Superdense ((true).QBool, (false).QBool) in emp satisfies [] liveLE(1)
+Q#> mc Superdense (true, false) in emp satisfies [] liveLE(1)
   does NOT hold. Counterexample (applied rules):
     path:  H CNOT Z CNOT H M-One Reset-One M-Zero Reset-Zero
     cycle: end
@@ -274,7 +274,7 @@ for all the values:
 ```maqsharp
 Q#> check AskZero (qb(0)) in (q[0]: a . |0> + b . |1>) ensures true
   NOT proved: some execution gets stuck at: invoke ('CheckAllZero (arr (qb(0))))
-Q#> check AskZero (qb(0)) in (q[0]: |0> + |1>) ensures RES:Value == (true).QBool
+Q#> check AskZero (qb(0)) in (q[0]: |0> + |1>) ensures RES:Value == true
   holds in all final states
 ```
 

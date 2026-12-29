@@ -6,4 +6,11 @@ mc ReleaseThenX (qb(0)) in (q[0]: a . |0> + b . |1>) satisfies <> [] qubit(0, |0
 mc ReleaseThenX (qb(0)) in (q[0]: |0> + |1>) satisfies <> [] qubit(0, |1>)
 check StuckBranch ensures RES:Value == Zero
 mc StuckBranch satisfies [] (ended -> returns(Zero))
+check ApplyH (qb(0)) in (q[0]: a . |0> + b . |1>) ensures not (qubitAt(QS:Qubit, 0) == |0>)
+mc ApplyH (qb(0)) in (q[0]: a . |0> + b . |1>) satisfies [] ~ qubit(0, |0>)
+mc ApplyH (qb(0)) in (q[0]: a . |0> + b . |1>) satisfies [] ~ entangled(0) depth 5
+check ApplyH (qb(0)) in (q[0]: |0>) ensures QS:Qubit =/= (q[0]: a . |0> + b . |1>)
+check ApplyH (qb(0)) in (q[0]: a . |0> + b . |1>) ensures not (qubitAt(QS:Qubit, 0) =/= (a + b) . |0> + (a + (- b)) . |1>)
+check ApplyH (qb(0)) in (q[0]: a . |0> + b . |1>) ensures RES:Value =/= One
+mc ApplyH (qb(0)) in (q[0]: |0>) satisfies [] ~ entangled(0)
 q

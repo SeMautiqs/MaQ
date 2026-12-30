@@ -28,7 +28,8 @@ nav button{display:block;width:100%;padding:8px 14px 8px max(16px,2.5vw);min-hei
 nav button:hover{background:var(--soft)}nav [aria-current=true]{background:var(--pick);font-weight:700}
 nav small{display:block;font:13px/1.4 var(--mono);color:var(--mute);font-weight:400;overflow-wrap:anywhere}
 #proof{padding:20px 0 60px}#proof>*{margin-inline:20px}
-h2{font-size:24px;line-height:1.15;margin:0 0 6px}#text{margin:0 20px 6px;max-width:68ch}#where{color:var(--mute);font:13px/1.5 var(--mono);margin-bottom:12px}
+h2{font-size:24px;line-height:1.15;margin:0 0 6px}#text{margin:0 20px 6px;max-width:68ch}#idea{margin:0 20px 10px;max-width:68ch;padding:10px 14px;background:var(--new)}#idea:empty{display:none}
+#where{color:var(--mute);font:13px/1.5 var(--mono);margin-bottom:12px}
 #code{margin:0;overflow-x:auto;padding:8px 0;background:var(--soft);font:13.5px/1.6 var(--mono)}
 #code .w{display:inline-block;min-width:100%}
 #code button,#code div.l{display:block;width:100%;padding:1px 16px;white-space:pre;font:inherit}
@@ -49,7 +50,7 @@ nav button{flex:none;width:180px;padding:10px}#proof{padding:16px 0 52vh}#state{
 @media(max-width:480px){#code{font-size:12.5px}}
 </style>
 <main><nav id="nav" aria-label="Lemmas"></nav>
-<section id="proof"><h2 id="name">Loading the proofs…</h2><p id="text"></p><div id="where"></div><div id="code"></div></section>
+<section id="proof"><h2 id="name">Loading the proofs…</h2><p id="text"></p><p id="idea"></p><div id="where"></div><div id="code"></div></section>
 <aside id="state" aria-live="polite"></aside></main>
 <script src="proofs.js"></script>
 <script>
@@ -85,7 +86,7 @@ function show(i,go){
   for(const r of[1,2])$('t'+r).setAttribute('aria-selected',d.route===r);
   $('nav').replaceChildren(...idx(d.route).map(j=>{const b=el('button','',D[j].title);b.append(el('small','',D[j].name));b.setAttribute('aria-current',j===i);b.onclick=()=>show(j,1);return b}));
   const c=document.querySelector('nav [aria-current=true]'),N=$('nav');N.scrollLeft=c.offsetLeft-N.offsetLeft-40;if(c.offsetTop>N.scrollTop+N.clientHeight-60||c.offsetTop<N.scrollTop)N.scrollTop=c.offsetTop-120;
-  $('name').textContent=d.title;$('text').textContent=d.text;$('where').textContent=`${d.file}, line ${d.line}`;
+  $('name').textContent=d.title;$('text').textContent=d.text;$('idea').replaceChildren(...(d.idea?[el('strong','','Intuition. '),d.idea]:[]));$('where').textContent=`${d.file}, line ${d.line}`;
   const w=el('div','w');d.code.forEach((t,n)=>{const e=el(d.states[n]?'button':'div',(d.states[n]?'':'l ')+(d.notes[n]?'n':/^\s*(--|\/--)/.test(t)?'d':''),t||' ');if(d.states[n]){e.dataset.n=n;e.onclick=()=>pick(n)}w.append(e)});
   $('code').replaceChildren(w);$('code').scrollLeft=0;
   const L=live(d);pick(L.length?L[0]:-1);

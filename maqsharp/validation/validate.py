@@ -116,7 +116,7 @@ def maude_dists():
     out = subprocess.run(
         ["maude", "-no-banner", "-no-advise", "-allow-files", "qsharp-io.maude"],
         input="\n".join(cmds) + "\n", capture_output=True, text=True, cwd=ROOT,
-        timeout=1800).stdout
+        env={**os.environ, "PWD": ROOT}, timeout=1800).stdout
     # each answer follows a prompt; lines split by Maude are joined
     blocks = out.split("Q#> ")[1:]
     res = []

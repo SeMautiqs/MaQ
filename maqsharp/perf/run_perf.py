@@ -88,10 +88,13 @@ def run_maude(qs_file, command):
         out = subprocess.run(
             ["maude", "-no-banner", "-no-advise", "-allow-files", "qsharp-io.maude"],
             input=cmds, capture_output=True, text=True, cwd=ROOT, timeout=LIMIT,
-            preexec_fn=unlimited_stack).stdout
+            env={**os.environ, "PWD": ROOT}, preexec_fn=unlimited_stack)
     except subprocess.TimeoutExpired:
         return None
     wall = time.monotonic() - t0
+    if "rewrites:" not in out.stdout and command:
+        print("Output of Maude:\n" + (out.stderr or out.stdout)[:600], flush=True)
+    out = out.stdout
     m = re.search(r"rewrites: (\d+)", out)
     return wall, int(m.group(1)) if m else 0, out
 

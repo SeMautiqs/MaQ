@@ -133,7 +133,8 @@ def maude(progs):
         f"runnp P{k} (arr((qb(0), qb(1), qb(2), qb(3)))) in (q[0]: |0>) (q[1]: |0>) (q[2]: |0>) (q[3]: |0>)"
         for k, _ in progs] + ["q"]
     out = subprocess.run(["maude", "-no-banner", "-no-advise", "-allow-files", "qsharp-io.maude"],
-                         input="\n".join(cmds) + "\n", capture_output=True, text=True, cwd=ROOT).stdout
+                         input="\n".join(cmds) + "\n", capture_output=True, text=True, cwd=ROOT,
+                         env={**os.environ, "PWD": ROOT}).stdout
     os.unlink(f.name)
     return [" ".join(b.split()) for b in out.split("Q#> ")[2:2 + len(progs)]]
 

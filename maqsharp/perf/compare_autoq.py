@@ -39,6 +39,7 @@ def timed(cmd, inp=None, cwd=ROOT):
         t0 = time.monotonic()
         try:
             out = subprocess.run(cmd, input=inp, capture_output=True, text=True, cwd=cwd,
+                                 env={**os.environ, "PWD": cwd},
                                  timeout=LIMIT, preexec_fn=unlimited_stack).stdout
         except subprocess.TimeoutExpired:
             return None, "timeout"

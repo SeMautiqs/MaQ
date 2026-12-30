@@ -19,6 +19,12 @@ standard ones of Lean (`axioms.txt`).
 | `Z[ω]` is Euclidean, and the algorithm of Maude computes the gcd | `nrm_zrem_lt`, `zgcd_spec` | `MaQSharp/Gcd.lean` |
 | Units of `Z[ω]` | `Zw.unit_form` | `MaQSharp/Zomega.lean` |
 
+## Reading the proofs
+
+Open `walkthrough/index.html` in a browser: it does not need Lean. It goes through the two propositions lemma by
+lemma, and shows, for each line, the known facts and what is left to prove, with an explanation of the main steps. The data come
+from Lean, with `python3 walkthrough/build.py` (after `lake build`).
+
 ## Scope
 
 The proofs are about a mathematical model, and not about the Maude code.

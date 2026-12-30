@@ -1,16 +1,16 @@
 #!/bin/sh
-# Full reproduction of the results in the paper (about 2 hours).
+# Full reproduction of the results in the paper (about 3 hours).
 #   agreement with the simulator: about 15 minutes (each shot is a seeded run)
 #   random programs: about 15 minutes
 #   coverage on the Q# samples: about 5 minutes
 #   canonical form, verification, seeded faults, AutoQ programs, and Shor's code: about 2 minutes
 #   Quantum Katas: about 1.5 hours
-#   performance: about 10 minutes with the default limit of 120 s per run
+#   performance: about 40 minutes with the default limit of 600 s per run
 # Usage: artifact/reproduce.sh [shots] [time_limit_in_seconds] [max_n]
 set -e
 SHOTS=${1:-4000}
-LIMIT=${2:-120}
-NMAX=${3:-10}
+LIMIT=${2:-600}
+NMAX=${3:-11}
 cd "$(cd "$(dirname "$0")" && pwd)/../maqsharp"
 
 echo "== Agreement with the simulator ($SHOTS shots per operation)"

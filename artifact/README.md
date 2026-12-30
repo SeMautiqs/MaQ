@@ -53,7 +53,7 @@ It runs the object-level tests (`tests/run-all.sh`) and a session of the interac
 SMOKE TEST PASSED
 ```
 
-## Full reproduction (about 2 hours)
+## Full reproduction (about 3 hours)
 
 Inside the container:
 
@@ -82,7 +82,7 @@ or each part separately:
 | Comparison (App. D): the RUS programs of AutoQ 2.0 terminate with probability 1, their runs that never leave the loop, and the fault that `check` does not detect (`holds` six times, `terminates` six times, then `holds`, `does NOT hold`, and `does NOT terminate`) | `maude -no-banner -allow-files examples/symbolic.maude qsharp-io.maude < validation/autoq/ltl.txt` | < 1 min |
 | Soundness with symbolic amplitudes: executions that the equations do not decide, or with unsupported constructs, are reported, and properties with negated equalities of states or `entangled` are not reported as holding (Sect. 5; `NOT proved` eight times, and `holds` five times) | `maude -no-banner -allow-files examples/symbolic.maude qsharp-io.maude < validation/soundness.txt` | < 1 min |
 | Runtime errors of Q#, such as a division by zero or an index out of range, are reported (`NOT proved` eight times, `does NOT terminate`, and `holds` three times) | `maude -no-banner -allow-files qsharp-io.maude < validation/errors.txt` | < 1 min |
-| Scalability on GHZ(n) and Grover(n) (Table 3) | `python3 perf/run_perf.py 120 10` | ~10 min |
+| Scalability on GHZ(n) and Grover(n) (Table 3) | `python3 perf/run_perf.py 600 11` | ~40 min |
 | Examples of the tool (Bell, teleportation with symbolic amplitudes, RUS, functors) | `./tests/run-tool.sh` | < 1 min |
 
 `validate.py` prints, for each operation, the largest |z| statistic, the total variation

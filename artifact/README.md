@@ -96,7 +96,7 @@ but every case must still pass (|z| ≤ 4).
 ### Claims not reproduced inside the container
 
 The Lean proofs of Proposition 1 (App. A) and of the uniqueness of the canonical form (Sect. 4) are in
-`MaQ/lean`. Lean and Mathlib are not in the image, because of their size; `MaQ/lean/README.md` gives
+`MaQ/lean`. The page `MaQ/lean/walkthrough/index.html`, which only needs a browser, shows them step by step. Lean and Mathlib are not in the image, because of their size; `MaQ/lean/README.md` gives
 the commands to check the proofs on a machine with network access, and `MaQ/lean/axioms.txt` is the expected
 output.
 

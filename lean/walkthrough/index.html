@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Proofs of MaQ# in Lean</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#191516);--ink:light-dark(#1b1718,#f1ebec);--soft:light-dark(#f4f0f0,#262021);--rule:light-dark(#d9d1d2,#463c3e);--mute:light-dark(#655b5d,#b5a9ab);--red:light-dark(#b0102d,#b0102d);--redink:light-dark(#b0102d,#ff8a9b);--pick:light-dark(#fbdfe3,#4d1f28);--new:light-dark(#fff0b8,#4b3f12);--mono:"JetBrains Mono","DejaVu Sans Mono",Menlo,monospace}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Hanken Grotesk",system-ui,sans-serif;overflow-x:clip}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;text-align:start}
+:focus-visible{outline:3px solid var(--redink);outline-offset:-3px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<style>
+header{background:var(--red);color:#fff;padding:20px max(16px,2.5vw) 0}
+h1{font-size:clamp(26px,3.4vw,38px);line-height:1.08;margin:0 0 6px;font-weight:700}
+header p{margin:0 0 14px;max-width:68ch}
+.tabs{display:flex;gap:4px}.tabs button{padding:10px 16px;min-height:44px;font-weight:500;color:#fff}
+.tabs [aria-selected=true]{background:var(--bg);color:var(--ink)}
+</style>
+<header><h1>Proofs of MaQ# in Lean</h1>
+<p>Choose a lemma and click on a line to see what Lean knows at that point and what is left to prove. The lines in red have an explanation, and new facts are in yellow. The arrow keys ↑ and ↓ also move through the proof.</p>
+<div class="tabs" role="tablist"><button id="t1" role="tab">Proposition 1: check and mc</button><button id="t2" role="tab">Proposition 2: canonical form</button></div></header>
+<style>
+main{display:grid;grid-template-columns:250px minmax(0,1.35fr) minmax(300px,1fr);align-items:start}
+nav{padding:14px 0;border-right:1px solid var(--rule);height:100vh;position:sticky;top:0;overflow-y:auto}
+nav button{display:block;width:100%;padding:8px 14px 8px max(16px,2.5vw);min-height:44px;line-height:1.3}
+nav button:hover{background:var(--soft)}nav [aria-current=true]{background:var(--pick);font-weight:700}
+nav small{display:block;font:13px/1.4 var(--mono);color:var(--mute);font-weight:400;overflow-wrap:anywhere}
+#proof{padding:20px 0 60px}#proof>*{margin-inline:20px}
+h2{font-size:24px;line-height:1.15;margin:0 0 6px}#text{margin:0 20px 6px;max-width:68ch}#where{color:var(--mute);font:13px/1.5 var(--mono);margin-bottom:12px}
+#code{margin:0;overflow-x:auto;padding:8px 0;background:var(--soft);font:13.5px/1.6 var(--mono)}
+#code .w{display:inline-block;min-width:100%}
+#code button,#code div.l{display:block;width:100%;padding:1px 16px;white-space:pre;font:inherit}
+#code button:hover{background:var(--rule)}#code [aria-pressed=true]{background:var(--pick);font-weight:600}
+#code .d{color:var(--mute)}#code .n{color:var(--redink)}
+#state{position:sticky;top:0;height:100vh;overflow-y:auto;padding:16px 20px 40px;border-left:1px solid var(--rule)}
+.step{display:flex;gap:8px;margin-bottom:12px}.step button{border:1px solid var(--ink);padding:8px 14px;min-height:44px;flex:1;text-align:center}
+.step button:disabled{opacity:.35;cursor:default}
+#note{background:var(--red);color:#fff;padding:12px 14px;margin:0 0 14px}
+h3{font-size:16px;margin:16px 0 6px}
+.h{font:13.5px/1.55 var(--mono);white-space:pre-wrap;overflow-wrap:anywhere;padding:2px 8px}
+.h b{color:var(--redink);font-weight:600}.new{background:var(--new)}
+.goal{font:600 14px/1.55 var(--mono);white-space:pre-wrap;overflow-wrap:anywhere;border:2px solid var(--ink);padding:10px 12px;margin-bottom:8px}
+.goal i{font:13px "Hanken Grotesk",sans-serif;color:var(--mute);display:block}.done{border-color:var(--redink);color:var(--redink);font-family:inherit}
+label{display:flex;gap:8px;align-items:center;min-height:44px;color:var(--mute);font-size:14px}
+@media(max-width:1080px){main{display:block}nav{height:auto;position:static;display:flex;overflow-x:auto;border:0;border-bottom:1px solid var(--rule);padding:0 8px}
+nav button{flex:none;width:180px;padding:10px}#proof{padding:16px 0 52vh}#state{position:fixed;inset:auto 0 0;height:46vh;background:var(--bg);border:0;border-top:3px solid var(--red);padding:10px 16px 20px;z-index:2}}
+@media(max-width:480px){#code{font-size:12.5px}}
+</style>
+<main><nav id="nav" aria-label="Lemmas"></nav>
+<section id="proof"><h2 id="name">Loading the proofs…</h2><p id="text"></p><div id="where"></div><div id="code"></div></section>
+<aside id="state" aria-live="polite"></aside></main>
+<script src="proofs.js"></script>
+<script>
+{
+const $=i=>document.getElementById(i),el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
+let D=[],cur=0,line=-1,all=false;
+const idx=r=>D.map((d,i)=>i).filter(i=>D[i].route===r);
+const live=d=>d.states.map((s,i)=>s?i:-1).filter(i=>i>=0);
+function hyp(h,isNew){const e=el('div','h'+(isNew?' new':'')),k=h.search(/ :/);if(k>0){e.append(el('b','',h.slice(0,k)),h.slice(k))}else e.textContent=h;return e}
+function goal(c,t){const g=el('div','goal');if(c)g.append(el('i','','case '+c));g.append('⊢ '+t);return g}
+function pick(n,scroll){
+  line=n;const d=D[cur],L=live(d),S=$('state');S.replaceChildren();
+  document.querySelectorAll('#code button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.n===n));
+  if(!L.length){S.append(el('p','','These are only definitions, so there is nothing to prove. They are what a reader has to check: Lean checks the proofs, but not that the definitions say what is intended.'));return}
+  const k=L.indexOf(n),st=el('div','step'),a=el('button','','↑ Previous'),b=el('button','','Next ↓');
+  a.disabled=k<=0;b.disabled=k>=L.length-1;a.onclick=()=>pick(L[k-1],1);b.onclick=()=>pick(L[k+1],1);st.append(a,b);S.append(st);
+  if(d.notes[n])S.append(Object.assign(el('p','',d.notes[n]),{id:'note'}));
+  const s=d.states[n],prev=k>0?new Set(d.states[L[k-1]].h):null;
+  S.append(el('h3','','Left to prove'+(s.n>1?` (the first of ${s.n} goals)`:'')),goal(s.c,s.t),el('h3','','Known facts'));
+  const nw=h=>prev&&!prev.has(h);for(const h of[...s.h.filter(nw),...s.h.filter(h=>!nw(h))])S.append(hyp(h,nw(h)));
+  if(!s.h.length)S.append(el('p','','Nothing yet.'));
+  if(all)for(const h of s.m)S.append(hyp(h));
+  const lb=el('label'),c=el('input');c.type='checkbox';c.id='allhyps';c.checked=all;c.onchange=()=>{all=c.checked;pick(n)};lb.append(c,'Show also the types and the algebraic structures');S.append(lb);
+  S.append(el('h3','','After this line'));
+  if(!s.a.length)S.append(el('div','goal done',k===L.length-1?'The proof is complete':'This part is proved'));
+  else if(s.a.length===1&&s.a[0][1]===s.t)S.append(el('p','','The goal is the same, with more known facts.'));
+  else for(const g of s.a)S.append(goal(g[0],g[1]));
+  S.scrollTop=0;
+  if(scroll)document.querySelector('#code [aria-pressed=true]')?.scrollIntoView({block:innerWidth<1081?'start':'nearest',inline:'nearest'});
+}
+function show(i,go){
+  cur=i;const d=D[i];
+  for(const r of[1,2])$('t'+r).setAttribute('aria-selected',d.route===r);
+  $('nav').replaceChildren(...idx(d.route).map(j=>{const b=el('button','',D[j].title);b.append(el('small','',D[j].name));b.setAttribute('aria-current',j===i);b.onclick=()=>show(j,1);return b}));
+  const c=document.querySelector('nav [aria-current=true]'),N=$('nav');N.scrollLeft=c.offsetLeft-N.offsetLeft-40;if(c.offsetTop>N.scrollTop+N.clientHeight-60||c.offsetTop<N.scrollTop)N.scrollTop=c.offsetTop-120;
+  $('name').textContent=d.title;$('text').textContent=d.text;$('where').textContent=`${d.file}, line ${d.line}`;
+  const w=el('div','w');d.code.forEach((t,n)=>{const e=el(d.states[n]?'button':'div',(d.states[n]?'':'l ')+(d.notes[n]?'n':/^\s*(--|\/--)/.test(t)?'d':''),t||' ');if(d.states[n]){e.dataset.n=n;e.onclick=()=>pick(n)}w.append(e)});
+  $('code').replaceChildren(w);$('code').scrollLeft=0;
+  const L=live(d);pick(L.length?L[0]:-1);
+  if(go){const y=$('proof').getBoundingClientRect().top+scrollY;if(scrollY>y)scrollTo(0,y);try{history.replaceState(null,'','#'+slug(d))}catch(e){}}
+}
+const slug=d=>'l-'+d.name.replace(/[^A-Za-z0-9]+/g,'-').toLowerCase()+'-'+d.route;
+const fromHash=()=>D.findIndex(d=>'#'+slug(d)===location.hash);
+$('t1').onclick=()=>show(idx(1)[0],1);$('t2').onclick=()=>show(idx(2)[0],1);
+addEventListener('keydown',e=>{if(e.key!=='ArrowDown'&&e.key!=='ArrowUp'||!D.length)return;const L=live(D[cur]),k=L.indexOf(line)+(e.key==='ArrowDown'?1:-1);if(L[k]==null)return;e.preventDefault();pick(L[k],1)});
+addEventListener('hashchange',()=>{const i=fromHash();if(i>=0&&i!==cur)show(i)});
+D=PROOFS;const h0=fromHash();show(h0>=0?h0:D.findIndex(d=>d.name==='check_sound'));
+}
+</script></body></html>

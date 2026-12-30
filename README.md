@@ -74,10 +74,10 @@ Q#> check NoPhaseFix (qb(0), qb(1)) in (q[0]: a . |0> + b . |1>) (q[1]: |0>) ens
 | `open f.qs` / `show` | load a Q# file / show the translation of its operations |
 | `run Op` / `runnp Op` | final states, with or without path probabilities; and a warning if some execution gets stuck, with the statement |
 | `dist Op` / `dist Op depth N` | exact distribution of the result, summing over all execution paths (up to 200 or N steps) |
-| `check Op ensures cond` / `... depth N` | check `cond` on every final state (`QS:Qubit` = state, `RES:Value` = result); with `depth N`, on those reached in at most N steps. With symbolic amplitudes, a failure is confirmed with values of them, which are shown; otherwise, the answer is `NOT proved` |
+| `check Op ensures cond` / `... depth N` | check `cond` on every final state (`QS:Qubit` = state, `RES:Value` = result); with `depth N`, on those reached in at most N steps. With symbolic amplitudes, a failure is confirmed with values of them, which are shown (see below); otherwise, the answer is `NOT proved` |
 | `mc Op satisfies F` / `... depth N` | LTL model checking (with `depth N`, on the paths cut after N steps); propositions `ended`, `failed`, `returns(V)`, `qubit(N, V)`, `qubitPh(N, V)`, `entangled(N)`, `liveLE(K)` |
 | `states Op` / `states Op depth N` | number of reachable states (in at most N steps) |
-| `terminates Op` | whether `Op` terminates with probability 1: every reachable state of the graph without probabilities can reach a final state (needs a finite graph, so the classical loops must end) |
+| `terminates Op` | whether `Op` terminates with probability 1: every reachable state of the graph without probabilities can reach a final state (needs a finite graph, so the classical loops must end). With symbolic amplitudes, for the values that give no branch probability 0 |
 | `module M` | module used to parse arguments, states and conditions |
 | `load f.txt` | run the commands of a file, one per line (blank lines and lines starting with `---` or `#` are skipped); a script can load other scripts |
 | `quit` | exit |
@@ -132,6 +132,10 @@ holds in such a state unless it is final.
   by zero, an index out of range, a gate on repeated qubits), are always reported; `check` and `mc` then
   answer `NOT proved`. With symbolic amplitudes, this is also the answer if a property with negated equalities of states
   (`not`, `=/=`, `~`, or the left of an implication) or with `entangled` does not fail, since an equality that the equations do not prove may hold for some values.
+- The values shown in a counterexample with symbolic amplitudes are not normalized: `a = 1, b = (2,0,1,0)` stands for these
+  values divided by √6. This is only correct if every vector of the initial state and of the condition is homogeneous in the
+  amplitudes and their conjugates, as `a . |0> + b . |1>`. For others, such as `a . |0> + |1>`, a failure is reported as `NOT proved`
+  (`validation/homogeneity.txt`).
 - `Int` values are unbounded and `Double` values are exact, so programs that depend on overflow or on
   rounding behave differently from the QDK.
 - The diagnostics `CheckZero` and `CheckAllZero`, which say whether qubits are in |0⟩ with certainty

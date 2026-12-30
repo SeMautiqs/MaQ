@@ -130,7 +130,7 @@ Q#> check NoPhaseFix (qb(0), qb(1)) in (q[0]: a . |0> + b . |1>) (q[1]: |0>) ens
 
 The symbolic input exposes the fault. In the counterexample, the target ends in a|0⟩ − b|1⟩. An amplitude `(x, y, z, t)` is
 x + yω + zω² + tω³ with ω = e^{iπ/4}, so `(-1, 0, 0, 0)` is −1 and `(2, 0, 1, 0)` is 2 + i. The last line gives values of `a` and `b`, not
-normalized, for which the property fails.
+normalized, for which the property fails (dividing them by √6 normalizes them).
 
 ## 5. Loops that repeat until success
 
@@ -279,7 +279,8 @@ Q#> check AskZero (qb(0)) in (q[0]: |0> + |1>) ensures RES:Value == true
 ```
 
 `NOT proved` does not mean that the property is false. The tool never answers `holds` in these cases, nor
-when the program uses a construct that is not supported.
+when the program uses a construct that is not supported. The answer is also `NOT proved` if a property fails, but its vectors are
+not homogeneous in the amplitudes, as `a . |0> + |1>`, since the values of the counterexample are not normalized.
 
 ## 10. A larger example
 

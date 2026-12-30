@@ -29,6 +29,9 @@ operation StuckBranch() : Result {
     return Zero;
 }
 
+// for the initial states of homogeneity.txt
+operation Id(q : Qubit) : Unit { }
+
 // for the properties with negated equalities: the result is |0> only if a = b
 operation ApplyH(q : Qubit) : Unit {
     H(q);

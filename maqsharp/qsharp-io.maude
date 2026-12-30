@@ -526,7 +526,10 @@ fmod QSHARP-PROCESSING is
      if T inT G then firstBad(TL, G) else T fi .
 
   op terminates : Module Term -> String .
-  eq terminates(M, T) = $$terminates(M, reachList(M, T, 0, empty)) .
+  eq terminates(M, T) =
+     $$terminates(M, reachList(M, T, 0, empty))
+     + (if syms(M, getTerm(metaReduce(M, T))) == empty then ""
+        else "  (for the values of the amplitudes that give no branch probability 0)\n" fi) .
 
   op $$terminates : Module TermList -> String .
   eq $$terminates(M, TL) =
@@ -730,7 +733,12 @@ fmod QSHARP-PROCESSING is
   *** not prove a valid equality. The analysis is then repeated with some values of
   *** the amplitudes, up to a global factor of the state, and with the equalities of
   *** states up to such a factor. If it also fails, the property is false and the
-  *** values are shown; otherwise it is reported as not proved
+  *** values are shown; otherwise it is reported as not proved.
+  *** The values are not normalized: they fulfill |a|^2 + |b|^2 = n instead of 1.
+  *** The normalized ones are a/k and b/k, with k the square root of n, and may be
+  *** outside the ring. They give the same states, up to a global factor, if every
+  *** vector is homogeneous in the amplitudes (see homog). Otherwise, no value is
+  *** given and the property is reported as not proved
   sort Witness .
   op none : -> Witness [ctor] .             *** no value makes it fail
   op concrete : -> Witness [ctor] .         *** there are no symbolic amplitudes
@@ -859,8 +867,9 @@ fmod QSHARP-PROCESSING is
   eq pos(T, (T, TL)) = 0 .
   eq pos(T, (T', TL)) = s pos(T, TL) [owise] .
 
-  *** the values fulfill the ground equations of the module; those of the form
-  *** e = 1 (e.g., the norms) only up to a common factor
+  *** the values fulfill the ground equations of the module; the norms, i.e., the
+  *** equations e = 1 with e a sum of terms x * x ^*, only up to a common factor.
+  *** Other equations must be homogeneous, and conditional ones are not considered
   op okEqs : Module TermList Nat -> Bool .
   eq okEqs(M, TL, N) = $okEqs(M, getEqs(upModule(working(M), false)), TL, N, maybe) .
 
@@ -876,12 +885,67 @@ fmod QSHARP-PROCESSING is
   eq $okEqs(M, (eq T = T' [AtS] .) EQS:EquationSet, TL, N, MP) =
      if disj(syms(M, (T, T')), TL) then $okEqs(M, EQS:EquationSet, TL, N, MP)
      else if getTerm(metaReduce(M, T')) == getTerm(metaReduce(M, tuple4(1, 0, 0, 0)))
-     then (MP == maybe or-else MP == getTerm(metaReduce(M, inst(M, T, TL, N))))
+     then isNorm(T)
+          and-then (MP == maybe or-else MP == getTerm(metaReduce(M, inst(M, T, TL, N))))
           and-then $okEqs(M, EQS:EquationSet, TL, N, getTerm(metaReduce(M, inst(M, T, TL, N))))
-     else getTerm(metaReduce(M, inst(M, T, TL, N))) == getTerm(metaReduce(M, inst(M, T', TL, N)))
+     else same(deg(M, T, TL), deg(M, T', TL))
+          and-then getTerm(metaReduce(M, inst(M, T, TL, N))) == getTerm(metaReduce(M, inst(M, T', TL, N)))
           and-then $okEqs(M, EQS:EquationSet, TL, N, MP) fi fi .
   eq $okEqs(M, (ceq T = T' if Cd [AtS] .) EQS:EquationSet, TL, N, MP) =
-     $okEqs(M, EQS:EquationSet, TL, N, MP) .
+     disj(syms(M, (T, T')), TL) and-then $okEqs(M, EQS:EquationSet, TL, N, MP) .
+
+  *** a sum of terms x * x ^*
+  op isNorm : TermList -> Bool .
+  eq isNorm('_+_[NeTL]) = isNorm(NeTL) .
+  eq isNorm((T, NeTL)) = isNorm(T) and-then isNorm(NeTL) .
+  eq isNorm('_*_[Cn, '_^*[Cn]]) = true .
+  eq isNorm('_*_['_^*[Cn], Cn]) = true .
+  eq isNorm(TL) = false [owise] .
+
+  *** degree of a vector or an amplitude in the constants of a list, where x and
+  *** x ^* count the same; noDeg if it is not homogeneous
+  sort Degree .
+  subsort Nat < Degree .
+  op noDeg : -> Degree [ctor] .
+  op same : Degree Degree -> Bool .
+  eq same(N, I) = N == I .
+  eq same(DG:Degree, DG':Degree) = false [owise] .
+
+  op deg : Module Term TermList -> Degree .
+  op degs : Module TermList TermList -> Degree .    *** of a product
+  op degE : Module TermList TermList -> Degree .    *** of a sum
+  eq deg(M, Cn, TL) =
+     if Cn inL TL then 1
+     else if disj(syms(M, defs(M, Cn)), TL) then 0
+     else deg(M, getTerm(metaReduce(M, Cn)), TL) fi fi .
+  eq deg(M, V', TL) = 0 .
+  eq deg(M, Q[NeTL], TL) =
+     if disj(syms(M, defs(M, NeTL)), TL) then 0
+     else if Q in ('_*_ '_._) then degs(M, NeTL, TL)
+     else if Q == '_+_ then degE(M, NeTL, TL)
+     else if Q in ('_^* '-_) then degs(M, NeTL, TL)
+     else noDeg fi fi fi fi .
+  eq degs(M, empty, TL) = 0 .
+  eq degs(M, (T, TL'), TL) = plus(deg(M, T, TL), degs(M, TL', TL)) .
+  eq degE(M, T, TL) = deg(M, T, TL) .
+  eq degE(M, (T, NeTL), TL) =
+     if same(deg(M, T, TL), degE(M, NeTL, TL)) then deg(M, T, TL) else noDeg fi .
+  op plus : Degree Degree -> Degree .
+  eq plus(N, I) = N + I .
+  eq plus(DG:Degree, DG':Degree) = noDeg [owise] .
+
+  *** all the vectors are homogeneous, and the constants only appear in them
+  op homog : Module TermList TermList -> Bool .
+  eq homog(M, empty, TL) = true .
+  eq homog(M, (T, NeTL), TL) = homog(M, T, TL) and-then homog(M, NeTL, TL) .
+  eq homog(M, V', TL) = true .
+  eq homog(M, Cn, TL) =
+     disj(syms(M, defs(M, Cn)), TL)
+     or-else (getTerm(metaReduce(M, Cn)) =/= Cn and-then homog(M, getTerm(metaReduce(M, Cn)), TL)) .
+  eq homog(M, Q[NeTL], TL) =
+     disj(syms(M, defs(M, NeTL)), TL)
+     or-else (if sameKind(M, leastSort(M, Q[NeTL]), 'Vector) then deg(M, Q[NeTL], TL) =/= noDeg
+              else not sameKind(M, leastSort(M, Q[NeTL]), 'Cpx) and-then homog(M, NeTL, TL) fi) .
 
   *** the equation has none of the constants
   op disj : TermList TermList -> Bool .
@@ -923,7 +987,7 @@ fmod QSHARP-PROCESSING is
   op witC : Module Term Term Bound TermList Nat -> Witness .
   eq witC(M, T, C, Bd, empty, N) = concrete .
   eq witC(M, T, C, Bd, NeTL, N) =
-     if N == attempts then none
+     if N == attempts or-else not homog(M, (T, C), NeTL) then none
      else if okEqs(M, NeTL, N) and-then
              fails(metaSearch(M, inst(M, T, NeTL, N), endPat,
                               violated(upTo(M, inst(M, C, NeTL, N))) = 'true.Bool, '!, Bd, 0))
@@ -937,7 +1001,7 @@ fmod QSHARP-PROCESSING is
   op witL : Module Term Term TermList Nat -> Witness .
   eq witL(M, T, C, empty, N) = concrete .
   eq witL(M, T, C, NeTL, N) =
-     if N == attempts then none
+     if N == attempts or-else not homog(M, (T, C), NeTL) then none
      else if okEqs(M, NeTL, N) and-then
              isCex(getTerm(metaReduce(M, 'modelCheck[inst(M, T, NeTL, N), upTo(M, inst(M, C, NeTL, N))])))
      then values(show(M, NeTL, N, 0))
@@ -946,7 +1010,7 @@ fmod QSHARP-PROCESSING is
   op witB : Module Term Term Nat TermList Nat -> Witness .
   eq witB(M, T, C, MAX, empty, N) = concrete .
   eq witB(M, T, C, MAX, NeTL, N) =
-     if N == attempts then none
+     if N == attempts or-else not homog(bmcModule(M), (T, C), NeTL) then none
      else if okEqs(M, NeTL, N) and-then
              isCex(getTerm(metaReduce(bmcModule(M), 'modelCheck['<_`,_>[inst(M, T, NeTL, N), upTerm(MAX)],
                                                                 upTo(M, inst(M, C, NeTL, N))])))

@@ -51,6 +51,10 @@ echo "== Soundness: undecided and stuck executions, and negated equalities (NOT 
 maude -no-banner -no-advise -allow-files examples/symbolic.maude qsharp-io.maude < validation/soundness.txt | tee /tmp/maq-soundness.txt
 
 echo
+echo "== Values of the counterexamples (NOT proved three times, does NOT hold four times, terminates, does NOT terminate)"
+maude -no-banner -no-advise -allow-files examples/symbolic.maude qsharp-io.maude < validation/homogeneity.txt | tee /tmp/maq-homogeneity.txt
+
+echo
 echo "== Two symbolic qubits (holds four times, does NOT hold for the fault)"
 maude -no-banner -no-advise -allow-files examples/symbolic.maude qsharp-io.maude < validation/two-qubits.txt | tee /tmp/maq-two-qubits.txt
 echo "== Sessions of the tutorial (App. E)"
@@ -75,3 +79,7 @@ echo "== Performance on GHZ(n) and Grover(n) (limit $LIMIT s, n <= $NMAX, and GH
 python3 perf/run_perf.py "$LIMIT" "$NMAX"
 echo
 cat perf/results.md
+
+echo
+echo "== Comparison with AS4QC on its examples (limit 300 s)"
+python3 perf/compare_as4qc.py 300

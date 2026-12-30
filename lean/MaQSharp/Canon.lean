@@ -88,7 +88,10 @@ def zscale (v : List Zw) : List Zw :=
 
 def phase (v : List Zw) : List Zw := smul (rotF (lead v)) v
 
-/-- Canonical form of a block. -/
+/-- Canonical form of a block.
+
+Intuition: Like reducing a fraction: 2/4 and 1/2 are the same, and the same way of writing it is
+always chosen. -/
 def canon (v : List Zw) : List Zw := phase (zscale v)
 
 /-- Two vectors are equal up to a global factor. -/
@@ -172,7 +175,10 @@ lemma rotF_max (x : Zw) (j : ℕ) : ¬ gt (x * om ^ j) (x * rotF x) := by
 
 /-! ## The power of `1 + √2` -/
 
-/-- The sum of squares satisfies a linear recurrence in the exponent, so it is strictly convex. -/
+/-- The sum of squares satisfies a linear recurrence in the exponent, so it is strictly convex.
+
+Intuition: When the exponent changes, the sizes draw a valley: they go down, reach the bottom, and
+go up again. -/
 lemma sqC_rec (x : Zw) : sqC (x * fu) + sqC (x * fi) = 6 * sqC x := by
   rw [sqC_mul_fu, sqC_mul_fi]; ring
 
@@ -236,7 +242,9 @@ lemma isUnit_fi : IsUnit fi := isUnit_iff_nrm.mpr (by decide)
 lemma isUnit_om : IsUnit om := isUnit_iff_nrm.mpr (by decide)
 lemma isUnit_rotF (x : Zw) : IsUnit (rotF x) := isUnit_om.pow _
 
-/-- `unitPow` finds a local optimum among the powers of `1 + √2`. -/
+/-- `unitPow` finds a local optimum among the powers of `1 + √2`.
+
+Intuition: It walks downhill until no step is better. -/
 lemma unitPow_spec {x : Zw} (hx : x ≠ 0) :
     IsUnit (unitPow x) ∧ Le1 (x * unitPow x) fu ∧ Le1 (x * unitPow x) fi := by
   have r1 := sqC_rec
@@ -260,7 +268,9 @@ lemma unitPow_spec {x : Zw} (hx : x ≠ 0) :
 def Best (c : Zw) : Prop :=
   ∀ e, IsUnit e → sqC c < sqC (c * e) ∨ (sqC c = sqC (c * e) ∧ ¬ gt (c * e) c)
 
-/-- By convexity, a local optimum is the only one. -/
+/-- By convexity, a local optimum is the only one.
+
+Intuition: In a valley with a single bottom, if both sides go up, you are at the bottom. -/
 lemma pow_grow {y y' : Zw} (hy : y * y' = 1)
     (hr : ∀ z, sqC (z * y) + sqC (z * y') = 6 * sqC z) {c : Zw} (hc : c ≠ 0)
     (h : sqC c ≤ sqC (c * y)) (k : ℕ) :
@@ -323,6 +333,8 @@ theorem best_canon {x : Zw} (hx : x ≠ 0) :
       rw [hk, rotF, pow_add]; ring]
     exact h
 
+/-- Intuition: If two candidates win the same contest and there are no ties, they are the same
+one. -/
 lemma best_unique {c e : Zw} (he : IsUnit e) (h1 : Best c) (h2 : Best (c * e)) : c * e = c := by
   obtain ⟨u, rfl⟩ := he
   have a := h1 u u.isUnit
@@ -350,7 +362,9 @@ lemma divZ_spec {g x : Zw} (hg : g ≠ 0) (h : g ∣ x) : divsC g x ∧ g * divZ
 /-- The vector without its gcd: only the units divide it. -/
 def Prim (v : List Zw) : Prop := ∀ a f : Zw, (∀ x ∈ v, f ∣ a * x) → f ∣ a
 
-/-- `zscale` removes the gcd and multiplies by the best power of `1 + √2`. -/
+/-- `zscale` removes the gcd and multiplies by the best power of `1 + √2`.
+
+Intuition: This is the step that reduces the fraction: everything in common is removed. -/
 lemma zscale_spec {v : List Zw} (hv : NonZero v) :
     ∃ g v1, g ≠ 0 ∧ v = smul g v1 ∧ Prim v1 ∧ NonZero v1 ∧ zscale v = unitN v1 := by
   obtain ⟨-, d2, d3⟩ := gcdT_spec v 0
@@ -419,6 +433,8 @@ private theorem canon_proportional_ne {v : List Zw} (hv : NonZero v) : Proportio
   obtain ⟨g, hg, e, -⟩ := canon_spec hv
   exact ⟨1, g, one_ne_zero, hg, by simpa using e⟩
 
+/-- Intuition: Without common factors, two ways of writing the same state can only differ in a
+unit. The choice of the best first amplitude also fixes this unit. -/
 private theorem canon_unique_ne {v w : List Zw} (hv : NonZero v) (hw : NonZero w) :
     canon v = canon w ↔ Proportional v w := by
   obtain ⟨g, hg, ev, pv, nv, bv⟩ := canon_spec hv

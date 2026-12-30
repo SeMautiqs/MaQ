@@ -37,6 +37,8 @@ def as4qc(module, command, expected):
         t, out = timed(["maude", "-no-banner", "-no-advise", path], "q\n")
     if t is None:
         return "timeout"
+    if "stack overflow" in out:     # macOS limits the stack to 64 MB
+        return "stack overflow"
     assert re.search(expected, out), out
     return f"{t:.2f}"
 
@@ -50,6 +52,8 @@ def maq(source, command, expected):
                        f"open {path}\nmodule SYMBOLIC\n{command}\nq\n")
     if t is None:
         return "timeout"
+    if "stack overflow" in out:     # macOS limits the stack to 64 MB
+        return "stack overflow"
     assert re.search(expected, out), out
     return f"{t:.2f}"
 
@@ -97,7 +101,7 @@ def main():
         print(*r, sep=" | ", flush=True)
 
     ab = "a . |0> + b . |1>"
-    for h in (1, 2, 4, 5, 6, 8, 16):
+    for h in (1, 2, 4, 5, 6, 7, 8, 16):
         add(f"chain-{h}", 2 * h + 1, chain(h),
             maq(p, f"check Chain (qb(0), qb(1), {h}) in (q[0]: {ab}) (q[1]: |0>) "
                    f"ensures eqUpToPhase(qubitAt(QS:Qubit, 1), {ab})", "holds in all final"))

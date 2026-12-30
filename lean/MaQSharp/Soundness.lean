@@ -57,7 +57,10 @@ abbrev Mat (Q R : Type*) := (Q → Bool) → (Q → Bool) → R
 def act {R : Type*} [CommRing R] (M : Mat Q R) (s : Vec Q R) : Vec Q R :=
   fun b => ∑ b', M b b' * s b'
 
-/-- Next action of a program in a classical configuration. -/
+/-- Next action of a program in a classical configuration.
+
+Intuition: Think of a program as a decision tree: the steps are quantum, and the classical part
+only decides which one is next. -/
 inductive Act (Q R C : Type*) where
   /-- The program has ended. -/
   | done
@@ -113,7 +116,10 @@ def norm2 (s : Vec Q R) : R := ∑ b, s b * star (s b)
 /-- Two vectors are equal up to nonzero factors. -/
 def Same (s t : Vec Q R) : Prop := ∃ f g : R, f ≠ 0 ∧ g ≠ 0 ∧ f • s = g • t
 
-/-- The operations of the tool on the amplitudes. -/
+/-- The operations of the tool on the amplitudes.
+
+Intuition: The tool works with formulas on a and b, not with numbers. Hence, it is enough to be
+cautious: if it does not know something, it stops. -/
 structure Tool (Q R : Type*) [Fintype Q] [CommRing R] [StarRing R] where
   /-- Canonical form. -/
   nf : Vec Q R → Vec Q R
@@ -190,7 +196,11 @@ def Cond.ok (v : Value R) : Cond Q R C → Prop
 /-! ## The relation between both executions -/
 
 /-- The state for a value comes from a symbolic vector `U`, without simplifications, that is
-equal to that of the tool up to nonzero factors. -/
+equal to that of the tool up to nonzero factors.
+
+Intuition: Two people do the same calculation, one with numbers and one with letters, which are
+simplified on the way. Replacing the letters must give the same state, up to a factor that does
+not matter. -/
 def Rel (v : Value R) (u : Vec Q ℂ) (s : Vec Q R) : Prop :=
   u ≠ 0 ∧ ∃ U, u = ev v U ∧ Same U s
 
@@ -234,7 +244,10 @@ lemma ev_norm2 (v : Value R) (s : Vec Q R) :
     v.hom (norm2 s) = ((∑ b, Complex.normSq (v.hom (s b)) : ℝ) : ℂ) := by
   simp only [norm2, map_sum, map_mul, v.hom_star, Complex.mul_conj, Complex.ofReal_sum]
 
-/-- If the vector is not 0 for a value, its squared norm is not 0 as an expression. -/
+/-- If the vector is not 0 for a value, its squared norm is not 0 as an expression.
+
+Intuition: If a formula gives something different from 0 for some value, it is not the formula 0.
+-/
 lemma norm2_ne_zero (v : Value R) {s : Vec Q R} (h : ev v s ≠ 0) : norm2 s ≠ 0 := by
   intro h0
   apply h
@@ -249,7 +262,10 @@ lemma norm2_smul (f : R) (s : Vec Q R) : norm2 (f • s) = f * star f * norm2 s 
   simp only [norm2, Pi.smul_apply, smul_eq_mul, star_mul, Finset.mul_sum]
   exact Finset.sum_congr rfl fun _ _ => by ring
 
-/-- `f f̄ |U|² = g ḡ |s|²`: if the state is not 0 for a value, the branch is not pruned. -/
+/-- `f f̄ |U|² = g ḡ |s|²`: if the state is not 0 for a value, the branch is not pruned.
+
+Intuition: To prune a branch is to say "this never happens". If it happens for some value, the
+formula of its probability is not 0, so the tool cannot prune it. -/
 lemma not_pruned [IsDomain R] (v : Value R) (T : Tool Q R) {U s : Vec Q R} (h : ev v U ≠ 0)
     (hs : Same U s) : ¬ T.isZero (norm2 s) := by
   intro hz
@@ -273,7 +289,10 @@ lemma same_factor [IsDomain R] {c : R} (hc : c ≠ 0) {s t : Vec Q R} (h : s = c
 
 /-- Splitting of a qubit (`factor` in Maude): `x` and `y` are the amplitudes of a pair of kets that
 only differ in qubit `q`, and the test `p_k y = x q_k` holds for every pair. Then, the vector is
-`(x |0⟩ + y |1⟩) ⊗ Σ p_k |k⟩`, up to the factor `x`. -/
+`(x |0⟩ + y |1⟩) ⊗ Σ p_k |k⟩`, up to the factor `x`.
+
+Intuition: Like a table with two proportional rows: it is enough to keep one row and the
+proportion. -/
 lemma same_split [IsDomain R] (q : Q) {x y : R} (hx : x ≠ 0) {s : Vec Q R}
     (h : ∀ b, s (Function.update b q false) * y = x * s (Function.update b q true)) :
     Same s (fun b => (if b q then y else x) * s (Function.update b q false)) := by
@@ -325,7 +344,10 @@ lemma notZero_sound [IsDomain R] (v : Value R) {q : Q} {U s : Vec Q R} (h : ev v
       · exact htb1 h5
       · exact h5 v h4
 
-/-- The state is not 0 after a gate. -/
+/-- The state is not 0 after a gate.
+
+Intuition: A gate can be undone. If it gave 0, undoing it would also give 0, but the state was not
+0. -/
 lemma act_ne_zero {M : Mat Q R} (hM : Inv M) (v : Value R)
     {U : Vec Q R} (h : ev v U ≠ 0) : ev v (act M U) ≠ 0 := by
   obtain ⟨N, n, hn, hN⟩ := hM
@@ -339,7 +361,10 @@ lemma act_ne_zero {M : Mat Q R} (hM : Inv M) (v : Value R)
   simp only [ev, Pi.smul_apply, smul_eq_mul, map_mul, map_natCast, Pi.zero_apply] at h2
   exact (mul_eq_zero.mp h2).resolve_left (Nat.cast_ne_zero.mpr hn)
 
-/-- Every step for a value is a step of the tool, unless the tool gets stuck. -/
+/-- Every step for a value is a step of the tool, unless the tool gets stuck.
+
+Intuition: The symbolic execution is the shadow of the real one: each step of one has a step of
+the other. The shadow may take extra steps, but it never misses one. -/
 theorem simulation [IsDomain R] (P : Prog Q R C) (T : Tool Q R) (v : Value R) {c : C}
     {u : Vec Q ℂ} {s : Vec Q R} (h : Rel v u s) (hn : ¬ Stuck P T (c, s)) {x : C × Vec Q ℂ}
     (hx : Step P v (c, u) x) : ∃ s', TStep P T (c, s) (x.1, s') ∧ Rel v x.2 s' := by
@@ -369,7 +394,10 @@ theorem simulation [IsDomain R] (P : Prog Q R C) (T : Tool Q R) (v : Value R) {c
     rw [ev_proj]; exact zero_of_isZero v T (hs.proj (bit q) true) h2
   | draw c' hc hS => exact ⟨s, .draw c' hc hS, h0, U, rfl, hs⟩
 
-/-- A condition that the tool proves holds for the value. -/
+/-- A condition that the tool proves holds for the value.
+
+Intuition: An equality between formulas is still true when the letters are replaced by numbers.
+The only delicate part is to undo the simplifications first. -/
 theorem cond_sound [IsDomain R] (v : Value R) {c : C} {u : Vec Q ℂ} {s : Vec Q R}
     (h : Rel v u s) (K : Cond Q R C) (hw : K.ok v) (hK : K.tool (c, s)) : K.real v (c, u) := by
   obtain ⟨h0, U, rfl, f, g, hf, hg, e⟩ := h
@@ -434,7 +462,10 @@ lemma simulation_star [IsDomain R] (P : Prog Q R C) (T : Tool Q R) (v : Value R)
 
 /-- **Proposition 1 for `check`.** If the tool answers that the condition holds from the symbolic
 state `s`, then it holds in every final state of the program, for every value of the amplitudes
-that does not make 0 the initial state nor the vectors of the condition. -/
+that does not make 0 the initial state nor the vectors of the condition.
+
+Intuition: If the tool has checked all the possible ends, and every real end is one of them, none
+is left unchecked. -/
 theorem check_sound [IsDomain R] (P : Prog Q R C) (T : Tool Q R) (c : C) (s : Vec Q R)
     (K : Cond Q R C) (h : Check P T c s K) (v : Value R) (hs : ev v s ≠ 0) (hK : K.ok v)
     (x : C × Vec Q ℂ) (hx : Relation.ReflTransGen (Step P v) (c, ev v s) x)
@@ -479,6 +510,7 @@ def MC (P : Prog Q R C) (T : Tool Q R) (c : C) (s : Vec Q R) (F : Form Q R C) : 
   (∀ x, Relation.ReflTransGen (TStep P T) (c, s) x → ¬ Stuck P T x) ∧
     ∀ p, Path P (TStep P T) (c, s) p → F.sat Cond.tool p 0
 
+/-- Intuition: Without negations, a formula never stops being true when more things are true. -/
 lemma Form.mono (v : Value R) {p : ℕ → C × Vec Q ℂ} {p' : ℕ → C × Vec Q R}
     (h : ∀ n K, Cond.ok v K → Cond.tool K (p' n) → Cond.real v K (p n)) (F : Form Q R C)
     (hF : F.ok v) (i : ℕ) (hs : F.sat Cond.tool p' i) : F.sat (Cond.real v) p i := by
@@ -500,7 +532,10 @@ lemma Form.mono (v : Value R) {p : ℕ → C × Vec Q ℂ} {p' : ℕ → C × Ve
     · exact Or.inr ⟨k, h1, h2, ihx hF.1 k h3⟩
 
 /-- **Proposition 1 for `mc`.** If the tool answers that the formula holds, every execution of the
-program satisfies it, also the infinite ones, for every value of the amplitudes. -/
+program satisfies it, also the infinite ones, for every value of the amplitudes.
+
+Intuition: The shadow follows the real execution forever, so what was checked on the shadow holds
+for the real one. -/
 theorem mc_sound [IsDomain R] (P : Prog Q R C) (T : Tool Q R) (c : C) (s : Vec Q R)
     (F : Form Q R C) (h : MC P T c s F) (v : Value R) (hs : ev v s ≠ 0) (hF : F.ok v)
     (p : ℕ → C × Vec Q ℂ) (hp : Path P (Step P v) (c, ev v s) p) :

@@ -66,7 +66,30 @@ def item(route,f,names,title,text,notes={}):
     N={}
     for k,v in notes.items():
         i=[j for j,l in enumerate(code) if k in l]; assert i,(names,k); j=i[0]; j=next(q for q in range(j,len(o)) if o[q]); N[j]=(N[j]+' ' if j in N else '')+v
-    return dict(route=route,file={'S':'Soundness.lean','C':'Canon.lean'}[f],line=first,name=names[0],title=title,text=text,code=code,states=o,notes=N,proof=any(o))
+    return dict(route=route,file={'S':'Soundness.lean','C':'Canon.lean'}[f],line=first,name=names[0],title=title,text=text,code=code,states=o,notes=N,idea=IDEAS.get(names[0],''),proof=any(o))
+# the intuition behind some of the lemmas
+IDEAS={
+'Act':'Think of a program as a decision tree: the steps are quantum, and the classical part only decides which one is next.',
+'norm2':'The tool works with formulas on a and b, not with numbers. Hence, it is enough to be cautious: if it does not know something, it stops.',
+'Rel':'Two people do the same calculation, one with numbers and one with letters, which are simplified on the way. Replacing the letters must give the same state, up to a factor that does not matter.',
+'norm2_ne_zero':'If a formula gives something different from 0 for some value, it is not the formula 0.',
+'not_pruned':'To prune a branch is to say “this never happens”. If it happens for some value, the formula of its probability is not 0, so the tool cannot prune it.',
+'same_split':'Like a table with two proportional rows: it is enough to keep one row and the proportion.',
+'act_ne_zero':'A gate can be undone. If it gave 0, undoing it would also give 0, but the state was not 0.',
+'simulation':'The symbolic execution is the shadow of the real one: each step of one has a step of the other. The shadow may take extra steps, but it never misses one.',
+'cond_sound':'An equality between formulas is still true when the letters are replaced by numbers. The only delicate part is to undo the simplifications first.',
+'check_sound':'If the tool has checked all the possible ends, and every real end is one of them, none is left unchecked.',
+'Form.mono':'Without negations, a formula never stops being true when more things are true.',
+'mc_sound':'The shadow follows the real execution forever, so what was checked on the shadow holds for the real one.',
+'gt':'Like reducing a fraction: 2/4 and 1/2 are the same, and the same way of writing it is always chosen.',
+'sqC_rec':'When the exponent changes, the sizes draw a valley: they go down, reach the bottom, and go up again.',
+'unitPow_spec':'It walks downhill until no step is better.',
+'pow_grow':'In a valley with a single bottom, if both sides go up, you are at the bottom.',
+'best_unique':'If two candidates win the same contest and there are no ties, they are the same one.',
+'zscale_spec':'This is the step that reduces the fraction: everything in common is removed.',
+'canon_unique_ne':'Without common factors, two ways of writing the same state can only differ in a unit. The choice of the best first amplitude also fixes this unit.',
+}
+
 I=[]
 A=lambda *a,**k:I.append(item(*a,**k))
 A(1,'S',['Act','Prog','Step'],'What a program is','In each classical configuration, a program gives its next action: a gate, a measurement, a test of |0⟩, a random value, or the end. Step is a step of the execution for a value of the amplitudes, with complex numbers. A result of a measurement is only possible if the projected vector is not 0.')

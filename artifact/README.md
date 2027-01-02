@@ -67,6 +67,7 @@ or each part separately:
 |---|---|---|
 | Agreement with the simulator: the exact distributions computed by MaQ# agree with the QDK simulator on all 73 operations (Table 4, App. B) | `python3 validation/validate.py 4000` | ~15 min |
 | The same for 11 operations with calls in the second operand of `and` and `or`, or in the branches of `c ? a \| b`, which only run if they are needed | `python3 validation/validate.py 4000 lazy` | ~3 min |
+| The same for 9 operations that pass a partial application or a lambda to `ApplyToEach` and its variants (not in the paper) | `python3 validation/validate.py 4000 closures` | ~3 min |
 | Coverage of existing code: 53 of the 72 official Q# samples run; 49 of them are compared with the simulator and agree | `python3 validation/samples.py /opt/qsharp` | ~5 min |
 | Agreement on random programs: the final state vectors of 1000 random programs are equal to those of the simulator up to a global phase (Sect. 6) | `python3 validation/random_programs.py 1 1000` | ~15 min |
 | Coverage of existing code: 110 of the 128 testable exercises of the 27 Quantum Katas agree with the simulator, and none disagrees (Table 5, App. C) | `python3 validation/katas.py /opt/qsharp/katas/content 1000` | ~1.5 h |

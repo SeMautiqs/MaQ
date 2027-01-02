@@ -1106,6 +1106,19 @@ mod QSHARP-SEMANTICS is
   ceq {(code: (invoke((Controlled Adjoint Q)(arr(Cs'), opv(Cl), arr(EL))) S)) R} =
       {(code: (ctlEachS(Cs', Adjoint Cl, revL(EL)) val(unit) S)) R}
    if eachQ(Q) .
+  *** the same for closures, e.g., the partial application CNOT(p, _)
+  ceq {(code: (invoke(Q(clo(Ps, Ss, Env), arr(EL))) S)) R} =
+      {(code: (eachS(cv(clo(Ps, Ss, Env)), EL) val(unit) S)) R}
+   if eachQ(Q) .
+  ceq {(code: (invoke((Adjoint Q)(clo(Ps, Ss, Env), arr(EL))) S)) R} =
+      {(code: (eachS(Adjoint cv(clo(Ps, Ss, Env)), revL(EL)) val(unit) S)) R}
+   if eachQ(Q) .
+  ceq {(code: (invoke((Controlled Q)(arr(Cs'), clo(Ps, Ss, Env), arr(EL))) S)) R} =
+      {(code: (ctlEachS(Cs', cv(clo(Ps, Ss, Env)), EL) val(unit) S)) R}
+   if eachQ(Q) .
+  ceq {(code: (invoke((Controlled Adjoint Q)(arr(Cs'), clo(Ps, Ss, Env), arr(EL))) S)) R} =
+      {(code: (ctlEachS(Cs', Adjoint cv(clo(Ps, Ss, Env)), revL(EL)) val(unit) S)) R}
+   if eachQ(Q) .
 
   *** Head, Tail, Rest, Most: parts of an array
   eq invoke('Head(arr((V, EL)))) = val(V) .

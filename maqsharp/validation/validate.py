@@ -8,7 +8,7 @@ For each operation:
 A case fails if some |z| > 4, if a result with p = 0 shows up, or if one with
 p = 1 is missing. The simulator runs with fixed seeds (see seeded_run).
 
-Usage:  python3 validation/validate.py [shots] [lazy | closures]
+Usage:  python3 validation/validate.py [shots] [lazy | closures | tuples]
 Requires the maude binary in the PATH and MAUDE_LIB pointing to its prelude.
 """
 import math, os, re, subprocess, sys, warnings
@@ -83,13 +83,22 @@ if "lazy" in sys.argv:
                "Chain", "ConditionalExpression", "AndInUntil", "FunctionNotNeeded",
                "AdjointAnd", "ControlledAnd"])]
 
-# ApplyToEach and its variants with partial applications and lambdas:
+# ApplyToEach, ApplyControlledOnInt, and their variants with partial applications
+# and lambdas:
 # python3 validation/validate.py [shots] closures
 if "closures" in sys.argv:
     CASES = [("validation/closures.qs", "Closures.",
               ["EachPartial", "EachLambda", "EachFunctorInside", "EachAdjoint",
                "EachAdjointOrder", "EachControlled", "EachControlledAdjoint",
-               "EachControlledAdjointPhase", "EncodeDecode"])]
+               "EachControlledAdjointPhase", "EncodeDecode", "OnInt", "OnBits",
+               "OnIntAdjoint", "OnIntControlled", "OnIntControlledAdjoint"])]
+
+# Calls with a tuple as the whole list of arguments:
+# python3 validation/validate.py [shots] tuples
+if "tuples" in sys.argv:
+    CASES = [("validation/tuples.qs", "Tuples.",
+              ["Intrinsics", "Operations", "ControlledTuples", "Closures", "EachPair",
+               "FunctionsOfPairs"])]
 
 
 def norm(v):

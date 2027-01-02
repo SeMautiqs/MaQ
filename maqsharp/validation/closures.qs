@@ -90,4 +90,55 @@ namespace Closures {
         H(q);
         return MResetEachZ([q] + aux);
     }
+
+    // ApplyControlledOnInt and ApplyControlledOnBitString
+
+    operation OnInt() : Result[] {
+        use (c, d) = (Qubit[2], Qubit[2]);
+        ApplyToEach(H, c);
+        X(d[0]);
+        ApplyControlledOnInt(2, CNOT(d[0], _), c, d[1]);
+        return MResetEachZ(c + d);
+    }
+
+    operation OnBits() : Result[] {
+        use (c, d) = (Qubit[2], Qubit[2]);
+        ApplyToEach(H, c);
+        X(d[0]);
+        ApplyControlledOnBitString([false, true], q => CNOT(d[0], q), c, d[1]);
+        return MResetEachZ(c + d);
+    }
+
+    // only the values of the controls that are not inverted give other results than 0
+    operation OnIntAdjoint() : Result[] {
+        use (c, d) = (Qubit[2], Qubit());
+        ApplyToEach(H, c + [d]);
+        ApplyControlledOnInt(1, R1(PI() / 2.0, _), c, d);
+        Adjoint ApplyControlledOnInt(1, R1(PI() / 2.0, _), c, d);
+        ApplyControlledOnBitString([true, true], R1(PI() / 2.0, _), c, d);
+        ApplyControlledOnBitString([true, true], R1(PI() / 2.0, _), c, d);
+        Adjoint ApplyControlledOnBitString([true, true], R1(PI() / 2.0, _), c, d);
+        ApplyToEach(H, c + [d]);
+        return MResetEachZ(c + [d]);
+    }
+
+    operation OnIntControlled() : Result[] {
+        use (e, c, d) = (Qubit(), Qubit[2], Qubit[2]);
+        ApplyToEach(H, [e] + c);
+        X(d[0]);
+        Controlled ApplyControlledOnInt([e], (2, CNOT(d[0], _), c, d[1]));
+        Controlled ApplyControlledOnBitString([e], ([true, false], CNOT(d[0], _), c, d[1]));
+        return MResetEachZ([e] + c + d);
+    }
+
+    operation OnIntControlledAdjoint() : Result[] {
+        use (e, c, d) = (Qubit(), Qubit[2], Qubit());
+        ApplyToEach(H, [e] + c + [d]);
+        Controlled ApplyControlledOnInt([e], (1, R1(PI() / 2.0, _), c, d));
+        Controlled Adjoint ApplyControlledOnInt([e], (1, R1(PI() / 2.0, _), c, d));
+        Controlled ApplyControlledOnBitString([e], ([true, true], R1(PI() / 2.0, _), c, d));
+        Controlled Adjoint ApplyControlledOnBitString([e], ([true, true], R1(PI() / 2.0, _), c, d));
+        ApplyToEach(H, [e] + c + [d]);
+        return MResetEachZ([e] + c + [d]);
+    }
 }

@@ -109,7 +109,8 @@ holds in such a state unless it is final.
 - Operations and functions with parameters and return values, including implicit returns;
   operations passed as arguments (`op : Qubit => Unit`).
 - `use` with `Qubit()`, `Qubit[n]` and tuples of qubits; `let`, `mutable`, `set` and assignments
-  without `set` (`x += e;`); tuple patterns in `let`, `for` and parameters; `if`/`elif`/`else`; `for` over ranges
+  without `set` (`x += e;`); tuple patterns in `let`, `for` and parameters;
+  tuples as the whole list of arguments (`f(p)` with `p = (a, b)`); `if`/`elif`/`else`; `for` over ranges
   and arrays; `while`; `repeat`/`until`/`fixup`; `within`/`apply`; `fail`.
 - Expressions on `Int`, `Bool`, `Result` and `Pauli`, including `/`, `%` and `c ? a | b`; `Double`
   expressions, kept exact as r + s pi (`PI()`, `IntAsDouble`, arithmetic); tuples; arrays with

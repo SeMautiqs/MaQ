@@ -8,7 +8,8 @@
 ***     The calls in the second operand of and/or, and in the branches of c ? a | b,
 ***     are only made if that part is evaluated, as in Q# (see lazy below)
 ***     In repeat-until, the prologue of the condition goes at the end of the body.
-***     It is not supported in while, since the condition is re-evaluated: left untranslated.
+***     In while, it goes at the start of the body, under a flag, so that it is
+***     executed again in each iteration.
 ***   - elif  ->  else { if ... }
 ***   - set x -= e  ->  set x = x - e
 ***   - function  ->  operation;  is Adj + Ctl, @EntryPoint, internal and export are ignored
@@ -535,9 +536,18 @@ fmod QSHARP-TRANSLATE is
       sr(seq(P, 'for_in_`{_`}[qc(X), E, Ss]), N2)
    if h(P, E, N1) := hx(A, N) /\
       sr(Ss, N2) := trB(Blk, N1) [owise] .
-  *** while: condition without calls
+  *** while: a condition with calls is evaluated at the start of each iteration,
+  *** under a flag $w:  while c { B }  becomes
+  ***   mutable $w = true; while $w { P; if c' { B } else { set $w = false; } }
   ceq trS('while__[A, Blk], N) = sr('while_`{_`}[E, Ss], N2)
    if h('skip.Stmts, E, N1) := hx(A, N) /\
+      sr(Ss, N2) := trB(Blk, N1) .
+  ceq trS('while__[A, Blk], N) =
+      sr(seq('mutable_=_;[tmp(N), 'true.QBool],
+             'while_`{_`}[tmp(N), seq(P, 'if_`{_`}else`{_`}[E, Ss,
+                                     'set_=_;[tmp(N), 'false.QBool]])]), N2)
+   if h(P, E, N1) := hx(A, s N) /\
+      P =/= 'skip.Stmts /\
       sr(Ss, N2) := trB(Blk, N1) .
   *** repeat-until(-fixup): the prologue of the condition at the end of the body
   ceq trS('repeat_until_;[Blk, A], N) =
@@ -733,7 +743,7 @@ fmod QSHARP-TRANSLATE is
      'Rx 'Ry 'Rz 'R1 'R 'MResetZ 'MResetX 'MResetEachZ 'MeasureEachZ 'CheckZero
      'CheckAllZero 'DrawRandomInt 'ApplyToEach 'ApplyToEachA 'ApplyToEachC
      'ApplyToEachCA 'ApplyControlledOnInt 'ApplyControlledOnBitString
-     'ApplyXorInPlace 'Length 'IntAsDouble 'BitSizeI 'PI 'Fact 'Message 'DumpMachine
+     'ApplyXorInPlace 'Relabel 'Length 'IntAsDouble 'BitSizeI 'PI 'Fact 'Message 'DumpMachine
      'DumpRegister 'DumpOperation 'DumpRelabelledMachine 'AbsI 'MaxI 'MinI 'IsEmpty
      'IndexRange 'Repeated 'Reversed 'Enumerated 'Head 'Tail 'Rest 'Most 'Mapped 'Fold 'BoolArrayAsInt
      'ResultArrayAsInt 'IntAsBoolArray 'ResultArrayAsBoolArray 'BoolArrayAsResultArray .

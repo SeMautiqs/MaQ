@@ -901,6 +901,26 @@ fmod MAQ-STATE is
   op _.SWAP(_,_) : Qubit Nat Nat -> Qubit .
   eq (QS).SWAP(N1, N2) = (((QS).CX(N1, N2)).CX(N2, N1)).CX(N1, N2) .
 
+  *** relabeling, without gates: qubit NL1[i] now refers to the one that was
+  *** NL2[i]. The blocks are not joined: the index NL2[i] becomes NL1[i] in the
+  *** block where it occurs
+  op _.Relabel(_,_) : Qubit NatList NatList -> Qubit .
+  eq (emp).Relabel(NL1, NL2) = emp .
+  eq ((q[NL]: V) QS).Relabel(NL1, NL2) =
+     relB(renL(NL, NL2, NL1), V) ((QS).Relabel(NL1, NL2)) .
+
+  op renL : NatList NatList NatList -> NatList .
+  eq renL(nil, NL1, NL2) = nil .
+  eq renL(N NL, NL1, NL2) = ren(N, NL1, NL2) renL(NL, NL1, NL2) .
+
+  op ren : Nat NatList NatList -> Nat .
+  eq ren(N, N1 NL1, N2 NL2) = if N == N1 then N2 else ren(N, NL1, NL2) fi .
+  eq ren(N, NL1, NL2) = N [owise] .
+
+  *** if the order of the indices changes, so does the one of the kets
+  op relB : NatList Vector -> Qubit .
+  eq relB(NL, V) = if sorted(NL) then (q[NL]: V) else canonB(sortB(NL, V)) fi .
+
   op _.CCX(_,_,_) : Qubit Nat Nat Nat -> Qubit .
   eq (QS).CCX(N1, N2, M) = applyU(QS, N1 N2, M, gX) .
 

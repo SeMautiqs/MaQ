@@ -107,8 +107,7 @@ fmod QSHARP-PROCESSING is
       {T', Ty} := metaReduce(M, P) /\
       sortLeq(M, Ty, 'Decls) .
   eq loadTr(M, T) =
-     loadError("construct not supported in this subset, e.g. a call "
-               + "in the condition of a while") [owise] .
+     loadError("construct not supported in this subset, e.g. break or continue") [owise] .
 
   op nthTok : QidList Nat -> QidList .
   eq nthTok(Q QIL, 0) = Q .

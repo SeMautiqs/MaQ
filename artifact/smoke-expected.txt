@@ -64,4 +64,4 @@ Program loaded. Operations: AdjointLoop AdjointUndo CtlUser CtlX Flip Prep Rot
   result: One   prob: 1   qubits: emp
   result: One   prob: 1   qubits: emp
   result: Zero   prob: 1   qubits: emp
-Error: construct not supported in this subset, e.g. a call in the condition of
+Error: construct not supported in this subset, e.g. break or continue

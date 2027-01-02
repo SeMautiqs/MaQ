@@ -1,6 +1,6 @@
 #!/bin/sh
 # Full reproduction of the results in the paper (about 3 hours).
-#   agreement with the simulator: about 15 minutes (each shot is a seeded run)
+#   agreement with the simulator: about 25 minutes (each shot is a seeded run)
 #   random programs: about 15 minutes
 #   coverage on the Q# samples: about 5 minutes
 #   canonical form, verification, seeded faults, AutoQ programs, and Shor's code: about 2 minutes
@@ -17,6 +17,10 @@ echo "== Agreement with the simulator ($SHOTS shots per operation)"
 python3 validation/validate.py "$SHOTS" | tee /tmp/maq-validation.txt
 echo "== The same for and, or, and conditional expressions with calls"
 python3 validation/validate.py "$SHOTS" lazy | tee /tmp/maq-lazy.txt
+echo "== The same for closures, tuples as arguments, Relabel, and while with calls in the condition"
+for g in closures tuples relabel while; do
+  python3 validation/validate.py "$SHOTS" $g | tee /tmp/maq-$g.txt
+done
 
 echo
 echo "== Random programs: final state vectors"

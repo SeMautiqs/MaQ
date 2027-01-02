@@ -44,6 +44,7 @@ mod QSHARP-SEMANTICS is
   vars R1 R2 Rs S1 S2 : Rat .
   vars E E1 E2 E3 : Exp .
   vars Ps Ps' : Params .
+  vars Pm Pm' : Param .
   vars Str Str' : String .
   vars QS QS' : Qubit .
   vars Pr Pr' : Prob .
@@ -330,9 +331,19 @@ mod QSHARP-SEMANTICS is
 
   *** parameter passing
   op bindP : Params ExpList ~> Env .
-  eq bindP(noP, noE) = noEnv .
-  eq bindP((Q : T, Ps), (V, EL)) = (Q |-> V) & bindP(Ps, EL) .
-  eq bindP((ptup(Ps'), Ps), (tup(EL'), EL)) = bindP(Ps', EL') & bindP(Ps, EL) .
+  eq bindP(Ps, EL) = bindL(Ps, asArgs(Ps, EL)) .
+
+  op bindL : Params ExpList ~> Env .
+  eq bindL(noP, noE) = noEnv .
+  eq bindL((Q : T, Ps), (V, EL)) = (Q |-> V) & bindL(Ps, EL) .
+  eq bindL((ptup(Ps'), Ps), (tup(EL'), EL)) = bindL(Ps', EL') & bindL(Ps, EL) .
+
+  *** in Q#, every operation takes one tuple: with p = (a, b), the calls f(a, b)
+  *** and f(p) are the same, whether f has two parameters or one
+  op asArgs : Params ExpList -> ExpList .
+  eq asArgs((Pm, Pm', Ps), tup(EL)) = EL .
+  eq asArgs(Pm, (V, V', EL)) = tup((V, V', EL)) .
+  eq asArgs(Ps, EL) = EL [owise] .
 
   *** internal items of the code to be executed
   op block : Stmts -> Stmt .
@@ -789,6 +800,15 @@ mod QSHARP-SEMANTICS is
 
   *** Controlled of an operation with several arguments receives them as a tuple
   eq invoke((Controlled Cl)(arr(Cs), tup(EL))) = invoke((Controlled Cl)(arr(Cs), EL)) .
+  eq invoke((Controlled Cl)(tup((arr(Cs), V)))) = invoke((Controlled Cl)(arr(Cs), V)) .
+  *** the same for the intrinsics and the library; for the operations of the
+  *** program, bindP does it
+  ceq {(code: (invoke(Q(tup((V, V', EL)))) S)) (decls: D) R} =
+      {(code: (invoke(Q(V, V', EL)) S)) (decls: D) R}
+   if not declared(Q, D) .
+  ceq {(code: (invoke((Adjoint Q)(tup((V, V', EL)))) S)) (decls: D) R} =
+      {(code: (invoke((Adjoint Q)(V, V', EL)) S)) (decls: D) R}
+   if not declared(Q, D) .
   *** nested Controlled: the control lists are joined
   eq invoke((Controlled Controlled Cl)(arr(Cs), arr(Cs'), EL)) =
      invoke((Controlled Cl)(arr((Cs, Cs')), EL)) .
@@ -1067,6 +1087,20 @@ mod QSHARP-SEMANTICS is
   eq {(code: (invoke('ApplyControlledOnBitString(arr(EL), opv(Cl), arr(Cs), Wa)) S)) R} =
      {(code: (flipsBits(EL, Cs) ((Controlled Cl)(arr(take(Cs, len(EL))), Wa) ;)
               flipsBits(EL, Cs) val(unit) S)) R} .
+  *** a closure, i.e., a partial application or a lambda, is called through cv
+  op ctlOnQ : Qid -> Bool .
+  eq ctlOnQ(Q) = Q == 'ApplyControlledOnInt or Q == 'ApplyControlledOnBitString .
+  ceq invoke(Q(V, clo(Ps, Ss, Env), Wa, Wb)) = invoke(Q(V, opv(cv(clo(Ps, Ss, Env))), Wa, Wb))
+   if ctlOnQ(Q) .
+  ceq invoke((Adjoint Q)(V, clo(Ps, Ss, Env), Wa, Wb)) =
+      invoke((Adjoint Q)(V, opv(cv(clo(Ps, Ss, Env))), Wa, Wb))
+   if ctlOnQ(Q) .
+  ceq invoke((Controlled Q)(arr(Cs'), V, clo(Ps, Ss, Env), Wa, Wb)) =
+      invoke((Controlled Q)(arr(Cs'), V, opv(cv(clo(Ps, Ss, Env))), Wa, Wb))
+   if ctlOnQ(Q) .
+  ceq invoke((Controlled Adjoint Q)(arr(Cs'), V, clo(Ps, Ss, Env), Wa, Wb)) =
+      invoke((Controlled Adjoint Q)(arr(Cs'), V, opv(cv(clo(Ps, Ss, Env))), Wa, Wb))
+   if ctlOnQ(Q) .
   *** functors: the adjoint inverts op, and the controlled version adds controls to op
   eq invoke((Adjoint 'ApplyControlledOnInt)(V, opv(Cl), Wa, Wb)) =
      invoke('ApplyControlledOnInt(V, opv(Adjoint Cl), Wa, Wb)) .

@@ -111,7 +111,7 @@ holds in such a state unless it is final.
 - `use` with `Qubit()`, `Qubit[n]` and tuples of qubits; `let`, `mutable`, `set` and assignments
   without `set` (`x += e;`); tuple patterns in `let`, `for` and parameters;
   tuples as the whole list of arguments (`f(p)` with `p = (a, b)`); `if`/`elif`/`else`; `for` over ranges
-  and arrays; `while`; `repeat`/`until`/`fixup`; `within`/`apply`; `fail`.
+  and arrays; `while`, also with calls in the condition; `repeat`/`until`/`fixup`; `within`/`apply`; `fail`.
 - Expressions on `Int`, `Bool`, `Result` and `Pauli`, including `/`, `%` and `c ? a | b`; `Double`
   expressions, kept exact as r + s pi (`PI()`, `IntAsDouble`, arithmetic); tuples; arrays with
   `Length`, concatenation, repetition (`[v, size = n]`) and slices (`a[i..j]`, `a[i..s..j]`,
@@ -122,7 +122,7 @@ holds in such a state unless it is final.
 - Intrinsics `I X Y Z H S T CNOT CY CZ SWAP CCNOT M Reset ResetAll MResetZ MResetEachZ MeasureEachZ
   ApplyToEach`; rotations `Rx Ry Rz R1 R` by multiples of pi/4 (pi/2 for `Rx` and `Ry`, and
   for `Rz` under `Controlled`), which are exact in the ring of AS4QC; and the library operations `Measure` (Pauli measurements, also joint),
-  `ApplyControlledOnInt`, `ApplyControlledOnBitString`, `MResetX`, `Head`, `Tail`, `Rest` and `Most`, defined in Maude.
+  `ApplyControlledOnInt`, `ApplyControlledOnBitString`, `MResetX`, `Head`, `Tail`, `Rest`, `Most` and `Relabel`, defined in Maude.
 - Assertions with `Fact(c, msg)`: a false one ends the execution with the result `assertionFailed`,
   which `run`, `dist` and `check` report (any `check` fails on it) and which the LTL proposition
   `failed` observes (`examples/assertions.qs`).

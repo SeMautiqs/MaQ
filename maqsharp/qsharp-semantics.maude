@@ -50,7 +50,7 @@ mod QSHARP-SEMANTICS is
   vars Pr Pr' : Prob .
   vars Q Q' Qc : Qid .
   var Cl : Callable .
-  var NL : NatList .
+  vars NL NL' : NatList .
   vars I1 I2 I3 : Int .
   vars St W : Stmt .
   var Vc : Vector .
@@ -977,6 +977,21 @@ mod QSHARP-SEMANTICS is
   crl [SWAP] : (qstate: QS) (code: (invoke('SWAP(qb(N1), qb(N2))) S))
    => (qstate: ((QS).SWAP(N1, N2))) (code: (val(unit) S))
    if N1 =/= N2 .
+  *** Relabel(current, updated): updated is a permutation of current; otherwise,
+  *** it is a runtime error in Q#, and the execution gets stuck
+  crl [Relabel] : (qstate: QS) (code: (invoke('Relabel(arr(EL), arr(EL'))) S))
+   => (qstate: ((QS).Relabel(NL, NL'))) (code: (val(unit) S))
+   if NL := idxs(EL) /\
+      NL' := idxs(EL') /\
+      distinct(NL) /\
+      sort(NL) == sort(NL') /\
+      allIn(NL, indices(QS)) .
+  eq invoke((Adjoint 'Relabel)(V, V')) = invoke('Relabel(V', V)) .
+
+  op allIn : NatList NatList -> Bool .
+  eq allIn(nil, NL) = true .
+  eq allIn(__(N, NL'), NL) = occurs(N, NL) and allIn(NL', NL) .
+
   crl [CCNOT] : (qstate: QS) (code: (invoke('CCNOT(qb(N1), qb(N2), qb(N3))) S))
    => (qstate: ((QS).CCX(N1, N2, N3))) (code: (val(unit) S))
    if distinct(__(N1, __(N2, N3))) .

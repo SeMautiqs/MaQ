@@ -8,7 +8,7 @@ For each operation:
 A case fails if some |z| > 4, if a result with p = 0 shows up, or if one with
 p = 1 is missing. The simulator runs with fixed seeds (see seeded_run).
 
-Usage:  python3 validation/validate.py [shots] [lazy | closures | tuples]
+Usage:  python3 validation/validate.py [shots] [lazy | closures | tuples | relabel | while]
 Requires the maude binary in the PATH and MAUDE_LIB pointing to its prelude.
 """
 import math, os, re, subprocess, sys, warnings
@@ -99,6 +99,18 @@ if "tuples" in sys.argv:
     CASES = [("validation/tuples.qs", "Tuples.",
               ["Intrinsics", "Operations", "ControlledTuples", "Closures", "EachPair",
                "FunctionsOfPairs"])]
+
+# Relabel, and while with calls in the condition:
+# python3 validation/validate.py [shots] relabel
+# python3 validation/validate.py [shots] while
+if "relabel" in sys.argv:
+    CASES = [("validation/relabel.qs", "Relabeling.",
+              ["TwoQubits", "Cycle", "AdjointCycle", "AnyOrder", "Phases", "InWithin",
+               "Corner", "WithAllocation"])]
+if "while" in sys.argv:
+    CASES = [("validation/while.qs", "WhileCalls.",
+              ["Flip", "Attempts", "Lazy", "SeveralCalls", "Nested", "Returns",
+               "Functions"])]
 
 
 def norm(v):

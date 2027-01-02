@@ -93,7 +93,9 @@ or `return 'F(...) ;`. Hence conditions are pure, and the grammar guarantees it.
 4. **Translation** into `QSHARP-SYNTAX`. Besides renaming, it desugars:
    - Calls inside expressions: they are extracted into temporaries `$t0, $t1, ...`, from left to right.
      In `repeat-until`, the prologue of the condition is placed at the end of the body.
-   - A call in the condition of a `while` is rejected, because the condition is re-evaluated in each iteration.
+     In a `while`, it is placed at the start of the body, under a flag, so that it is executed again in
+     each iteration: `while c { B }` becomes `mutable $t = true; while $t { P; if c' { B } else { set $t = false; } }`,
+     where `P` are the calls of `c`.
    - `elif` becomes `else { if }` and `set x -= e` becomes `set x = x - e`.
    - Names are resolved first (`resolve`): qualified names, with namespace aliases, then the
      current namespace, the items imported in it and the namespaces opened or imported in it.
@@ -125,7 +127,8 @@ or `return 'F(...) ;`. Hence conditions are pure, and the grammar guarantees it.
    so the two rules compute it once. `ApplyControlledOnInt` and `ApplyControlledOnBitString`
    (with their adjoint and controlled versions) and `Head`, `Tail`, `Rest`, `Most` are equations
    of `QSHARP-SEMANTICS`; `MResetX`, `MResetZ`, `MResetEachZ` and `MeasureEachZ` are equations
-   in `QSHARP-SYNTAX`.
+   in `QSHARP-SYNTAX`. `Relabel` is a rule that uses `_.Relabel` of `MAQ-STATE`: it renames the indices
+   of the blocks, which are neither joined nor split, without applying gates.
 5. **Execution**: `metaSearch` on `upModule(M)`, with `M = QSHARP-PROPS` or the module chosen with `module`.
    The arguments, the state and the condition of a command are bubbles parsed in `M`.
 
@@ -291,7 +294,6 @@ would cause parsing ambiguities.
    expressions (`w/=`) and blocks `{ ... }` used as statements. Lambdas and partial application
    are closures (`lam`, `clo`, `cv`); the front end turns `F(_, e)` into a lambda. Inside a `Controlled`
    it is not checked that the body does not measure, which Q# forbids. Calls inside
-   expressions are only supported through the front end, which extracts them into temporaries,
-   and not in the condition of a `while`.
+   expressions are only supported through the front end, which extracts them into temporaries.
 4. More informative LTL counterexamples: currently only the applied rules are shown.
 5. More precise front-end error messages: currently the token is reported, not the rule.
